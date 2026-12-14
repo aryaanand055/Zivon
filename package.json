@@ -1,0 +1,13 @@
+{
+  "name": "zivon",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @zivon/api dev",
+    "dev:web": "pnpm --filter @zivon/web dev",
+    "dev:display": "pnpm --filter @zivon/display dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  }
+}
