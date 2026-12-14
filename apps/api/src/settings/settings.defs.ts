@@ -1,0 +1,30 @@
+import { z } from "zod";
+import { GST_DEFAULT_BP } from "@zivon/shared";
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
+const day = z.object({ open: hhmm, close: hhmm }).nullable(); // null = closed all day
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+const openingHours = z.object(Object.fromEntries(DAYS.map((d) => [d, day])) as Record<(typeof DAYS)[number], typeof day>);
+
+/** Every studio setting: validator and default. Values are stored in studio_setting as JSON. */
+export const SETTINGS = {
+  studio_name: { schema: z.string().min(1).max(100), default: "Zivon Fitness Studio" },
+  studio_phone: { schema: z.string().max(30), default: "" },
+  studio_address: { schema: z.string().max(300), default: "" },
+  // Placeholder hours: Arya to confirm the real ones in Settings.
+  opening_hours: {
+    schema: openingHours,
+    default: Object.fromEntries(DAYS.map((d) => [d, d === "sun" ? null : { open: "06:00", close: "22:00" }])),
+  },
+  capacity: { schema: z.number().int().min(0).max(10000), default: 40 }, // informational only
+  max_session_minutes: { schema: z.number().int().min(30).max(720), default: 150 }, // auto-close
+  scan_cooldown_seconds: { schema: z.number().int().min(0).max(3600), default: 120 },
+  gst_rate_default_bp: { schema: z.number().int().min(0).max(2800), default: GST_DEFAULT_BP },
+  gstin: { schema: z.string().regex(/^$|^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/, "invalid GSTIN"), default: "" },
+  sac_code: { schema: z.string().regex(/^\d{4,8}$/), default: "999723" },
+  display_show_names: { schema: z.boolean(), default: true },
+  display_welcome_message: { schema: z.string().max(120), default: "" },
+} as const;
+
+export type SettingKey = keyof typeof SETTINGS;
+export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
