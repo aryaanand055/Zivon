@@ -13,7 +13,9 @@ export default function Settings() {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [h, setH] = useState({ date: "", name: "" });
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
-  const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); }, []);
+  const [devices, setDevices] = useState<{ id: string; serialNumber: string; name: string; active: boolean; lastSeenAt: string | null }[]>([]);
+  const [dev, setDev] = useState({ serialNumber: "", name: "Entrance" });
+  const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); if (isAdmin) setDevices(await api("/devices")); }, [isAdmin]);
   useEffect(() => { load(); }, [load]);
   const guard = async (fn: () => Promise<unknown>, ok = "") => { setError(""); setMsg(""); try { await fn(); setMsg(ok); } catch (e) { setError(e instanceof Error ? e.message : "Failed"); } };
   if (!s) return <p className="mute">Loading…</p>;
@@ -22,9 +24,9 @@ export default function Settings() {
   const setDay = (d: string, v: { open: string; close: string } | null) => set("opening_hours", { ...hours, [d]: v });
 
   const save = (e: React.FormEvent) => { e.preventDefault(); guard(async () => {
-    const { studio_name, studio_phone, studio_address, opening_hours, capacity, max_session_minutes, scan_cooldown_seconds, gst_rate_default_bp, gstin, sac_code } = s;
+    const { studio_name, studio_phone, studio_address, opening_hours, capacity, max_session_minutes, scan_cooldown_seconds, device_utc_offset_minutes, gst_rate_default_bp, gstin, sac_code } = s;
     setS(await api("/settings", "PUT", { studio_name, studio_phone, studio_address, opening_hours, capacity: +capacity, max_session_minutes: +max_session_minutes,
-      scan_cooldown_seconds: +scan_cooldown_seconds, gst_rate_default_bp: Math.round(+gst_rate_default_bp), gstin: String(gstin).toUpperCase(), sac_code }));
+      scan_cooldown_seconds: +scan_cooldown_seconds, device_utc_offset_minutes: +device_utc_offset_minutes, gst_rate_default_bp: Math.round(+gst_rate_default_bp), gstin: String(gstin).toUpperCase(), sac_code }));
   }, "Saved"); };
   const text = (k: string, label: string, type = "text") => (<div><label>{label}</label>
     <input type={type} value={s[k]} disabled={!isAdmin} onChange={(e) => set(k, e.target.value)} /></div>);
@@ -36,7 +38,8 @@ export default function Settings() {
       <div className="row">
         {text("studio_name", "Studio name")}{text("studio_phone", "Studio phone")}
         {text("studio_address", "Address")}{text("capacity", "Capacity (informational)", "number")}
-        {text("max_session_minutes", "Max gym session (minutes, then auto-close)", "number")}{text("scan_cooldown_seconds", "Scan cooldown (seconds)", "number")}
+        {text("max_session_minutes", "Longest gym visit in minutes (then checked out automatically)", "number")}{text("scan_cooldown_seconds", "Ignore repeat scans within (seconds)", "number")}
+        {text("device_utc_offset_minutes", "Device clock offset from UTC in minutes (330 for India)", "number")}
         {text("gstin", "GSTIN")}{text("sac_code", "SAC code")}
         <div><label>Default GST rate (basis points, 1800 = 18%)</label>
           <input type="number" value={s.gst_rate_default_bp} disabled={!isAdmin} onChange={(e) => set("gst_rate_default_bp", e.target.value)} /></div>
@@ -51,6 +54,19 @@ export default function Settings() {
       {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
       {isAdmin && <p><button>Save settings</button></p>}
     </form>
+
+    {isAdmin && (<div className="card">
+      <h2>Entrance device</h2>
+      <p className="mute">Only devices listed here can send scans. In the device's cloud-server settings, set the server address to this computer and port 4000, then add its serial number below.</p>
+      <table><tbody>{devices.map((d) => (<tr key={d.id}><td>{d.name}<div className="mute">{d.serialNumber}</div></td>
+        <td>{d.lastSeenAt ? `Last seen ${new Date(d.lastSeenAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}` : "Not seen yet"}</td>
+        <td><span className={"pill" + (d.active ? "" : " off")}>{d.active ? "accepting scans" : "blocked"}</span></td>
+        <td><button className="ghost small" onClick={() => guard(async () => { await api(`/devices/${d.id}`, "PATCH", { active: !d.active }); await load(); })}>{d.active ? "Block" : "Allow"}</button></td></tr>))}</tbody></table>
+      {devices.length === 0 && <p className="empty">No device added yet.</p>}
+      <div className="row"><div><label>Serial number</label><input value={dev.serialNumber} onChange={(e) => setDev({ ...dev, serialNumber: e.target.value })} /></div>
+        <div><label>Name</label><input value={dev.name} onChange={(e) => setDev({ ...dev, name: e.target.value })} /></div></div>
+      <p><button className="ghost" disabled={dev.serialNumber.length < 3} onClick={() => guard(async () => { await api("/devices", "POST", dev); setDev({ serialNumber: "", name: "Entrance" }); await load(); })}>Add device</button></p>
+    </div>)}
 
     <div className="card">
       <h2>Studio holidays</h2>

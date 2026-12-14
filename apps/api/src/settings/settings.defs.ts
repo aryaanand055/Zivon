@@ -19,6 +19,8 @@ export const SETTINGS = {
   capacity: { schema: z.number().int().min(0).max(10000), default: 40 }, // informational only
   max_session_minutes: { schema: z.number().int().min(30).max(720), default: 150 }, // auto-close
   scan_cooldown_seconds: { schema: z.number().int().min(0).max(3600), default: 120 },
+  // The device sends its own local clock time with no zone. Default IST (UTC+5:30).
+  device_utc_offset_minutes: { schema: z.number().int().min(-720).max(840), default: 330 },
   gst_rate_default_bp: { schema: z.number().int().min(0).max(2800), default: GST_DEFAULT_BP },
   gstin: { schema: z.string().regex(/^$|^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/, "invalid GSTIN"), default: "" },
   sac_code: { schema: z.string().regex(/^\d{4,8}$/), default: "999723" },

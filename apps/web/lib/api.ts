@@ -27,3 +27,6 @@ export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("e
 export const money = (paise: number) => rupees(paise);
 export const rupeesToPaise = (s: string) => Math.round(Number(s) * 100);
 export const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
+export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+export const FLAG_TEXT: Record<string, string> = { off_hours: "Outside opening hours", holiday: "Studio holiday", no_membership: "No active membership", suspended: "Suspended account", archived: "Archived account" };

@@ -8,7 +8,7 @@ interface Person { id: string; fullName: string; phone: string; email: string | 
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
 interface Sub { id: string; packageName: string; status: string; startDate: string; endDate: string | null; sessionsTotal: number | null; priceFinalPaise: number; paidPaise: number; balanceDuePaise: number; trainer: { fullName: string } | null; isComplimentary: boolean }
 interface Pkg { id: string; name: string; pricePaise: number; requiresTrainer: boolean; durationDays: number | null; sessionCount: number | null }
-interface Detail extends Sub { events: { id: string; action: string; reason: string | null; at: string }[];
+interface Detail extends Sub { sessionsUsed: number; sessionUses: { id: string; usedOn: string; source: string }[]; trainerId: string | null; events: { id: string; action: string; reason: string | null; at: string }[];
   payments?: { id: string; amountPaise: number; method: string; status: string; reference: string | null; receivedAt: string; invoice: { invoiceNumber: string } | null; refunds: { amountPaise: number }[] }[] }
 
 export default function Profile() {
@@ -129,6 +129,9 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
   return (<div className="card">
     <h2>{d.packageName} <span className="pill">{d.status}</span></h2>
     <p>Price {money(d.priceFinalPaise)} · paid {money(d.paidPaise)} · balance due <strong>{money(d.balanceDuePaise)}</strong></p>
+    {d.sessionsTotal != null && (<p>Sessions: <strong>{d.sessionsTotal - d.sessionsUsed} left</strong> of {d.sessionsTotal}
+      {d.status === "active" && <> <button className="ghost small" onClick={() => run(() => api(`/attendance/subscriptions/${id}/use-session`, "POST"), "Session used")}>Use a session</button></>}
+      {d.sessionUses.length > 0 && <span className="mute"> · used on {d.sessionUses.map((u) => `${u.usedOn.slice(5, 10)}${u.source === "manual" ? " (by staff)" : ""}`).join(", ")}</span>}</p>)}
     {d.balanceDuePaise > 0 && d.status !== "cancelled" && (<div className="row">
       <div><label>Amount ₹</label><input type="number" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
       <div><label>Method</label><select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m}>{m}</option>)}</select></div>

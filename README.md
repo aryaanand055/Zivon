@@ -34,3 +34,10 @@ Build order: see `docs/planning/build-plan.md`.
 - Invoice and receipt emails are queued in `email_outbox`; sending waits for the email provider.
 - Membership statuses move scheduled -> active -> expired when read; a daily job takes over later.
 - Not built yet: change package (B8), merchandise sale (Phase 8), credit notes for refunds.
+
+## Phase 3 notes
+- The entrance device (eSSL/ZKTeco, ADMS push) talks to the API directly over plain HTTP at `/iclock/cdata` on port 4000 (not through the web app). In Settings, add the device's serial number; scans from any other serial are refused. Point the device's cloud-server address at this computer.
+- Every scan is stored first (unique per device, user and time), then processed: cooldown, check-in or check-out toggle, auto-close after the longest-visit limit, flags (outside opening hours, holiday, no active membership, suspended), staff routed to staff attendance. Fingerprint and face are treated the same. The device clock is read as IST unless the offset is changed in Settings.
+- One session deduction per membership per day, from a scan or from staff. Removing or correcting a visit gives it back (`AttendanceService.recalcDay` is the one place that keeps a day consistent; XP, coins and streaks hook in there in Phase 6).
+- `AttendanceEvents` is the in-process feed of accepted scans that the virtual gym display will subscribe to in Phase 5.
+- Not built: no separate correction table (the audit log keeps who, when, why, before and after).
