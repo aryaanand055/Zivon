@@ -23,3 +23,7 @@ export interface SessionUser { id: string; fullName: string; role: "ADMIN" | "TR
 export const me = () => api<SessionUser>("/auth/me");
 export const home = (u: SessionUser) => (u.role === "MEMBER" ? "/member" : "/staff");
 export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+export const money = (paise: number) => rupees(paise);
+export const rupeesToPaise = (s: string) => Math.round(Number(s) * 100);
+export const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");

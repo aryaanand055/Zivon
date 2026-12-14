@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { parse } from "../common/validate";
 import { AuthUser, CurrentUser, Roles } from "../auth/decorators";
@@ -10,7 +10,7 @@ export class PackagesController {
 
   // Members see active, non-custom packages only ("contact the front desk to buy").
   @Get()
-  list(@CurrentUser() u: AuthUser) { return this.svc.list(u.role === "MEMBER"); }
+  list(@CurrentUser() u: AuthUser, @Query("includeCustom") custom?: string) { return this.svc.list(u.role === "MEMBER", custom === "1"); }
 
   @Roles("ADMIN", "TRAINER") @Get(":id")
   get(@Param("id", ParseUUIDPipe) id: string) { return this.svc.get(id); }

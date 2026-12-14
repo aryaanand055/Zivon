@@ -6,6 +6,9 @@ import { Public } from "./auth/decorators";
 import { AuthModule } from "./auth/auth.module";
 import { JwtAuthGuard, RolesGuard } from "./auth/guards";
 import { PackagesModule } from "./packages/packages.module";
+import { PaymentsModule } from "./payments/payments.module";
+import { PeopleModule } from "./people/people.module";
+import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { PrismaModule } from "./prisma/prisma.service";
 import { SettingsModule } from "./settings/settings.module";
 
@@ -19,7 +22,7 @@ class HealthController {
 @Module({
   imports: [
     ThrottlerModule.forRoot({ throttlers: [{ limit: 300, ttl: 60_000 }], skipIf: () => process.env.NODE_ENV === "test" }),
-    PrismaModule, AuditModule, SettingsModule, AuthModule, PackagesModule,
+    PrismaModule, AuditModule, SettingsModule, AuthModule, PackagesModule, PeopleModule, SubscriptionsModule, PaymentsModule,
   ],
   controllers: [HealthController],
   providers: [

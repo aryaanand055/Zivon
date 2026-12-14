@@ -31,9 +31,9 @@ export const ruleSchema = z.object({ ruleType: z.enum(PACKAGE_RULE_TYPES as [str
 export class PackagesService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  list(onlyActive: boolean) {
+  list(onlyActive: boolean, includeCustom = false) {
     return this.prisma.package.findMany({
-      where: onlyActive ? { status: "active", isCustom: false } : {},
+      where: { ...(onlyActive ? { status: "active" as const } : {}), ...(onlyActive || !includeCustom ? { isCustom: false } : {}) },
       orderBy: [{ status: "asc" }, { pricePaise: "asc" }],
     });
   }
@@ -44,8 +44,8 @@ export class PackagesService {
     return { ...p, rulesLocked: await this.inUse(id) };
   }
 
-  /** Phase 2 replaces this with a check for subscriptions that depend on the package. */
-  async inUse(_id: string): Promise<boolean> { return false; }
+  /** Rules are locked once any subscription was sold from the package. */
+  async inUse(id: string): Promise<boolean> { return (await this.prisma.subscription.count({ where: { packageId: id } })) > 0; }
 
   private async assertNameFree(name: string, exceptId?: string) {
     const dup = await this.prisma.package.findFirst({
