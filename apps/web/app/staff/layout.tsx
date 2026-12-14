@@ -20,7 +20,9 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
     <UserCtx.Provider value={u}>
       <nav>
         <strong>Zivon</strong>
+        <Link href="/staff/members">Members</Link>
         <Link href="/staff/packages">Packages</Link>
+        {u.role === "ADMIN" && <Link href="/staff/payments">Payments</Link>}
         <Link href="/staff/settings">Settings</Link>
         <span className="sp" />
         <span className="mute">{u.fullName} · {u.role.toLowerCase()}</span>

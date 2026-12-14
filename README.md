@@ -27,3 +27,10 @@ Build order: see `docs/planning/build-plan.md`.
 - Auth: 15-minute access JWT and a rotating hashed refresh token, both in httpOnly cookies. Reusing an old refresh token revokes that login. Suspended or archived accounts get 403 `ACCOUNT_UNAVAILABLE`.
 - Password-reset emails are queued in `email_outbox`; the sender job comes with the email provider (open question).
 - Package rule locking ("locked once subscriptions depend on it") is wired to `PackagesService.inUse()`, which Phase 2 implements.
+
+## Phase 2 notes
+- Front desk: register client (consent, guardian for minors, duplicate checks), sell memberships (package rules, discounts, trainer), record part payments (activate at 50%), void, refund (cancels the membership), GST invoice PDFs numbered `ZIV-2026-27-00001` from a gap-free counter.
+- Invoice PDFs are rendered from stored invoice rows on demand and written "Rs 1,234.00" (standard PDF fonts have no rupee glyph). Set the studio GSTIN and SAC in Settings before issuing real invoices.
+- Invoice and receipt emails are queued in `email_outbox`; sending waits for the email provider.
+- Membership statuses move scheduled -> active -> expired when read; a daily job takes over later.
+- Not built yet: change package (B8), merchandise sale (Phase 8), credit notes for refunds.
