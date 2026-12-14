@@ -46,6 +46,8 @@ export default function Profile() {
       {note && <p className="ok">{note}</p>}
     </div>
 
+    <Measurements personId={id} />
+
     <div className="card">
       <h2>Memberships</h2>
       {!adding && p.status !== "archived" && <p><button onClick={() => setAdding(true)}>New membership</button></p>}
@@ -153,5 +155,32 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
     {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
     <h2 style={{ marginTop: 16 }}>History</h2>
     {d.events.map((e) => <p key={e.id} className="mute">{e.at.slice(0, 16).replace("T", " ")} · {e.action.replace(/_/g, " ")}{e.reason ? ` (${e.reason})` : ""}</p>)}
+  </div>);
+}
+
+const M_FIELDS: [string, string][] = [["weightKg", "Weight (kg)"], ["bodyFatPct", "Body fat (%)"], ["muscleMassKg", "Muscle mass (kg)"], ["heightCm", "Height (cm)"], ["chestCm", "Chest (cm)"], ["waistCm", "Waist (cm)"], ["hipCm", "Hips (cm)"], ["armCm", "Arm (cm)"], ["thighCm", "Thigh (cm)"]];
+
+/** Body measurements: admins see any member, trainers only their own PT clients. */
+function Measurements({ personId }: { personId: string }) {
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [denied, setDenied] = useState(false);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [err, setErr] = useState("");
+  const load = useCallback(() => api(`/people/${personId}/measurements`).then((r) => setRows(r.items)).catch(() => setDenied(true)), [personId]);
+  useEffect(() => { load(); }, [load]);
+  if (denied) return null;
+  const save = async () => {
+    setErr("");
+    const body: Record<string, number> = {};
+    for (const [k, v] of Object.entries(form)) if (v.trim() !== "") body[k] = Number(v);
+    try { await api(`/people/${personId}/measurements`, "POST", body); setForm({}); load(); } catch (e) { setErr(errText(e)); }
+  };
+  return (<div className="card">
+    <h2>Body measurements</h2>
+    <div className="row">{M_FIELDS.map(([k, l]) => (<div key={k}><label htmlFor={"m-" + k}>{l}</label><input id={"m-" + k} type="number" step="0.1" min="0" value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></div>))}</div>
+    <p><button onClick={save} disabled={Object.values(form).every((v) => !v?.trim())}>Save measurements</button></p>
+    {err && <p className="err">{err}</p>}
+    {rows && rows.length > 0 && (<table><thead><tr><th>Date</th><th>Measurements</th></tr></thead><tbody>
+      {[...rows].reverse().map((r) => (<tr key={r.id}><td>{r.measuredOn}</td><td>{M_FIELDS.filter(([k]) => r[k] != null).map(([k, l]) => `${l.split(" (")[0]} ${r[k]}`).join(" · ")}</td></tr>))}</tbody></table>)}
   </div>);
 }

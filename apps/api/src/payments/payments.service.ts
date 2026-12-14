@@ -6,6 +6,7 @@ import { financialYear, gstSplit, invoiceNumber, netPaid } from "../common/billi
 import { nextCounter } from "../common/counter";
 import { PrismaService } from "../prisma/prisma.service";
 import { SettingsService } from "../settings/settings.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { InvoiceData, renderInvoice } from "./invoice-pdf";
 
@@ -26,7 +27,7 @@ type Actor = { id: string; role: Role };
 
 @Injectable()
 export class PaymentsService {
-  constructor(private prisma: PrismaService, private audit: AuditService, private settings: SettingsService, private subs: SubscriptionsService) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private settings: SettingsService, private subs: SubscriptionsService, private notes: NotificationsService) {}
 
   async record(input: z.infer<typeof recordSchema>, actor: Actor, ip?: string) {
     const cfg = await this.settings.all();
@@ -57,6 +58,12 @@ export class PaymentsService {
       const status = await this.subs.activateIfPaid(tx, sub.id, actor.id);
       if (sub.person.email)
         await tx.emailOutbox.create({ data: { to: sub.person.email, template: "invoice_issued", payloadJson: { invoiceNumber: invoice.invoiceNumber, paymentId: payment.id, name: sub.person.fullName } } });
+      await this.notes.notify({
+        personId: sub.personId, type: "payment", email: false, link: "/member/membership", dedupeKey: `payment:${payment.id}`,
+        title: `Payment of ₹${(input.amountPaise / 100).toLocaleString("en-IN")} received`, body: `Receipt ${invoice.invoiceNumber} for ${sub.packageName}.`,
+      }, tx);
+      if (status === "active" && sub.status === "pending")
+        await this.notes.notify({ personId: sub.personId, type: "membership", link: "/member/membership", dedupeKey: `activated:${sub.id}`, title: `${sub.packageName} is active`, body: sub.endDate ? `Valid until ${sub.endDate.toISOString().slice(0, 10)}.` : undefined }, tx);
       return { payment, invoice, subscriptionStatus: status, balanceDuePaise: balance - input.amountPaise };
     });
     await this.audit.log({ actorId: actor.id, action: "payment.record", entityType: "payment", entityId: result.payment.id, after: { subscriptionId: input.subscriptionId, amountPaise: input.amountPaise, method: input.method, invoice: result.invoice.invoiceNumber }, ip });
@@ -101,6 +108,7 @@ export class PaymentsService {
         await tx.subscription.update({ where: { id: sub.id }, data: { status: "cancelled" } });
         await tx.subscriptionEvent.create({ data: { subscriptionId: sub.id, action: "cancelled_by_refund", reason: input.reason, staffId: actor.id, beforeJson: { status: sub.status }, afterJson: { status: "cancelled" } } });
       }
+      await this.notes.notify({ personId: sub.personId, type: "membership", link: "/member/membership", title: `${sub.packageName} was cancelled`, body: `A refund of ₹${(input.amountPaise / 100).toLocaleString("en-IN")} was issued. The front desk can tell you more.` }, tx);
       return refund;
     });
     await this.audit.log({ actorId: actor.id, action: "payment.refund", entityType: "payment", entityId: id, after: { amountPaise: input.amountPaise, reason: input.reason }, ip });
