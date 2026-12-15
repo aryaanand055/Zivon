@@ -43,7 +43,9 @@ export const categoryOf = (n: string) => (/\bPT\b|personal/i.test(n) ? "pt" : /g
 export const sessionsOf = (n: string): number | null => { const m = n.match(/(\d+)\s*sessions?\b/i); return m && /\bPT\b/i.test(n) ? Number(m[1]) : null; };
 /** Fallback length for a package with no clean rows at all: "3 MONTHS" in the name = 91 days. */
 export const monthsInName = (n: string): number | null => { const m = n.match(/(\d+)\s*(?:months?|m)\b/i); return m && Number(m[1]) > 0 && Number(m[1]) <= 24 ? Math.round(Number(m[1]) * 30.4) : null; };
-export const legacyPackageName = (n: string) => n.replace(/\s+/g, " ").trim().slice(0, 100);
+/** Old names that are the same package typed two ways. Merged into one package on import. */
+export const PACKAGE_ALIASES: Record<string, string> = { "2 MONTHS": "2MONTHS", "Combo 6+6": "Combo GYM Package 6m + 6m" };
+export const legacyPackageName = (n: string) => { const c = n.replace(/\s+/g, " ").trim().slice(0, 100); return PACKAGE_ALIASES[c] ?? c; };
 
 export function buildPlan(rows: LegacyRow[], opts: { keepExactDuplicates?: boolean; today?: string } = {}): Plan {
   const issues: Issue[] = [];
