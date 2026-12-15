@@ -171,9 +171,9 @@ export class MeService {
 
   // ---- receipts ----
   private async ownPayment(personId: string, paymentId: string) {
-    const p = await this.prisma.payment.findUnique({ where: { id: paymentId }, include: { subscription: { select: { personId: true } }, invoice: true } });
+    const p = await this.prisma.payment.findUnique({ where: { id: paymentId }, include: { subscription: { select: { personId: true } }, merchOrder: { select: { personId: true } }, invoice: true } });
     // A voided payment was a mistake at the desk, so it never shows up for the member.
-    if (!p || p.subscription.personId !== personId || p.status === "voided" || !p.invoice) throw new NotFoundException({ code: "NOT_FOUND", message: "Receipt not found" });
+    if (!p || (p.subscription?.personId ?? p.merchOrder?.personId) !== personId || p.status === "voided" || !p.invoice) throw new NotFoundException({ code: "NOT_FOUND", message: "Receipt not found" });
     return p;
   }
   async invoicePdf(personId: string, paymentId: string) {
