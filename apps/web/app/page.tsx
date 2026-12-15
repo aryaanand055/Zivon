@@ -20,15 +20,16 @@ const ld = {
   sameAs: [STUDIO.instagram, STUDIO.youtube],
 };
 const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
-const GA = process.env.NEXT_PUBLIC_GA_ID; // analytics stay off until an ID is set
+const GTM = process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-M47VL4R2"; // Google Tag Manager, public homepage only
 
 export default function Page() {
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
-    {GA && (<>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA}`} strategy="afterInteractive" />
-      <Script id="ga" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA}');`}</Script>
+    {GTM && (<>
+      <Script id="gtm" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});`}</Script>
+      <Script src={`https://www.googletagmanager.com/gtm.js?id=${GTM}`} strategy="afterInteractive" />
+      <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} title="Google Tag Manager" /></noscript>
     </>)}
     <Landing />
   </>);

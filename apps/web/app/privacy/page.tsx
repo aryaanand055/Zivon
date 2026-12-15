@@ -19,7 +19,7 @@ export default function Privacy() {
 
         <h2>What we collect</h2>
         <ul>
-          <li><b>Visitors to this website:</b> nothing that identifies you. If analytics are switched on later, this page will say so.</li>
+          <li><b>Visitors to this website:</b> we use Google Tag Manager on the public home page to count visits and see which pages are used. It may set cookies. The member and staff areas are not tracked.</li>
           <li><b>Members:</b> name, phone, email, membership and payment records, gym attendance, and optional body measurements you or your trainer record.</li>
           <li><b>Biometrics:</b> with your consent at sign-up, a fingerprint or face template is stored on the door device so you can check in. It is used only for entry.</li>
         </ul>
