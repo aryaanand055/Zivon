@@ -9,17 +9,17 @@ import { useEffect, useRef } from "react";
  * onto the swooshes of the Zivon Fitness logo, and the real logo fades in over them.
  */
 
-type Pt = [number, number];
-const ease = (t: number) => t * t * (3 - 2 * t);
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export type Pt = [number, number];
+export const ease = (t: number) => t * t * (3 - 2 * t);
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** A line a -> b with a sine wobble, as 10 Bezier control points. Screen units 0..1. */
-function flow(a: Pt, b: Pt, amp: number, freq: number, phase: number): Pt[] {
+export function flow(a: Pt, b: Pt, amp: number, freq: number, phase: number): Pt[] {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
   return Array.from({ length: 10 }, (_, i) => { const t = i / 9, o = amp * Math.sin(t * Math.PI * freq + phase); return [a[0] + dx * t + nx * o, a[1] + dy * t + ny * o] as Pt; });
 }
 /** 4 anchors -> 10 Bezier points through them (Catmull-Rom). */
-function through(p: Pt[]): Pt[] {
+export function through(p: Pt[]): Pt[] {
   const g = (i: number) => p[Math.max(0, Math.min(3, i))];
   const out: Pt[] = [p[0]];
   for (let i = 0; i < 3; i++) {
@@ -30,33 +30,33 @@ function through(p: Pt[]): Pt[] {
 }
 
 // Flow shapes, one per keyframe except the last. Ribbon 0: gold (top swoosh), 1: white (Z), 2: gold (lower swoosh).
-const FLOW: Pt[][][] = [
+export const FLOW: Pt[][][] = [
   [flow([-0.2, 0.7], [1.2, 0.16], 0.17, 2.2, 0.3), flow([-0.2, 0.18], [1.2, 0.8], 0.13, 1.6, 1.4), flow([-0.2, 0.9], [1.2, 0.1], 0.11, 2.6, 0.2), flow([1.2, 0.3], [-0.2, 0.92], 0.15, 1.8, 2.1), flow([-0.2, 0.12], [1.2, 0.5], 0.18, 1.2, 0.8)],
   [flow([-0.2, 0.92], [1.2, 0.7], 0.09, 3.0, 1.0), flow([1.2, 0.95], [-0.2, 0.52], 0.1, 2.0, 0.5), flow([-0.2, 0.46], [1.2, 0.97], 0.07, 3.4, 2.0), flow([-0.2, 0.22], [1.2, 0.62], 0.1, 2.4, 0.0), flow([1.2, 0.88], [-0.2, 0.66], 0.12, 1.8, 1.7)],
   [flow([0.85, -0.2], [1.2, 1.15], 0.13, 1.4, 0.0), flow([-0.2, -0.1], [0.55, 1.2], 0.15, 1.6, 1.2), flow([1.2, 0.5], [-0.2, 0.28], 0.1, 2.2, 0.6), flow([0.15, 1.2], [1.2, -0.15], 0.13, 1.4, 2.4), flow([-0.2, 0.96], [1.2, 0.9], 0.1, 2.8, 0.4)],
 ];
 
 // The logo's three ribbons, traced on the 1038 x 930 logo image (pixels), so the ribbons land on the real swooshes.
-const LW = 1038, LH = 930;
-const LOGO: Pt[][] = [
+export const LW = 1038, LH = 930;
+export const LOGO: Pt[][] = [
   through([[68, 152], [300, 172], [560, 150], [790, 126]]),
   through([[700, 124], [792, 160], [560, 360], [298, 528]]),
   through([[300, 546], [560, 506], [800, 462], [1012, 456]]),
 ];
 // width along the ribbon (t 0..1): flowing, and as drawn in the logo (image pixels)
-const WIDTH = [
+export const WIDTH = [
   { flow: 96, logo: (t: number) => 56 * (1 - t) + 16 },
   { flow: 22, logo: () => 11 },
   { flow: 84, logo: (t: number) => 14 + 112 * Math.pow(t, 1.5) },
 ];
-const TURNS = [1.5, 1.1, 1.3], PHASE = [0.3, 1.9, 4.0], SPEED = [0.55, 0.4, 0.5];
+export const TURNS = [1.5, 1.1, 1.3], PHASE = [0.3, 1.9, 4.0], SPEED = [0.55, 0.4, 0.5];
 
 const mix3 = (a: number[], b: number[], t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const rgb = (c: number[]) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 const GOLD = { dark: [92, 56, 14], mid: [201, 150, 59], light: [247, 220, 143], hot: [255, 245, 214] };
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-function bezierSamples(p: Pt[], n: number): Pt[] {
+export function bezierSamples(p: Pt[], n: number): Pt[] {
   const out: Pt[] = [];
   for (let i = 0; i <= n; i++) {
     const u = (i / n) * 3, s = Math.min(2, Math.floor(u)), t = u - s, a = p[s * 3], b = p[s * 3 + 1], c = p[s * 3 + 2], d = p[s * 3 + 3], m = 1 - t;

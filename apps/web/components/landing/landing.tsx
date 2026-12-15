@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ribbons } from "./ribbons";
+import { RibbonsGL } from "./ribbons-gl";
 import { ServicesPin } from "./services-pin";
 import { FAQS, RATING, REVIEWS, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
@@ -43,7 +43,7 @@ export function Landing() {
   return (
     <div className={"zr" + (past ? " past" : "")}>
       <a className="skip" href="#content">Skip to content</a>
-      <Ribbons />
+      <RibbonsGL />
 
       <header className="zr-nav">
         <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">Zivon</a>
