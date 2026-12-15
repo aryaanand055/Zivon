@@ -73,7 +73,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
       };
 
-      const LANE = [-0.3, 0.02, 0.3];
+      const LANE = [0, 0, 0], LY = [0.2, 0.52, 0.84];
       const T = new THREE.Vector3(), Wv = new THREE.Vector3(), Nv = new THREE.Vector3();
       const draw = (time: number) => {
         const nA = anchors.length - 1; if (nA < 1) return;
@@ -84,7 +84,10 @@ function Scene({ onFail }: { onFail: () => void }) {
         [0, 1, 2].forEach((ri) => {
           const A = FLOW[ri][Math.min(k, FLOW[ri].length - 1)], B = k + 1 < nA ? FLOW[ri][Math.min(k + 1, FLOW[ri].length - 1)] : null;
           const pts = A.map((a, i) => {
-            const fl: Pt = B ? [lerp(a[0], B[i][0], t) * w, lerp(a[1], B[i][1], t) * h] : [a[0] * w, a[1] * h];
+            const last = A.length - 1, kt = k + (B ? t : 0);
+            // Flow phase: every ribbon keeps its own horizontal lane (they never cross) and runs in from beyond one screen edge to beyond the other.
+            const fx = i === 0 ? -0.3 : i === last ? 1.3 : lerp(-0.3, 1.3, i / last) + 0.05 * Math.sin(i * 2.1 + ri * 1.7), fy = LY[ri] + 0.085 * Math.sin(i * 1.5 + kt * 2.1 + ri * 2.3);
+            const fl: Pt = [fx * w, fy * h];
             const tg: Pt = [lx + LOGO[ri][i][0] * kw, ly + LOGO[ri][i][1] * kw];
             return [lerp(fl[0], tg[0], L), lerp(fl[1], tg[1], L) + (1 - L) * (LANE[ri] * h + wob * Math.sin(tm * 0.9 + i * 0.9 + ri * 2) * h * 0.02)] as Pt;
           });
@@ -97,7 +100,7 @@ function Scene({ onFail }: { onFail: () => void }) {
             const cs = Math.cos(phi) * (1 - L) + L, sn = Math.sin(phi) * (1 - L);
             Wv.set(-T.y * cs, T.x * cs, sn).normalize();            // width direction, twisted about the tangent
             Nv.crossVectors(T, Wv).normalize();                        // surface normal
-            const prof = 0.2 + 0.8 * Math.pow(Math.sin(Math.PI * clamp01(u * 0.96 + 0.02)), 0.55);
+            const prof = Math.pow(Math.sin(Math.PI * clamp01(u)), 0.45);
             const wid = lerp(wf * prof, WIDTH[ri].logo(u) * kw * 1.0, L);
             const rip = (1 - L) * wid * 0.07 * Math.sin(u * 15 + tm * 1.6 + ri) + (1 - L) * wid * 0.04 * Math.sin(u * 37 - tm * 2.3);
             for (let j = 0; j <= C; j++) {
