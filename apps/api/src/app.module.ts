@@ -20,6 +20,8 @@ import { PeopleModule } from "./people/people.module";
 import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { PrismaModule } from "./prisma/prisma.service";
 import { SettingsModule } from "./settings/settings.module";
+import { ReportsModule } from "./reports/reports.module";
+import { StaffModule } from "./staff/staff.module";
 
 @Controller()
 class HealthController {
@@ -32,7 +34,7 @@ class HealthController {
   imports: [
     ThrottlerModule.forRoot({ throttlers: [{ limit: 300, ttl: 60_000 }], skipIf: () => process.env.NODE_ENV === "test" }),
     PrismaModule, AuditModule, EventsModule, SettingsModule, AuthModule, PackagesModule, PeopleModule, SubscriptionsModule, PaymentsModule, AttendanceModule,
-    NotificationsModule, MeModule, AnnouncementsModule, DisplayModule, RewardsModule, SocialModule, MerchModule,
+    NotificationsModule, MeModule, AnnouncementsModule, DisplayModule, RewardsModule, SocialModule, MerchModule, StaffModule, ReportsModule,
   ],
   controllers: [HealthController],
   providers: [
