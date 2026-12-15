@@ -4,12 +4,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
 import { Glide } from "../../components/glide";
+import { useTabTitle } from "../../lib/title";
 import { UserCtx } from "../../lib/user-context";
 
 const LINKS = [
-  { href: "/member", label: "Home" }, { href: "/member/visits", label: "Visits" }, { href: "/member/rewards", label: "Rewards" }, { href: "/member/character", label: "Character", wide: true }, { href: "/member/friends", label: "Friends" },
-  { href: "/member/membership", label: "Membership", wide: true }, { href: "/member/body", label: "Body", wide: true }, { href: "/member/profile", label: "Profile", wide: true },
-  { href: "/member/more", label: "More", narrow: true },
+  { href: "/member", label: "Home" }, { href: "/member/visits", label: "Visits" }, { href: "/member/rewards", label: "Rewards" },
+  { href: "/member/character", label: "Character", wide: true }, { href: "/member/friends", label: "Friends" }, { href: "/member/more", label: "More" },
 ];
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {
@@ -25,12 +25,13 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
     }).catch(() => router.replace("/login"));
   }, [router]);
   useEffect(() => { if (u) api("/me/notifications").then((n) => setUnread(n.unread)).catch(() => {}); }, [u, path]);
+  useTabTitle(path, [...LINKS.map((l) => [l.href, l.label] as [string, string]), ["/member/membership", "Membership"], ["/member/body", "Body"], ["/member/profile", "Profile"], ["/member/notifications", "Alerts"], ["/member/achievements", "Achievements"], ["/member/wardrobe", "Character"], ["/member/leaderboard", "Friends"], ["/member/challenges", "Friends"], ["/member/merch", "Merchandise"], ["/member/orders", "Orders"]], "Member");
   if (!u) return <div className="t-dark" style={{ minHeight: "100vh" }}><main><div className="skel" style={{ height: 320, borderRadius: 28 }} /></main></div>;
   const social = ["/member/friends", "/member/leaderboard", "/member/challenges"];
   const current = (href: string) => (href === "/member" ? path === "/member" : href === "/member/friends" ? social.some((m) => path.startsWith(m)) : path.startsWith(href));
   const more = ["/member/more", "/member/character", "/member/wardrobe", "/member/membership", "/member/body", "/member/profile", "/member/achievements", "/member/notifications"];
-  const isCur = (l: (typeof LINKS)[number]) => (l.href === "/member/more" ? more.some((m) => path.startsWith(m)) : current(l.href));
-  const links = (wide: boolean) => LINKS.filter((l) => (wide ? !("narrow" in l) : !("wide" in l))).map((l) => <Link key={l.href} href={l.href} aria-current={isCur(l) ? "page" : undefined}>{l.label}</Link>);
+  const isCur = (l: (typeof LINKS)[number], wide = false) => (l.href === "/member/more" ? more.filter((m) => !(wide && m === "/member/character")).some((m) => path.startsWith(m)) : current(l.href));
+  const links = (wide: boolean) => LINKS.filter((l) => (wide ? true : !("wide" in l))).map((l) => <Link key={l.href} href={l.href} aria-current={isCur(l, wide) ? "page" : undefined}>{l.label}</Link>);
   return (
     <UserCtx.Provider value={u}>
       <div className="m-shell t-dark">

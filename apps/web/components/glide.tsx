@@ -14,8 +14,10 @@ export function Glide() {
     if (!el || !host) return;
     const cur = host.querySelector<HTMLElement>('a[aria-current="page"]');
     if (!cur || !cur.offsetWidth) { el.classList.remove("on"); return; }
-    el.style.width = cur.offsetWidth + "px"; el.style.height = cur.offsetHeight + "px";
-    el.style.transform = `translate(${cur.offsetLeft}px, ${cur.offsetTop}px)`;
+    // Underline under the current item; in the vertical sidebar a thin bar at its left edge.
+    const vertical = host.classList.contains("side-nav") && getComputedStyle(host).flexDirection === "column";
+    if (vertical) { el.style.width = "2px"; el.style.height = cur.offsetHeight + "px"; el.style.transform = `translate(${cur.offsetLeft}px, ${cur.offsetTop}px)`; }
+    else { el.style.width = cur.offsetWidth - 28 + "px"; el.style.height = "2px"; el.style.transform = `translate(${cur.offsetLeft + 14}px, ${cur.offsetTop + cur.offsetHeight - 6}px)`; }
     el.classList.add("on");
   };
   useLayoutEffect(() => { const id = requestAnimationFrame(place); return () => cancelAnimationFrame(id); }, [path]);

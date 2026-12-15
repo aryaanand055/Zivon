@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
@@ -33,6 +34,7 @@ export default function Profile() {
   };
   return (<>
     <div className="card">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
       <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")}>{p.status}</span></h1>
       <p>{p.member.memberCode} · {p.phone}{p.email ? ` · ${p.email}` : ""}</p>
       <p className="mute">Device user ID: {p.member.deviceUserId ?? "not set"} · Biometric consent: {p.member.biometricConsentAt ? p.member.biometricConsentAt.slice(0, 10) : "none"}
