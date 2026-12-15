@@ -1,1 +1,1 @@
-{ "name": "@zivon/shared", "version": "0.0.0", "private": true, "main": "src/index.ts", "scripts": { "build": "tsc -p .", "lint": "echo ok", "test": "echo ok" } }
+{"name":"@zivon/shared","version":"0.0.0","private":true,"main":"dist/index.js","types":"dist/index.d.ts","scripts":{"build":"tsc -p .","lint":"echo ok","test":"echo ok"},"devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"}}

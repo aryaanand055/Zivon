@@ -1,0 +1,383 @@
+// Phase 1 slice of docs/planning/data-model.md. Later phases add their tables via new migrations.
+// Money is integer paise. Times are UTC. Nothing is hard-deleted.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PersonKind {
+  member
+  staff
+}
+
+enum PersonStatus {
+  active
+  suspended
+  archived
+}
+
+enum StaffRole {
+  admin
+  trainer
+}
+
+enum PackageStatus {
+  active
+  archived
+}
+
+enum PackageRuleType {
+  coexists
+  requires
+  excludes
+  replaces
+  after_expiry
+}
+
+model Person {
+  id               String       @id @default(uuid()) @db.Uuid
+  kind             PersonKind
+  fullName         String       @map("full_name")
+  phone            String       @unique
+  email            String?      @unique
+  dob              DateTime?    @db.Date
+  gender           String?
+  emergencyContact String?      @map("emergency_contact")
+  status           PersonStatus @default(active)
+  archivedAt       DateTime?    @map("archived_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  member        Member?
+  staff         Staff?
+  credential    Credential?
+  refreshTokens RefreshToken[]
+  otpResets     OtpReset[]
+  subscriptions Subscription[] @relation("SubPerson")
+  trainerSubs   Subscription[] @relation("SubTrainer")
+
+  @@map("person")
+}
+
+model Member {
+  personId                     String    @id @map("person_id") @db.Uuid
+  memberCode                   String    @unique @map("member_code")
+  deviceUserId                 String?   @unique @map("device_user_id")
+  profilePrivate               Boolean   @default(false) @map("profile_private")
+  showNameOnScreen             Boolean   @default(false) @map("show_name_on_screen")
+  leaderboardVisible           Boolean   @default(true) @map("leaderboard_visible")
+  attendanceVisibleToFriends   Boolean   @default(false) @map("attendance_visible_to_friends")
+  measurementsVisibleToFriends Boolean   @default(false) @map("measurements_visible_to_friends")
+  guardianName                 String?   @map("guardian_name")
+  guardianContact              String?   @map("guardian_contact")
+  biometricConsentAt           DateTime? @map("biometric_consent_at")
+  biometricConsentBy           String?   @map("biometric_consent_by") @db.Uuid
+  createdAt                    DateTime  @default(now()) @map("created_at")
+  updatedAt                    DateTime  @updatedAt @map("updated_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@map("member")
+}
+
+model Staff {
+  personId     String    @id @map("person_id") @db.Uuid
+  role         StaffRole
+  deviceUserId String?   @unique @map("device_user_id")
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@map("staff")
+}
+
+model Credential {
+  personId           String    @id @map("person_id") @db.Uuid
+  passwordHash       String    @map("password_hash")
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  // Bumping this invalidates every access and refresh token of the person.
+  tokenVersion       Int       @default(0) @map("token_version")
+  lastLoginAt        DateTime? @map("last_login_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@map("credential")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  personId   String    @map("person_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  familyId   String    @map("family_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@index([personId])
+  @@index([familyId])
+  @@map("refresh_token")
+}
+
+model OtpReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  personId  String    @map("person_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@index([personId])
+  @@map("otp_reset")
+}
+
+// Emails are queued here; a sender job and the provider come later (open question: SES or Brevo).
+model EmailOutbox {
+  id          String    @id @default(uuid()) @db.Uuid
+  to          String
+  template    String
+  payloadJson Json      @map("payload_json")
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  sentAt      DateTime? @map("sent_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("email_outbox")
+}
+
+model Package {
+  id                     String        @id @default(uuid()) @db.Uuid
+  name                   String
+  category               String        @default("gym")
+  pricePaise             Int           @map("price_paise") // GST-inclusive
+  durationDays           Int?          @map("duration_days")
+  sessionCount           Int?          @map("session_count")
+  consumesSessionOnVisit Boolean       @default(false) @map("consumes_session_on_visit")
+  requiresTrainer        Boolean       @default(false) @map("requires_trainer")
+  gstRateBp              Int?          @map("gst_rate_bp") // null = studio default
+  benefits               String?
+  status                 PackageStatus @default(active)
+  isCustom               Boolean       @default(false) @map("is_custom")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  rules         PackageRule[]  @relation("RuleOwner")
+  ruleRefs      PackageRule[]  @relation("RuleTarget")
+  subscriptions Subscription[]
+
+  @@map("package")
+}
+
+model PackageRule {
+  id             String          @id @default(uuid()) @db.Uuid
+  packageId      String          @map("package_id") @db.Uuid
+  ruleType       PackageRuleType @map("rule_type")
+  otherPackageId String          @map("other_package_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  package      Package @relation("RuleOwner", fields: [packageId], references: [id])
+  otherPackage Package @relation("RuleTarget", fields: [otherPackageId], references: [id])
+
+  @@unique([packageId, ruleType, otherPackageId])
+  @@map("package_rule")
+}
+
+model StudioSetting {
+  key       String   @id
+  valueJson Json     @map("value_json")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("studio_setting")
+}
+
+model StudioHoliday {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @unique @db.Date
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("studio_holiday")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  ip         String?
+  at         DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@map("audit_log")
+}
+
+// ---- Phase 2: memberships, payments, invoices ----
+
+enum SubscriptionStatus {
+  pending
+  scheduled
+  active
+  expired
+  paused
+  cancelled
+  exhausted
+}
+
+enum DiscountType {
+  percent
+  fixed
+  price
+}
+
+enum PaymentMethod {
+  cash
+  upi
+  card
+  bank
+  other
+}
+
+enum PaymentStatus {
+  recorded
+  voided
+}
+
+// Atomic counters: member codes ("member") and invoice numbers ("invoice:2026-27"). Incremented inside the
+// same transaction as the row that uses the number, so numbers never skip or repeat.
+model Counter {
+  key  String @id
+  last Int    @default(0)
+
+  @@map("counter")
+}
+
+model Subscription {
+  id                     String             @id @default(uuid()) @db.Uuid
+  personId               String             @map("person_id") @db.Uuid
+  packageId              String             @map("package_id") @db.Uuid
+  trainerId              String?            @map("trainer_id") @db.Uuid
+  status                 SubscriptionStatus @default(pending)
+  startDate              DateTime           @map("start_date") @db.Date
+  endDate                DateTime?          @map("end_date") @db.Date
+  pausedAt               DateTime?          @map("paused_at") @db.Date
+  sessionsTotal          Int?               @map("sessions_total")
+  // Snapshot of the package at purchase: later package edits never change this subscription.
+  packageName            String             @map("package_name")
+  durationDays           Int?               @map("duration_days")
+  consumesSessionOnVisit Boolean            @default(false) @map("consumes_session_on_visit")
+  gstRateBp              Int                @map("gst_rate_bp")
+  priceOriginalPaise     Int                @map("price_original_paise")
+  discountType           DiscountType?      @map("discount_type")
+  discountValue          Int?               @map("discount_value")
+  priceFinalPaise        Int                @map("price_final_paise")
+  isComplimentary        Boolean            @default(false) @map("is_complimentary")
+  createdBy              String             @map("created_by") @db.Uuid
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+
+  person   Person              @relation("SubPerson", fields: [personId], references: [id])
+  trainer  Person?             @relation("SubTrainer", fields: [trainerId], references: [id])
+  package  Package             @relation(fields: [packageId], references: [id])
+  events   SubscriptionEvent[]
+  payments Payment[]
+
+  @@index([personId])
+  @@index([trainerId])
+  @@index([packageId])
+  @@map("subscription")
+}
+
+model SubscriptionEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  subscriptionId String   @map("subscription_id") @db.Uuid
+  action         String
+  reason         String?
+  staffId        String?  @map("staff_id") @db.Uuid
+  beforeJson     Json?    @map("before_json")
+  afterJson      Json?    @map("after_json")
+  at             DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+
+  @@index([subscriptionId])
+  @@map("subscription_event")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  subscriptionId String        @map("subscription_id") @db.Uuid
+  amountPaise    Int           @map("amount_paise")
+  method         PaymentMethod
+  reference      String?
+  receivedAt     DateTime      @map("received_at")
+  recordedBy     String        @map("recorded_by") @db.Uuid
+  status         PaymentStatus @default(recorded)
+  voidedReason   String?       @map("voided_reason")
+  voidedBy       String?       @map("voided_by") @db.Uuid
+  voidedAt       DateTime?     @map("voided_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  refunds      Refund[]
+  invoice      Invoice?
+
+  @@index([subscriptionId])
+  @@map("payment")
+}
+
+model Refund {
+  id          String   @id @default(uuid()) @db.Uuid
+  paymentId   String   @map("payment_id") @db.Uuid
+  amountPaise Int      @map("amount_paise")
+  reason      String
+  notes       String?
+  issuedBy    String   @map("issued_by") @db.Uuid
+  issuedAt    DateTime @default(now()) @map("issued_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId])
+  @@map("refund")
+}
+
+// One GST invoice per recorded payment. Never edited or renumbered; the PDF is rendered from these rows on demand.
+model Invoice {
+  id            String    @id @default(uuid()) @db.Uuid
+  paymentId     String    @unique @map("payment_id") @db.Uuid
+  invoiceNumber String    @unique @map("invoice_number")
+  fy            String
+  seq           Int
+  issuedAt      DateTime  @default(now()) @map("issued_at")
+  gstin         String
+  sac           String
+  gstRateBp     Int       @map("gst_rate_bp")
+  taxablePaise  Int       @map("taxable_paise")
+  cgstPaise     Int       @map("cgst_paise")
+  sgstPaise     Int       @map("sgst_paise")
+  totalPaise    Int       @map("total_paise")
+  emailedAt     DateTime? @map("emailed_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@unique([fy, seq])
+  @@map("invoice")
+}
