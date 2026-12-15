@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { GymStage } from "./gym-stage";
 import { CharStage } from "./char-stage";
 import { Minis, type MiniSpec } from "./minis";
+import { Cursor } from "./cursor";
+import { ServicesCarousel } from "./services-carousel";
 import { FAQS, NAV, RATING, REVIEWS, STOPS, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
 
-const TRIO: MiniSpec[] = [{ seed: 21, anim: "wave", x: -1.7 }, { seed: 8, anim: "flex", x: 0 }, { seed: 44, anim: "dance", x: 1.7 }];
 const COACH: MiniSpec[] = [{ seed: 5, anim: "flex", staff: true, x: 0 }];
 const HELLO: MiniSpec[] = [{ seed: 63, anim: "wave", x: -0.9 }, { seed: 17, anim: "idle", x: 0.9 }];
 
@@ -61,8 +62,9 @@ export function Landing() {
   };
 
   return (
-    <div className="lp t-dark" data-side={active === "visit" ? "full" : (STOPS.find((x) => x.id === active)?.shift ?? 0) >= 0 ? "left" : "right"}>
+    <div className="lp t-dark" data-side={active === "visit" || active === "services" ? "full" : (STOPS.find((x) => x.id === active)?.shift ?? 0) >= 0 ? "left" : "right"}>
       <a className="skip" href="#content">Skip to content</a>
+      <Cursor />
       {phone === true && <CharStage onActive={setActive} />}
       {phone === false && <GymStage onActive={setActive} />}
 
@@ -79,56 +81,31 @@ export function Landing() {
       <main id="content">
         <section id="top" className="beat first" aria-labelledby="h-top">
           <div className="copy">
-            <p className="eyebrow">Zivon Fitness · Kalapatti, Coimbatore</p>
             <h1 id="h-top">Don&rsquo;t wish for it.<br /><em>Work for it.</em></h1>
-            <p className="lede">A calm, well-lit studio for people who want to feel stronger. Cardio, strength, personal training and classes, all under one roof.</p>
+            <p className="lede">A calm, well-lit studio in Kalapatti, Coimbatore, for people who want to feel stronger. Cardio, strength, personal training and classes, all under one roof.</p>
             <div className="actions">
-              <a className="btn gold" href="#visit" onClick={go("visit")}>Visit the studio</a>
-              <a className="btn plain" href="#welcome" onClick={go("welcome")}>Look inside</a>
+              <a className="btn gold magnet" href="#visit" onClick={go("visit")}><span>Visit the studio</span><i className="arr" aria-hidden="true">→</i></a>
+              <a className="btn ghost" href="#services" onClick={go("services")}><span>See what we offer</span></a>
             </div>
             <p className="open-now" aria-live="polite"><i className={openNow?.startsWith("Open") ? "dot on" : "dot"} aria-hidden="true" />{openNow ?? "Open daily, 5:30 am to 12 noon and 4 to 9 pm"}</p>
           </div>
-          <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll to the story"><span /></a>
+          <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll down"><span /></a>
         </section>
 
         <section id="welcome" className="beat right" aria-labelledby="h-welcome">
           <div className="copy"><Reveal>
             <p className="eyebrow">Promoting a healthy lifestyle</p>
-            <h2 id="h-welcome">Step inside. Everyone here is working on something.</h2>
-            <p>Open every day, {STUDIO.hours.replace(", every day", "")}. Fingerprint at the door, a friendly face at the desk, and a floor built so you never wait long for the equipment you came for.</p>
+            <h2 id="h-welcome">Everyone here is working on something.</h2>
+            <p>Zivon Fitness is a friendly neighbourhood studio with certified trainers and a routine for every age. Come in, look around, and start where you are.</p>
           </Reveal></div>
         </section>
 
-        <section id="cardio" className="beat" aria-labelledby="h-cardio">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">01 · Cardio</p>
-            <h2 id="h-cardio">Move until it feels easy.</h2>
-            <p>Treadmills, ellipticals and stationary bikes, lined up along the window wall with room to breathe.</p>
+        <section id="services" className="beat wide" aria-labelledby="h-services">
+          <div className="wide-head"><Reveal>
+            <p className="eyebrow">What we offer</p>
+            <h2 id="h-services">Ten ways to move.</h2>
           </Reveal></div>
-        </section>
-
-        <section id="strength" className="beat right" aria-labelledby="h-strength">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">02 · Strength</p>
-            <h2 id="h-strength">Get stronger, one clean rep at a time.</h2>
-            <p>Racks, benches and a full dumbbell run for <b>strength training</b>. Prefer a coach by your side? <b>Personal training</b> is one-on-one with a certified trainer.</p>
-          </Reveal></div>
-        </section>
-
-        <section id="functional" className="beat" aria-labelledby="h-functional">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">03 · Together</p>
-            <h2 id="h-functional">Train with people, not just near them.</h2>
-            <p><b>Cross training</b> and <b>group fitness sessions</b> on the functional floor: kettlebells, plyo boxes, bags and a good crowd.</p>
-          </Reveal></div>
-        </section>
-
-        <section id="studio" className="beat right" aria-labelledby="h-studio">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">04 · Upstairs studio</p>
-            <h2 id="h-studio">Slower, lighter, louder. Your pick.</h2>
-            <p><b>Yoga</b>, <b>Zumba</b>, <b>kids dance</b> and <b>kids fitness</b> in an open, air-conditioned room. Can&rsquo;t make it in? Join an <b>online session</b> from home.</p>
-          </Reveal></div>
+          <ServicesCarousel />
         </section>
 
         <section id="trainers" className="beat" aria-labelledby="h-trainers">
@@ -139,15 +116,6 @@ export function Landing() {
             <p className="who"><b>Krish</b> leads the studio, and runs online sessions to a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
           </Reveal>
           <div className="mini-right"><Minis people={COACH} height={230} label="A Zivon trainer flexing" /></div></div>
-        </section>
-
-        <section id="app" className="beat right" aria-labelledby="h-app">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">For members</p>
-            <h2 id="h-app">Your own character, in our virtual gym.</h2>
-            <p>Every visit earns XP, coins and streaks. Spend them on outfits for your character, then watch it walk through the door on the studio screen.</p>
-          </Reveal>
-          <Minis people={TRIO} height={260} label="Three Zivon member characters" /></div>
         </section>
 
         <section id="visit" className="beat last" aria-labelledby="h-visit">
@@ -165,7 +133,7 @@ export function Landing() {
                 <div><dt>Reviews</dt><dd><a href={STUDIO.reviews} rel="noopener">Read our reviews on Google</a></dd></div>
                 <div><dt>Write</dt><dd>{STUDIO.emails.map((e) => <a key={e} href={"mailto:" + e}>{e}</a>)}</dd></div>
               </dl>
-              <Minis people={HELLO} height={200} label="Two Zivon characters waving hello" />
+              <Minis people={HELLO} height={200} label="Two figures waving hello" />
             </Reveal>
             <Reveal className="map">
               <iframe title="Zivon Fitness on Google Maps" src={STUDIO.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />

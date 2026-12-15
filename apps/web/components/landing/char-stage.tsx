@@ -7,12 +7,8 @@ interface Cast { seed: number; anim: string; x: number; z: number; staff?: boole
 const CAST: Record<string, Cast[]> = {
   top: [{ seed: 21, anim: "wave", x: -1.7, z: -0.6 }, { seed: 8, anim: "flex", x: 0, z: 0.4 }, { seed: 44, anim: "jump", x: 1.7, z: -0.6 }],
   welcome: [{ seed: 63, anim: "wave", x: -1.1, z: 0 }, { seed: 17, anim: "dance", x: 1.1, z: 0.2 }],
-  cardio: [{ seed: 5, anim: "run", x: -1.7, z: -0.5 }, { seed: 31, anim: "run", x: 0, z: 0.4 }, { seed: 12, anim: "walk", x: 1.7, z: -0.5 }],
-  strength: [{ seed: 9, anim: "curl", x: -1.7, z: -0.4 }, { seed: 27, anim: "squat", x: 0, z: 0.4 }, { seed: 52, anim: "press", x: 1.7, z: -0.4 }],
-  functional: [{ seed: 3, anim: "jumpingjack", x: -1.5, z: 0 }, { seed: 14, anim: "punch", x: 0.1, z: 0.5 }, { seed: 41, anim: "jumpingjack", x: 1.6, z: -0.3 }],
-  studio: [{ seed: 7, anim: "stretch", x: -1.5, z: -0.2 }, { seed: 19, anim: "dance", x: 0, z: 0.5 }, { seed: 33, anim: "dance", x: 1.5, z: -0.2 }],
+  services: [], // the carousel needs the room
   trainers: [{ seed: 5, anim: "flex", x: -0.9, z: 0.3, staff: true }, { seed: 71, anim: "clap", x: 1, z: -0.3 }],
-  app: [{ seed: 21, anim: "wave", x: -1.7, z: -0.5 }, { seed: 8, anim: "flex", x: 0, z: 0.4 }, { seed: 44, anim: "dance", x: 1.7, z: -0.5 }],
   visit: [{ seed: 63, anim: "wave", x: -0.9, z: 0 }, { seed: 17, anim: "wave", x: 0.9, z: 0.2 }],
 };
 

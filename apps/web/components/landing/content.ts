@@ -18,20 +18,15 @@ export const STUDIO = {
 export interface Stop { id: string; x: number; z: number; floor: 0 | 1; zoom: number; shift: number }
 export const STOPS: Stop[] = [
   { id: "top", x: 0, z: 1, floor: 0, zoom: 27, shift: 0.2 },
-  { id: "welcome", x: -12.5, z: 3.5, floor: 0, zoom: 13, shift: -0.2 },
-  { id: "cardio", x: -3, z: -6.5, floor: 0, zoom: 12.5, shift: 0.2 },
-  { id: "strength", x: 11, z: -2.8, floor: 0, zoom: 12.5, shift: -0.2 },
-  { id: "functional", x: 6.5, z: 5.5, floor: 0, zoom: 11.5, shift: 0.2 },
-  { id: "studio", x: 64, z: 0, floor: 1, zoom: 17, shift: -0.2 },
-  { id: "trainers", x: -8, z: -1.5, floor: 0, zoom: 11, shift: 0.2 },
-  { id: "app", x: 12, z: 7.2, floor: 0, zoom: 11, shift: -0.2 },
+  { id: "welcome", x: -12.5, z: 3.5, floor: 0, zoom: 14, shift: -0.2 },
+  { id: "services", x: 0, z: 0, floor: 0, zoom: 30, shift: 0 },
+  { id: "trainers", x: -8, z: -1.5, floor: 0, zoom: 12, shift: 0.2 },
   { id: "visit", x: 0, z: 1, floor: 0, zoom: 30, shift: 0 },
 ];
 
 export const NAV = [
-  { id: "cardio", label: "Services", match: ["cardio", "strength", "functional", "studio"] },
+  { id: "services", label: "Services", match: ["services"] },
   { id: "trainers", label: "Trainers", match: ["trainers"] },
-  { id: "app", label: "The app", match: ["app"] },
   { id: "visit", label: "Visit", match: ["visit"] },
 ];
 
@@ -51,4 +46,18 @@ export const RATING = { score: "4.8", count: 395 };
 export const REVIEWS = [
   { name: "Hari K.", when: "4 months ago", text: "I’ve had a great experience at Zivon Fitness. The gym is always clean and hygienic, creating a comfortable environment to work out. The premium-quality equipment is well maintained, and there’s a great variety for both strength and cardio training. The overall atmosphere is motivating, Highly recommended for anyone looking for a premium fitness experience!" },
   { name: "Karthikeyan D.", when: "4 months ago", text: "I’ve had a great experience at Zivon Fitness Studio. The gym has a clean, welcoming environment with well-maintained equipment, making every workout enjoyable." },
+];
+
+/** What the studio offers, from zivonfitness.com. Descriptions stay general: nothing about the 3D layout is claimed. */
+export const SERVICES = [
+  { n: "01", name: "Cardio", text: "Treadmills, ellipticals and stationary bikes to build stamina at your own pace." },
+  { n: "02", name: "Strength training", text: "Build real strength with proper form and steady progress." },
+  { n: "03", name: "Personal training", text: "One-on-one sessions with a certified coach, planned around your body type, BMI and metabolism." },
+  { n: "04", name: "Cross training", text: "Mixed, full-body sessions that keep every workout fresh and challenging." },
+  { n: "05", name: "Group fitness", text: "Train alongside others in coached sessions that keep you showing up." },
+  { n: "06", name: "Yoga", text: "Slower sessions for flexibility, balance and a calmer mind." },
+  { n: "07", name: "Zumba", text: "Dance-led cardio that feels more like a party than a workout." },
+  { n: "08", name: "Kids dance", text: "Playful, energetic classes that get children moving to music." },
+  { n: "09", name: "Kids fitness", text: "Safe, fun movement that builds healthy habits early." },
+  { n: "10", name: "Online sessions", text: "Join live from home when you can't make it to the studio." },
 ];
