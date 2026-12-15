@@ -17,7 +17,7 @@ export default function ChangePassword() {
     } catch (err) { setError(err instanceof Error ? err.message : "Failed"); }
   }
   return (
-    <main><form className="card narrow" onSubmit={submit}>
+    <div className="t-dark" style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><main style={{ width: "100%" }}><form className="card narrow" onSubmit={submit}>
       <h1>Choose a new password</h1>
       <p className="mute">You must change your password before continuing.</p>
       <label htmlFor="c">Current password</label><input id="c" type="password" value={cur} onChange={(e) => setCur(e.target.value)} required />
@@ -26,6 +26,6 @@ export default function ChangePassword() {
       <p className="mute">At least 8 characters, with a letter and a number.</p>
       {error && <p className="err">{error}</p>}
       <p><button>Save</button></p>
-    </form></main>
+    </form></main></div>
   );
 }

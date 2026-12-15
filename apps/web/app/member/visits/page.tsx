@@ -38,7 +38,7 @@ export default function Visits() {
           <h2>{fmtMonth(month)}</h2>
           <button className="ghost small" aria-label="Next month" disabled={month >= today.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, 1))}>Next</button>
         </div>
-        <div className="m-nums"><div><b>{a.visits}</b><span>this month</span></div><div><b>{a.thisWeek}</b><span>this week</span></div><div><b>{a.thisYear}</b><span>this year</span></div></div>
+        <div className="m-nums"><div><b>{a.visits}</b><span>this month</span></div></div>
         {rw && <p style={{ marginBottom: 12 }}>Streak: <strong>{rw.streak.current} {rw.streak.current === 1 ? "week" : "weeks"}</strong> (best {rw.streak.longest}). {rw.streak.weekVisits} of {rw.streak.target} visits this week.</p>}
         <MonthGrid month={month} visitDays={a.visitDays} today={today} />
         <h3 style={{ marginTop: 22 }}>Monthly goal</h3>
