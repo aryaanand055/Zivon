@@ -25,12 +25,12 @@ function Chart({ rows, field, goal, unit }: { rows: Row[]; field: Key; goal?: nu
   const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
   return (
     <svg className="m-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${field} over time`}>
-      {ticks.map((v, i) => (<g key={i}><line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="#e3e7eb" /><text x={P.l - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#55606b">{v.toFixed(1)}</text></g>))}
-      {goal != null && <g><line x1={P.l} x2={W - P.r} y1={y(goal)} y2={y(goal)} stroke="#14805a" strokeDasharray="5 4" /><text x={W - P.r} y={y(goal) - 5} textAnchor="end" fontSize="11" fill="#14805a">Goal {goal} {unit}</text></g>}
-      <polyline fill="none" stroke="#1d3fd6" strokeWidth="2.5" strokeLinejoin="round" points={pts.map((p) => `${x(p.t)},${y(p.v)}`).join(" ")} />
-      {pts.map((p, i) => <circle key={i} cx={x(p.t)} cy={y(p.v)} r="3.5" fill="#1d3fd6"><title>{`${fmtDate(new Date(p.t).toISOString().slice(0, 10))}: ${p.v} ${unit}`}</title></circle>)}
-      <text x={P.l} y={H - 6} fontSize="11" fill="#55606b">{fmtDate(new Date(t0).toISOString().slice(0, 10))}</text>
-      <text x={W - P.r} y={H - 6} textAnchor="end" fontSize="11" fill="#55606b">{fmtDate(new Date(t1).toISOString().slice(0, 10))}</text>
+      {ticks.map((v, i) => (<g key={i}><line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.12)" /><text x={P.l - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="rgba(246,241,231,.6)">{v.toFixed(1)}</text></g>))}
+      {goal != null && <g><line x1={P.l} x2={W - P.r} y1={y(goal)} y2={y(goal)} stroke="#8fc79b" strokeDasharray="5 4" /><text x={W - P.r} y={y(goal) - 5} textAnchor="end" fontSize="11" fill="#8fc79b">Goal {goal} {unit}</text></g>}
+      <polyline fill="none" stroke="#e8cd83" strokeWidth="2.5" strokeLinejoin="round" points={pts.map((p) => `${x(p.t)},${y(p.v)}`).join(" ")} />
+      {pts.map((p, i) => <circle key={i} cx={x(p.t)} cy={y(p.v)} r="3.5" fill="#e8cd83"><title>{`${fmtDate(new Date(p.t).toISOString().slice(0, 10))}: ${p.v} ${unit}`}</title></circle>)}
+      <text x={P.l} y={H - 6} fontSize="11" fill="rgba(246,241,231,.6)">{fmtDate(new Date(t0).toISOString().slice(0, 10))}</text>
+      <text x={W - P.r} y={H - 6} textAnchor="end" fontSize="11" fill="rgba(246,241,231,.6)">{fmtDate(new Date(t1).toISOString().slice(0, 10))}</text>
     </svg>);
 }
 

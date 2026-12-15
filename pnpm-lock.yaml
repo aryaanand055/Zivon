@@ -159,12 +159,6 @@ importers:
       '@fontsource-variable/manrope':
         specifier: ^5.3.2
         version: 5.3.2
-      '@fontsource-variable/public-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/barlow-condensed':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@zivon/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -754,12 +748,6 @@ packages:
 
   '@fontsource-variable/manrope@5.3.2':
     resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
-
-  '@fontsource-variable/public-sans@5.3.1':
-    resolution: {integrity: sha512-CqFfKAccDwwTjSB+8xcAyiCbOcd9V35/Jm/X01OjmAkzTX5+MO78vw09oNfX9qxYcdEf+/wTc0X0SjcEIkMXEQ==}
-
-  '@fontsource/barlow-condensed@5.3.1':
-    resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -5491,10 +5479,6 @@ snapshots:
   '@fontsource-variable/fraunces@5.3.2': {}
 
   '@fontsource-variable/manrope@5.3.2': {}
-
-  '@fontsource-variable/public-sans@5.3.1': {}
-
-  '@fontsource/barlow-condensed@5.3.1': {}
 
   '@img/colour@1.1.0':
     optional: true
