@@ -5,6 +5,7 @@
    - Body: Bricolage Grotesque. Friendly and highly readable. Paragraphs, forms, tables. */
 :root {
   --f-hero: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --f-mark: "Unbounded", "Syne Variable", system-ui, sans-serif;
   --f-head: "Syne Variable", "Syne", system-ui, sans-serif;
   --f-accent: "Instrument Serif", Georgia, serif;
   --f-body: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;

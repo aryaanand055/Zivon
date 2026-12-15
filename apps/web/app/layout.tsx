@@ -1,5 +1,7 @@
 import "@fontsource/big-shoulders-display/700";
 import "@fontsource/big-shoulders-display/900";
+import "@fontsource/unbounded/800";
+import "@fontsource/unbounded/900";
 import "@fontsource/instrument-serif/400";
 import "@fontsource/instrument-serif/400-italic";
 import "@fontsource-variable/syne";

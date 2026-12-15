@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GymStage } from "./gym-stage";
 import { CharStage } from "./char-stage";
 import { Minis, type MiniSpec } from "./minis";
@@ -17,21 +17,8 @@ function Reveal({ children, className = "" }: { children: React.ReactNode; class
 }
 
 /** "Open now, until 9 pm" in studio time. Computed after mount so the server and browser never disagree. */
-function useOpenNow() {
-  const [t, setT] = useState<string | null>(null);
-  useEffect(() => {
-    const f = () => {
-      const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
-      const m = Number(p.find((x) => x.type === "hour")!.value) * 60 + Number(p.find((x) => x.type === "minute")!.value);
-      setT(m >= 330 && m < 720 ? "Open now, until 12 noon" : m >= 960 && m < 1260 ? "Open now, until 9:00 pm" : m >= 720 && m < 960 ? "Closed now, reopens at 4:00 pm" : "Closed now, opens at 5:30 am");
-    };
-    f(); const id = setInterval(f, 60000); return () => clearInterval(id);
-  }, []);
-  return t;
-}
-
 export function Landing() {
-  const openNow = useOpenNow();
+  const ph = useRef<HTMLHeadingElement>(null), fly = useRef<HTMLDivElement>(null), mark = useRef<HTMLAnchorElement>(null);
   const [active, setActive] = useState("top");
   const [phone, setPhone] = useState<boolean | null>(null); // phones get characters only; everything else gets the gym
   const [app, setApp] = useState<string | null>(null);
@@ -51,13 +38,44 @@ export function Landing() {
     if (!reduce) { addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); tick(); }
     // pointer parallax for the hero (fine pointers only)
     const hero = document.getElementById("top"); let mraf = 0, mx = 0, my = 0;
-    const onMove = (e: PointerEvent) => { mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; hero?.style.setProperty("--mx", mx.toFixed(3)); hero?.style.setProperty("--my", my.toFixed(3)); }); };
+    const onMove = (e: PointerEvent) => { mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; hero?.style.setProperty("--mx", mx.toFixed(3)); hero?.style.setProperty("--my", my.toFixed(3)); const f = fly.current; f?.style.setProperty("--mx", mx.toFixed(3)); f?.style.setProperty("--my", my.toFixed(3)); }); };
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
     if (fine && !reduce) addEventListener("pointermove", onMove, { passive: true });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
     return () => { io.disconnect(); mq.removeEventListener("change", onMq); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); removeEventListener("pointermove", onMove); cancelAnimationFrame(mraf); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
+  }, []);
+
+  // ZIVON starts huge in the hero and, as you scroll, travels to the top left of the header and docks there.
+  useEffect(() => {
+    const f = fly.current, h = ph.current, m = mark.current;
+    if (!f || !h || !m) return;
+    const root = f.closest(".lp") as HTMLElement;
+    let w0 = 1, top0 = 0, left0 = 0, mx = 0, my = 0, mw = 1, raf = 0;
+    const measure = () => {
+      f.style.transform = "none"; const prev = f.style.left; f.style.left = "0"; f.style.top = "0";
+      const r = h.getBoundingClientRect(); left0 = r.left; top0 = r.top + scrollY; w0 = r.width;
+      f.style.setProperty("--w", r.width + "px"); f.style.setProperty("--h", r.height + "px");
+      const q = m.getBoundingClientRect(); mx = q.left; my = q.top + q.height / 2; mw = q.width; f.style.left = prev;
+    };
+    const place = () => {
+      raf = 0;
+      const p = Math.max(0, Math.min(1, scrollY / (innerHeight * 0.6)));
+      const e = p * p * (3 - 2 * p);
+      const k = 1 + (mw / w0 - 1) * e;
+      const hh = f.offsetHeight;
+      const x = left0 + (mx - left0) * e;
+      const y = (top0 - scrollY) * (1 - e) + (my - (hh * k) / 2) * e;
+      f.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${k.toFixed(4)})`;
+      f.style.setProperty("--p", e.toFixed(3));
+      root.classList.toggle("docked", p >= 0.995);
+    };
+    const upd = () => { if (!raf) raf = requestAnimationFrame(place); };
+    const redo = () => { measure(); place(); };
+    document.fonts?.ready.then(redo); redo();
+    addEventListener("scroll", upd, { passive: true }); addEventListener("resize", redo);
+    return () => { removeEventListener("scroll", upd); removeEventListener("resize", redo); cancelAnimationFrame(raf); };
   }, []);
 
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -73,8 +91,12 @@ export function Landing() {
       {phone === true && <CharStage onActive={setActive} />}
       {phone === false && <GymStage onActive={setActive} />}
 
+      <div className="zivon fly" ref={fly} aria-hidden="true">
+        <span className="back">ZIVON</span>
+        {["Z", "I", "V", "O", "N"].map((c, i) => (<span key={i} className={"l" + (c === "O" ? " o" : "")} style={{ "--d": [0.5, 0.9, 0.6, 1.1, 0.7][i], "--i": i } as React.CSSProperties}>{c}</span>))}
+      </div>
       <header className="lp-nav">
-        <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">ZIVON</a>
+        <a className="mark" ref={mark} href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">ZIV<b>O</b>N</a>
         <nav aria-label="Sections">
           {NAV.map((n) => (
             <a key={n.id} href={"#" + n.id} onClick={go(n.id)} aria-current={n.match.includes(active) ? "true" : undefined}>{n.label}</a>
@@ -86,12 +108,8 @@ export function Landing() {
       <main id="content">
         <section id="top" className="beat first hero" aria-labelledby="h-top">
           <div className="hero-copy">
-            <h1 id="h-top" className="zivon" aria-label="Zivon">
-              <span className="back" aria-hidden="true">ZIVON</span>
-              {["Z", "I", "V", "O", "N"].map((c, i) => (<span key={i} className={"l" + (c === "O" ? " o" : "")} style={{ "--d": [0.3, 0.9, 0.55, 1.15, 0.65][i], "--i": i } as React.CSSProperties} aria-hidden="true">{c}</span>))}
-            </h1>
+            <h1 id="h-top" className="zivon ph" aria-label="Zivon" ref={ph}>ZIVON</h1>
             <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
-            <p className="open-now" aria-live="polite"><i className={openNow?.startsWith("Open") ? "dot on" : "dot"} aria-hidden="true" />{openNow ?? "Open daily, 5:30 am to 12 noon and 4 to 9 pm"}</p>
           </div>
           <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll down"><span /></a>
         </section>

@@ -1,4 +1,5 @@
 "use client";
+import { sportyOptions } from "./looks";
 import { useEffect, useRef } from "react";
 
 export interface MiniSpec { seed: number; anim: string; staff?: boolean; x: number }
@@ -28,8 +29,7 @@ export function Minis({ people, height = 260, label }: { people: MiniSpec[]; hei
       const cam = new THREE.PerspectiveCamera(28, w / height, 0.1, 50); cam.position.set(0, 1.5, 7.4); cam.lookAt(0, 0.95, 0);
       const chars = people.map((p) => {
         let s = p.seed; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-        const o = Z.randomOptions(rnd, { premium: true }); o.accessories = []; o.dress = o.dress === "none" ? "none" : o.dress;
-        if (p.staff) { o.top = "polo"; o.topColor = 0x111827; o.designColor = 0xffd23f; o.topDesign = "none"; o.dress = "none"; }
+        const o = sportyOptions(Z, rnd, p.staff);
         const c = Z.buildCharacter(o, { outline: true }); c.position.x = p.x; c.rotation.y = -p.x * 0.12; scene.add(c);
         return { c, anim: p.anim, base: p.anim, until: 0 };
       });

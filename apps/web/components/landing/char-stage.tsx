@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { STOPS } from "./content";
+import { sportyOptions } from "./looks";
 
 interface Cast { seed: number; anim: string; x: number; z: number; staff?: boolean }
 /** Who pops out at each story beat on phones, and what they are doing. Depth (z) drives parallax. */
@@ -47,8 +48,7 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
 
       const mk = (seed: number, staff?: boolean) => {
         let s = seed; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-        const o = Z.randomOptions(rnd, { premium: true });
-        if (staff) { o.top = "polo"; o.topColor = 0x111827; o.designColor = 0xffd23f; o.topDesign = "none"; o.dress = "none"; }
+        const o = sportyOptions(Z, rnd, staff);
         return Z.buildCharacter(o, { outline: true });
       };
       const actors = Object.entries(CAST).flatMap(([stop, list]) => list.map((c, i) => {
