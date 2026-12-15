@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { GymStage } from "./gym-stage";
 import { CharStage } from "./char-stage";
 import { Minis, type MiniSpec } from "./minis";
 import { Cursor } from "./cursor";
@@ -16,7 +15,7 @@ function Reveal({ children, className = "" }: { children: React.ReactNode; class
   return <div className={"reveal " + className}>{children}</div>;
 }
 
-/** "Open now, until 9 pm" in studio time. Computed after mount so the server and browser never disagree. */
+
 export function Landing() {
   const ph = useRef<HTMLHeadingElement>(null), fly = useRef<HTMLDivElement>(null), mark = useRef<HTMLAnchorElement>(null);
   const [active, setActive] = useState("top");
@@ -27,15 +26,7 @@ export function Landing() {
     document.documentElement.classList.add("js");
     const mq = matchMedia("(max-width: 760px)"); setPhone(mq.matches);
     const onMq = () => setPhone(mq.matches); mq.addEventListener("change", onMq);
-    // scroll-linked motion for the copy (parallax); skipped for reduced motion
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
-    const beats = Array.from(document.querySelectorAll<HTMLElement>(".beat"));
-    const tick = () => { raf = 0; const mid = innerHeight / 2;
-      for (const b of beats) { const r = b.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) continue;
-        const t = Math.max(-1, Math.min(1, (r.top + r.height / 2 - mid) / innerHeight)); b.style.setProperty("--t", t.toFixed(3)); b.style.setProperty("--a", Math.abs(t).toFixed(3)); } };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    if (!reduce) { addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); tick(); }
     // pointer parallax for the hero (fine pointers only)
     const hero = document.getElementById("top"); let mraf = 0, mx = 0, my = 0;
     const onMove = (e: PointerEvent) => { mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; hero?.style.setProperty("--mx", mx.toFixed(3)); hero?.style.setProperty("--my", my.toFixed(3)); const f = fly.current; f?.style.setProperty("--mx", mx.toFixed(3)); f?.style.setProperty("--my", my.toFixed(3)); }); };
@@ -44,7 +35,7 @@ export function Landing() {
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
-    return () => { io.disconnect(); mq.removeEventListener("change", onMq); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); removeEventListener("pointermove", onMove); cancelAnimationFrame(mraf); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
+    return () => { io.disconnect(); mq.removeEventListener("change", onMq); removeEventListener("pointermove", onMove); cancelAnimationFrame(mraf); document.documentElement.classList.remove("js"); };
   }, []);
 
   // ZIVON starts huge in the hero and, as you scroll, travels to the top left of the header and docks there.
@@ -85,11 +76,10 @@ export function Landing() {
   };
 
   return (
-    <div className="lp t-dark" data-side={active === "visit" || active === "services" ? "full" : (STOPS.find((x) => x.id === active)?.shift ?? 0) >= 0 ? "left" : "right"}>
+    <div className="lp t-dark">
       <a className="skip" href="#content">Skip to content</a>
       <Cursor />
-      {phone === true && <CharStage onActive={setActive} />}
-      {phone === false && <GymStage onActive={setActive} />}
+      {phone !== null && <CharStage onActive={setActive} />}
 
       <div className="zivon fly" ref={fly} aria-hidden="true">
         <span className="back">ZIVON</span>

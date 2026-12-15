@@ -5,6 +5,8 @@ import { sportyOptions } from "./looks";
 
 interface Cast { seed: number; anim: string; x: number; z: number; staff?: boolean }
 /** Who pops out at each story beat on phones, and what they are doing. Depth (z) drives parallax. */
+/** Desktop: only a few stops get characters, standing on the side opposite the copy (1 = right, -1 = left). */
+const DESK_SIDE: Record<string, number> = { top: 1, welcome: -1 };
 const CAST: Record<string, Cast[]> = {
   top: [{ seed: 21, anim: "wave", x: -1.7, z: -0.6 }, { seed: 8, anim: "flex", x: 0, z: 0.4 }, { seed: 44, anim: "jump", x: 1.7, z: -0.6 }],
   welcome: [{ seed: 63, anim: "wave", x: -1.1, z: 0 }, { seed: 17, anim: "dance", x: 1.1, z: 0.2 }],
@@ -20,6 +22,7 @@ const CAST: Record<string, Cast[]> = {
  */
 export function CharStage({ onActive }: { onActive: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const glowA = useRef<HTMLDivElement>(null);
   const glowB = useRef<HTMLDivElement>(null);
   const [ok, setOk] = useState(true);
@@ -36,7 +39,7 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
       if (dead || !host.current) return;
       const el = host.current;
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-      r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+      const desk0 = innerWidth > 760; r.setPixelRatio(Math.min(desk0 ? 1.5 : 2, devicePixelRatio || 1)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
       el.appendChild(r.domElement);
       const scene = new THREE.Scene();
       scene.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2118, 1.25));
@@ -66,12 +69,20 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
       const activate = (id: string) => {
         active = id; cb.current(id);
         for (const a of actors) {
-          const on = a.stop === id; a.target = on ? 1 : 0;
+          const on = a.stop === id && (!desk || a.stop in DESK_SIDE); a.target = on ? 1 : 0;
           a.wake = on ? now + 0.12 + a.i * 0.11 : now + a.i * 0.03; // pop-ins stagger, pop-outs are quick
           if (on) { a.g.visible = true; a.s = 0.001; a.v = 0; a.spin = Math.PI * (a.i % 2 ? 1 : -1); }
         }
       };
-      const size = () => { const w = el.clientWidth, h = el.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.position.z = Math.max(8.2, 4300 / w); cam.lookAt(0, 0.95, 0); cam.updateProjectionMatrix(); };
+      let desk = desk0;
+      const size = () => {
+        const w = el.clientWidth, h = el.clientHeight; desk = innerWidth > 760; r.setSize(w, h); cam.aspect = w / h;
+        if (desk) { cam.position.set(0, 2.0, 10.8); cam.lookAt(0, 2.15, 0); } else { cam.position.set(0, 1.55, Math.max(8.2, 4300 / w)); cam.lookAt(0, 0.95, 0); }
+        cam.updateProjectionMatrix();
+      };
+      // where an actor stands: phones centre the cast, desktop pushes it to its side of the screen
+      const baseX = (a: any) => desk ? (DESK_SIDE[a.stop] ?? 0) * 3.1 + a.c.x * 0.55 : a.c.x;
+      const faceY = (a: any) => desk ? -(DESK_SIDE[a.stop] ?? 0) * 0.35 : -a.c.x * 0.1;
       size(); addEventListener("resize", size);
 
       const scroll = () => {
@@ -84,7 +95,7 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
       let prog = scroll(), progS = prog;
       const frame = (dt: number) => {
         now += dt; prog = scroll(); progS += (prog - progS) * (1 - Math.exp(-dt * 5));
-        const id = pick(); if (id !== active) activate(id);
+        const id = pick(); if (id !== active) { activate(id); root.current?.setAttribute("data-on", desk ? String(DESK_SIDE[id] ?? 0) : "0"); }
         for (const a of actors) {
           if (!a.g.visible) continue;
           if (now >= a.wake) { const k = 140, c = 9.5; const acc = (a.target - a.s) * k - a.v * c; a.v += acc * dt; a.s += a.v * dt; }
@@ -92,22 +103,22 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
           if (a.target === 0 && a.s < 0.02 && now >= a.wake) { a.g.visible = false; a.s = 0; continue; }
           a.t += dt; const fn = Z.ANIMS[a.c.anim] ?? Z.ANIMS.idle; fn(a.body.userData.J, a.t, a.body.userData.baseY);
           const depth = a.c.z; // nearer characters drift more with scroll: parallax
-          a.g.position.x = a.c.x + Math.sin(progS * 38) * 0.35 * (0.6 + depth);
+          a.g.position.x = baseX(a) + Math.sin(progS * 38) * 0.35 * (0.6 + depth);
           a.g.position.y = Math.max(0, a.v) * 0.05 * (a.target ? 1 : 0);
-          a.g.scale.setScalar(Math.max(0.001, a.s)); a.g.rotation.y = a.spin - a.c.x * 0.1;
+          a.g.scale.setScalar(Math.max(0.001, a.s)); a.g.rotation.y = a.spin + faceY(a);
         }
         r.render(scene, cam);
       };
 
       if (reduce) {
         for (const a of actors) { a.t = 0.4; }
-        const still = () => { const id = pick(); if (id !== active) { active = id; cb.current(id); } for (const a of actors) { const on = a.stop === active; a.g.visible = on; a.g.scale.setScalar(1); a.g.rotation.y = -a.c.x * 0.1; a.g.position.x = a.c.x; const fn = Z.ANIMS[a.c.anim] ?? Z.ANIMS.idle; fn(a.body.userData.J, 0.4, a.body.userData.baseY); } r.render(scene, cam); };
+        const still = () => { const id = pick(); if (id !== active) { active = id; cb.current(id); } for (const a of actors) { const on = a.stop === active && (!desk || a.stop in DESK_SIDE); a.g.visible = on; a.g.scale.setScalar(1); a.g.rotation.y = faceY(a); a.g.position.x = a.c.x; const fn = Z.ANIMS[a.c.anim] ?? Z.ANIMS.idle; fn(a.body.userData.J, 0.4, a.body.userData.baseY); } r.render(scene, cam); };
         addEventListener("scroll", still, { passive: true }); still();
         cleanup = () => removeEventListener("scroll", still);
       } else {
         let last = performance.now(), visible = true;
         const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(el);
-        const loop = (t: number) => { raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!visible || document.hidden) return; frame(dt); };
+        const loop = (t: number) => { raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000); if (!visible || document.hidden) { last = t; return; } if (t - last < 22) return; last = t; frame(dt); };
         raf = requestAnimationFrame(loop);
         cleanup = () => { cancelAnimationFrame(raf); io.disconnect(); };
       }
@@ -118,7 +129,7 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
   }, []);
 
   return (
-    <div className={"cstage" + (ok ? "" : " none")} aria-hidden="true">
+    <div ref={root} className={"cstage" + (ok ? "" : " none")} data-on="0" aria-hidden="true">
       <div ref={glowA} className="glow a" /><div ref={glowB} className="glow b" />
       <div ref={host} className="cstage-canvas" />
     </div>

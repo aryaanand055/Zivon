@@ -63,7 +63,7 @@
 .facts dt { font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); padding-top: 3px; }
 .facts dd { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 17px; }
 .facts dd a { text-underline-offset: 4px; }
-.map iframe { width: 100%; height: 100%; min-height: 320px; border: 0; border-radius: 22px; filter: grayscale(1) invert(.92) contrast(.9) sepia(.35); }
+.map iframe { width: 100%; height: 100%; min-height: 320px; border: 0; border-radius: 22px; background: #1b1915; }
 .foot { max-width: 1120px; width: 100%; margin: 64px 0 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--mute); font-size: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
 .foot a { color: var(--mute); }
 
@@ -126,9 +126,7 @@
 .crumbs a { color: var(--gold-hi); }
 
 /* Scroll-linked motion. --t runs -1..1 as a section passes the middle of the screen, --a is its size. */
-.beat .copy { transform: translate3d(0, calc(var(--t, 0) * 38px), 0); opacity: calc(1 - var(--a, 0) * 0.55); will-change: transform, opacity; }
-.beat .eyebrow { transform: translate3d(0, calc(var(--t, 0) * -14px), 0); }
-.beat h1, .beat h2 { transform: translate3d(0, calc(var(--t, 0) * 10px), 0); }
+.beat .copy { }
 .js .reveal > * { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
 .js .reveal.in > * { opacity: 1; transform: none; }
 .js .reveal.in > *:nth-child(2) { transition-delay: .08s; } .js .reveal.in > *:nth-child(3) { transition-delay: .16s; } .js .reveal.in > *:nth-child(4) { transition-delay: .24s; } .js .reveal.in > *:nth-child(5) { transition-delay: .32s; }
@@ -136,7 +134,7 @@
 
 /* Phone stage: characters only, in the upper part of the screen, over layered gold glows. */
 .cstage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #0e0d0b; }
-.cstage .glow { position: absolute; border-radius: 50%; filter: blur(60px); will-change: transform; }
+.cstage .glow { position: absolute; border-radius: 50%; will-change: transform; transition: translate .9s var(--ease); }
 .cstage .glow.a { width: 120vw; height: 120vw; left: -30vw; top: -20vw; background: radial-gradient(closest-side, rgba(226,105,59,.28), rgba(226,105,59,0)); }
 .cstage .glow.b { width: 80vw; height: 80vw; right: -30vw; top: 38vh; background: radial-gradient(closest-side, rgba(226,105,59,.16), rgba(226,105,59,0)); }
 .cstage-canvas { position: absolute; left: 0; right: 0; top: 0; height: 58svh; }
@@ -237,7 +235,7 @@ html:has(.lp) { scroll-snap-type: y proximity; }
   transform: translate3d(calc(var(--mx) * 30px + 1.4vw), calc(var(--t, 0) * 90px + var(--my) * 16px + 1.4vw), -90px); }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 38%, 0); } to { opacity: 1; } }
 .tag { margin: clamp(18px, 3svh, 34px) 0 0; font: 400 clamp(30px, 4.2vw, 64px)/1.1 var(--f-accent); color: var(--cream);
-  transform: translate3d(calc(var(--mx) * 12px), calc(var(--t, 0) * -50px), 40px); animation: fade 1.2s var(--ease) 1.5s both; }
+  animation: fade 1.2s var(--ease) 1.5s both; }
 .tag em { color: var(--gold-true); }
 @keyframes fade { from { opacity: 0; transform: translateY(14px); } }
 @media (max-width: 760px) { .lp .zivon { --zs: min(19.5vw, 22svh); } .tag { font-size: clamp(30px, 8.4vw, 44px); } .hero { align-items: center; padding-bottom: 130px; } }
@@ -273,3 +271,32 @@ html:has(.lp) { scroll-snap-type: y proximity; }
 /* staggered entry: letters one by one, then the rest of the page arrives */
 .cue { animation: fade 1.2s var(--ease) 1.9s both; }
 .lp-nav nav, .lp-nav .login { animation: fade 1.2s var(--ease) 1.7s both; }
+
+/* ============ Performance pass: no 3D studio, characters only ============ */
+.stage, .stage-veil { display: none; }
+/* desktop: the character canvas covers the screen, characters stand opposite the copy */
+@media (min-width: 761px) {
+  .cstage-canvas { height: 100%; }
+  .cstage::after { display: none; }
+  .cstage .glow.a { translate: 0 0; } .cstage[data-on="1"] .glow.a { translate: 28vw 4vh; } .cstage[data-on="-1"] .glow.a { translate: -26vw 4vh; }
+  .cstage .glow.b { opacity: .8; }
+}
+/* the light that replaces the studio: a soft ember pool behind the characters, a faint grid and grain, all static */
+.cstage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(246,241,231,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(246,241,231,.035) 1px, transparent 1px); background-size: 72px 72px;
+  mask-image: radial-gradient(70% 60% at 50% 40%, #000, transparent 85%); -webkit-mask-image: radial-gradient(70% 60% at 50% 40%, #000, transparent 85%); }
+/* a big outlined section number sits behind each section's copy */
+.lp main { counter-reset: sec; }
+.beat:not(.first)::before { counter-increment: sec; content: "0" counter(sec); position: absolute; top: 9%; left: var(--pad); z-index: -1; pointer-events: none;
+  font: 900 clamp(120px, 20vw, 300px)/1 var(--f-mark); color: transparent; -webkit-text-stroke: 1px rgba(246,241,231,.09); }
+.beat.right:not(.first)::before { left: auto; right: var(--pad); }
+.beat.last::before, .beat.wide::before { display: none; }
+@media (max-width: 760px) { .beat:not(.first)::before { top: 4%; font-size: 38vw; } }
+/* headings: an ember bar sweeps under them when the section arrives */
+.copy .eyebrow { position: relative; padding-left: 34px; }
+.copy .eyebrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 22px; height: 2px; background: var(--primary); transform-origin: left; transform: scaleX(0); transition: transform .8s var(--ease) .15s; }
+.reveal.in .eyebrow::before, .copy.in .eyebrow::before { transform: scaleX(1); }
+.beat h2 { position: relative; padding-bottom: 14px; }
+.beat h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 64px; height: 3px; background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--ease) .3s; }
+.reveal.in h2::after, .copy.in h2::after, .in h2::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .copy .eyebrow::before, .beat h2::after { transform: scaleX(1); transition: none; } }
