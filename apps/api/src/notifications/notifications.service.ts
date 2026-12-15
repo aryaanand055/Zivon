@@ -9,6 +9,8 @@ export const NOTIFICATION_TYPES = {
   expiry: "Membership expiring soon",
   announcement: "Studio announcements",
   achievement: "Achievements and level-ups",
+  friend: "Friend requests",
+  challenge: "Challenges",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
