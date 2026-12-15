@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as Z from './blocky.js';
 import {Gym} from './gym.js';
-import {createGymCamera,updateGymCamera} from './camera.js';
+import {createGymCamera,updateGymCamera,setCameraDrift} from './camera.js';
 const q=new URLSearchParams(location.search);
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(+q.get('dpr')||1);document.body.appendChild(r.domElement);
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -14,7 +14,7 @@ scene.add(new THREE.HemisphereLight(0xfff0dc,0x2a2118,0.55));
 const dl=new THREE.DirectionalLight(0xffe4bd,2.6);dl.castShadow=true;dl.shadow.mapSize.set(3072,3072);const sc=dl.shadow.camera;sc.left=-34;sc.right=34;sc.top=28;sc.bottom=-28;sc.near=1;sc.far=90;dl.shadow.bias=-0.0004;dl.shadow.normalBias=0.03;scene.add(dl,dl.target);
 for(const [fx,fz] of [[-9,-6],[9,-6],[-9,4],[9,4],[50,0],[78,0]]){const pl=new THREE.PointLight(0xffd9a0,48,26,1.5);pl.position.set(fx,3.2,fz);scene.add(pl)}
 const asp=innerWidth/innerHeight,hh=+q.get('zoom')||17.6;
-const cam=createGymCamera();
+const cam=createGymCamera();setCameraDrift(q.get('drift')??1);   // ?drift=0 freezes the camera
 const gym=new Gym(scene,{seed:+q.get('seed')||3,outline:q.get('outline')!=='0'});
 if(q.get('focus'))gym.setFocus(q.get('focus')==='auto'?'auto':+q.get('focus')-1);
 // ---- demo scenario ----
