@@ -22,15 +22,28 @@ export default function Login() {
     } finally { setBusy(false); }
   }
   return (
-    <main><form className="card narrow" onSubmit={submit}>
-      <h1>Zivon login</h1>
-      <label htmlFor="id">Phone, email or Member ID</label>
-      <input id="id" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
-      <label htmlFor="pw">Password</label>
-      <input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-      {error && <p className="err">{error}</p>}
-      <p><button disabled={busy}>Log in</button></p>
-      <p className="mute"><Link href="/forgot">Forgot password?</Link></p>
-    </form></main>
+    <div className="auth">
+      <section className="stage" aria-hidden="true">
+        <svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" strokeOpacity=".09" strokeWidth="3">
+          <circle cx="620" cy="800" r="420" /><circle cx="620" cy="800" r="250" stroke="#ff6a13" strokeOpacity=".5" />
+          <path d="M0 520H260M0 560H260M0 600H260" /><path d="M260 480V640" />
+        </svg>
+        <div className="mark">Zivon</div>
+        <div><div className="line">Show up. <em>Level up.</em></div><p className="sub">Your membership, visits and rewards in one place.</p></div>
+      </section>
+      <main className="pane">
+        <form onSubmit={submit}>
+          <h1>Log in</h1>
+          <p className="mute">Use your phone, email or Member ID.</p>
+          <label htmlFor="id">Phone, email or Member ID</label>
+          <input id="id" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
+          <label htmlFor="pw">Password</label>
+          <input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          {error && <p className="err" role="alert">{error}</p>}
+          <p><button disabled={busy}>{busy ? "Logging in…" : "Log in"}</button></p>
+          <p className="mute"><Link href="/forgot">Forgot password?</Link></p>
+        </form>
+      </main>
+    </div>
   );
 }
