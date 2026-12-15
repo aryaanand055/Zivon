@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Landing } from "../components/landing/landing";
 import Script from "next/script";
-import { FAQS, SITE_URL, STUDIO } from "../components/landing/content";
+import { FAQS, RATING, SITE_URL, STUDIO } from "../components/landing/content";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -16,7 +16,9 @@ export const metadata: Metadata = {
 const ld = {
   "@context": "https://schema.org", "@type": ["HealthClub", "LocalBusiness"], name: STUDIO.name, url: SITE_URL, image: `${SITE_URL}/og.png`, hasMap: STUDIO.mapsLink,
   telephone: "+919944944999", email: STUDIO.emails[0], openingHours: "Mo-Su 05:30-21:00",
-  address: { "@type": "PostalAddress", streetAddress: "Kalapatti Main Rd, Sharp Nagar, Nehru Nagar West", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
+  address: { "@type": "PostalAddress", streetAddress: "7, Manikaraj Thottam, Kalapatti Main Rd, Sharp Nagar, Nehru Nagar West", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", postalCode: "641048", addressCountry: "IN" },
+  geo: { "@type": "GeoCoordinates", latitude: 11.0662298, longitude: 77.037575 },
+  aggregateRating: { "@type": "AggregateRating", ratingValue: RATING.score, reviewCount: RATING.count },
   sameAs: [STUDIO.instagram, STUDIO.youtube],
 };
 const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };

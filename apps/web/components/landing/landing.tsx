@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { GymStage } from "./gym-stage";
 import { CharStage } from "./char-stage";
 import { Minis, type MiniSpec } from "./minis";
-import { FAQS, NAV, STOPS, STUDIO } from "./content";
+import { FAQS, NAV, RATING, REVIEWS, STOPS, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
 
 const TRIO: MiniSpec[] = [{ seed: 21, anim: "wave", x: -1.7 }, { seed: 8, anim: "flex", x: 0 }, { seed: 44, anim: "dance", x: 1.7 }];
@@ -171,6 +171,15 @@ export function Landing() {
               <iframe title="Zivon Fitness on Google Maps" src={STUDIO.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             </Reveal>
           </div>
+          <section className="reviews" aria-labelledby="h-reviews">
+            <h2 id="h-reviews"><span className="score">{RATING.score}</span> on Google <span className="count">from {RATING.count} reviews</span></h2>
+            <div className="quotes">
+              {REVIEWS.map((r) => (
+                <figure key={r.name}><blockquote><p>{r.text}</p></blockquote><figcaption>{r.name} · Google review, {r.when}</figcaption></figure>
+              ))}
+            </div>
+            <a className="more" href={STUDIO.reviews} rel="noopener">Read all reviews on Google</a>
+          </section>
           <section className="faq" aria-labelledby="h-faq">
             <h2 id="h-faq">Good to know</h2>
             {FAQS.map((f) => (<details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>))}

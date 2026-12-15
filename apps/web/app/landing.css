@@ -149,3 +149,16 @@
 @media (prefers-reduced-motion: reduce) { .beat .copy, .beat .eyebrow, .beat h1, .beat h2 { transform: none !important; opacity: 1 !important; } .js .reveal > * { opacity: 1; transform: none; transition: none; } }
 @media (max-width: 760px) { .beat .copy { transform: none; opacity: 1; } .stage { display: none; } }
 .cstage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46svh; pointer-events: none; background: linear-gradient(0deg, #0e0d0b 0%, rgba(14,13,11,.94) 30%, rgba(14,13,11,.7) 55%, rgba(14,13,11,.3) 78%, rgba(14,13,11,0) 100%); }
+
+/* Reviews: open type, hairlines only */
+.reviews { max-width: 1120px; width: 100%; margin: 56px 0 0; }
+.reviews h2 { font-size: clamp(26px, 3vw, 34px); }
+.reviews .score { color: var(--gold-hi); font-style: italic; font-size: 1.3em; }
+.reviews .count { display: block; font: 600 15px/1.4 var(--body); color: var(--mute); letter-spacing: 0; margin-top: 6px; }
+.quotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px clamp(28px, 5vw, 72px); border-top: 1px solid var(--line); padding-top: 26px; }
+.quotes figure { margin: 0; } .quotes blockquote { margin: 0; }
+.quotes p { font: 400 clamp(17px, 1.5vw, 19px)/1.6 var(--display); font-variation-settings: "opsz" 24; color: var(--cream); margin: 0 0 14px; hanging-punctuation: first; }
+.quotes blockquote p::before { content: "\201C"; } .quotes blockquote p::after { content: "\201D"; }
+.quotes figcaption { font-size: 14px; font-weight: 600; color: var(--mute); }
+.reviews .more { display: inline-block; margin-top: 22px; font-weight: 700; }
+@media (max-width: 760px) { .quotes { grid-template-columns: 1fr; } }
