@@ -66,6 +66,7 @@ describe("Phase 4: member website", () => {
     await prisma.subscriptionEvent.deleteMany({ where: { subscriptionId: { in: subs } } });
     await prisma.subscription.deleteMany({ where: { id: { in: subs } } });
     const by = { personId: { in: pid } };
+    await prisma.memberAchievement.deleteMany({ where: by }); await prisma.rewardLedger.deleteMany({ where: by }); await prisma.memberStats.deleteMany({ where: by });
     await prisma.notification.deleteMany({ where: by }); await prisma.notificationPref.deleteMany({ where: by });
     await prisma.goal.deleteMany({ where: by }); await prisma.measurement.deleteMany({ where: by });
     await prisma.announcement.deleteMany({ where: { title: annTitle } });
@@ -190,7 +191,7 @@ describe("Phase 4: member website", () => {
   it("notification preferences control email, and reminders are sent once", async () => {
     const a = await member(12);
     const prefs = (await a.agent.get("/api/me/notification-prefs").expect(200)).body;
-    expect(prefs.map((p: any) => p.type).sort()).toEqual(["announcement", "expiry", "membership", "payment"]);
+    expect(prefs.map((p: any) => p.type).sort()).toEqual(["achievement", "announcement", "expiry", "membership", "payment"]);
     expect(prefs.every((p: any) => p.emailEnabled)).toBe(true);
     await a.agent.put("/api/me/notification-prefs").send({ type: "expiry", emailEnabled: false }).expect(200);
     await a.agent.put("/api/me/notification-prefs").send({ type: "bogus", emailEnabled: false }).expect(400);

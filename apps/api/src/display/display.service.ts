@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { Observable, concatMap, filter, from, map, merge, interval } from "rxjs";
+import { CharacterService } from "../rewards/character.service";
 import { AuditService } from "../audit/audit.service";
 import { AttendanceEvents } from "../attendance/attendance.events";
 import { PrismaService } from "../prisma/prisma.service";
@@ -13,13 +14,18 @@ export interface ScreenPerson {
   id: string;                         // attendance session id, only meaningful on the screen
   role: "member" | "staff";
   tag: string | null;                 // staff tag text
-  seed: number;                       // picks the character look until wardrobe choices exist (Phase 6)
+  seed: number;                       // a look for members who never opened the character page
+  look: Record<string, unknown> | null; // the member's chosen look (character generator options)
+  entrance: string | null;
+  exit: string | null;
+  effect: string | null;
+  label: string | null;               // equipped title and badge text
   name: string | null;                // only when the member chose to show it
   notice: null | "front_desk";
 }
 export type ScreenEvent =
   | { type: "check_in"; person: ScreenPerson }
-  | { type: "check_out"; id: string }
+  | { type: "check_out"; id: string; exit: string | null }
   | { type: "milestone"; id: string; kind: string }
   | { type: "ping" };
 
@@ -27,7 +33,7 @@ const seedOf = (personId: string) => createHash("sha256").update("screen:" + per
 
 @Injectable()
 export class DisplayService {
-  constructor(private prisma: PrismaService, private events: AttendanceEvents, private settings: SettingsService, private audit: AuditService) {}
+  constructor(private prisma: PrismaService, private events: AttendanceEvents, private settings: SettingsService, private audit: AuditService, private chars: CharacterService) {}
 
   // ---- the secret link ----
   async token(): Promise<string> {
@@ -54,8 +60,10 @@ export class DisplayService {
     const p = await this.prisma.person.findUnique({ where: { id: personId }, include: { staff: true, member: true } });
     if (!p) return null;
     const showNames = (await this.settings.get("display_show_names")) as boolean;
-    if (p.staff) return { id: sessionId, role: "staff", tag: p.staff.role === "trainer" ? "TRAINER" : "STAFF", seed: seedOf(personId), name: null, notice: null };
-    return { id: sessionId, role: "member", tag: null, seed: seedOf(personId), name: showNames && p.member?.showNameOnScreen ? p.fullName : null, notice };
+    if (p.staff) return { id: sessionId, role: "staff", tag: p.staff.role === "trainer" ? "TRAINER" : "STAFF", seed: seedOf(personId), look: null, entrance: null, exit: null, effect: null, label: null, name: null, notice: null };
+    const c = await this.chars.screenLook(personId);
+    return { id: sessionId, role: "member", tag: null, seed: seedOf(personId), look: c?.look ?? null, entrance: c?.entrance ?? null, exit: c?.exit ?? null, effect: c?.effect ?? null, label: c?.label ?? null,
+      name: showNames && p.member?.showNameOnScreen ? p.fullName : null, notice };
   }
 
   /** Everyone inside right now, built from open sessions. The screen rebuilds from this after any gap, with no replays. */
@@ -69,14 +77,24 @@ export class DisplayService {
     return { studioName: cfg.studio_name as string, welcome: (cfg.display_welcome_message as string) || null, people, at: new Date().toISOString() };
   }
 
-  /** Live feed: scans as they are accepted, plus a ping every 20 seconds so a dead link is noticed. */
+  private async exitFor(personId: string): Promise<string | null> {
+    return (await this.prisma.character.findUnique({ where: { personId }, select: { exit: true } }))?.exit ?? null;
+  }
+
+  /** Live feed: scans and milestones as they happen, in order, plus a ping every 20 seconds so a dead link is noticed. */
   stream(): Observable<ScreenEvent> {
-    // concatMap keeps scans in order: a quick check-out must never overtake the check-in it follows.
-    const scans = this.events.scans.pipe(
-      concatMap((e) => e.type === "check_out"
-        ? from([{ type: "check_out", id: e.sessionId } as ScreenEvent])
-        : from(this.view(e.personId, e.sessionId, e.notice ? "front_desk" : null)).pipe(filter((v): v is ScreenPerson => !!v), map((person) => ({ type: "check_in", person }) as ScreenEvent))),
+    type In = { kind: "scan"; e: import("../attendance/attendance.events").ScanEvent } | { kind: "milestone"; sessionId: string; key: string };
+    const input = merge(
+      this.events.scans.pipe(map((e): In => ({ kind: "scan", e }))),
+      this.events.milestones.pipe(map((m): In => ({ kind: "milestone", sessionId: m.sessionId, key: m.kind }))),
     );
-    return merge(scans, interval(20_000).pipe(map(() => ({ type: "ping" }) as ScreenEvent)));
+    // concatMap keeps everything in order: a quick check-out must never overtake the check-in it follows.
+    const out = input.pipe(concatMap((i): Observable<ScreenEvent> => {
+      if (i.kind === "milestone") return from([{ type: "milestone", id: i.sessionId, kind: i.key } as ScreenEvent]);
+      const e = i.e;
+      if (e.type === "check_out") return from(this.exitFor(e.personId)).pipe(map((exit) => ({ type: "check_out", id: e.sessionId, exit }) as ScreenEvent));
+      return from(this.view(e.personId, e.sessionId, e.notice ? "front_desk" : null)).pipe(filter((v): v is ScreenPerson => !!v), map((person) => ({ type: "check_in", person }) as ScreenEvent));
+    }));
+    return merge(out, interval(20_000).pipe(map(() => ({ type: "ping" }) as ScreenEvent)));
   }
 }

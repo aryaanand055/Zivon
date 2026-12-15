@@ -4,6 +4,7 @@ import { AuditService } from "../audit/audit.service";
 import { addDays, isoDate, todayIst } from "../common/billing";
 import { Prisma } from "../generated/prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { RewardsService } from "../rewards/rewards.service";
 import { SettingsService } from "../settings/settings.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { AttendanceEvents, ScanEvent } from "./attendance.events";
@@ -30,7 +31,7 @@ const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slic
 @Injectable()
 export class AttendanceService {
   private log = new Logger("Attendance");
-  constructor(private prisma: PrismaService, private audit: AuditService, private settings: SettingsService, private subs: SubscriptionsService, private events: AttendanceEvents) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private settings: SettingsService, private subs: SubscriptionsService, private events: AttendanceEvents, private rewards: RewardsService) {}
 
   // ---------- scan processing ----------
 
@@ -114,6 +115,8 @@ export class AttendanceService {
     });
     await finish(result);
     if (out.ev) this.events.scans.next(out.ev);
+    // Credit or reverse XP and coins now that the visit is saved. A failure here never undoes the check-in.
+    if (out.ev && !out.ev.isStaff) await this.rewards.afterAttendance(out.ev.personId);
     return result;
   }
 
@@ -247,6 +250,7 @@ export class AttendanceService {
       return s;
     });
     await this.audit.log({ actorId: actor.id, action: "attendance.manual_create", entityType: "attendance_session", entityId: created.id, after: { personId: b.personId, checkInAt: b.checkInAt, checkOutAt: b.checkOutAt, reason: b.reason }, ip });
+    await this.rewards.afterAttendance(b.personId);
     return created;
   }
 
@@ -265,6 +269,7 @@ export class AttendanceService {
       return s;
     });
     await this.audit.log({ actorId: actor.id, action: "attendance.edit", entityType: "attendance_session", entityId: id, before: { checkInAt: before.checkInAt, checkOutAt: before.checkOutAt, status: before.status }, after: { checkInAt: after.checkInAt, checkOutAt: after.checkOutAt, status: after.status, reason: b.reason }, ip });
+    await this.rewards.afterAttendance(before.personId);
     return after;
   }
 
@@ -278,6 +283,7 @@ export class AttendanceService {
       await this.recalcDay(tx, before.personId, before.day);
     });
     await this.audit.log({ actorId: actor.id, action: "attendance.void", entityType: "attendance_session", entityId: id, before: { status: before.status, checkInAt: before.checkInAt }, after: { reason, reversed: impact }, ip });
+    await this.rewards.afterAttendance(before.personId);
     return { id, status: "voided", ...impact };
   }
 

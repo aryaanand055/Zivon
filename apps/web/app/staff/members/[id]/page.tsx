@@ -46,6 +46,7 @@ export default function Profile() {
       {note && <p className="ok">{note}</p>}
     </div>
 
+    {isAdmin && <RewardsCard personId={id} />}
     <Measurements personId={id} />
 
     <div className="card">
@@ -182,5 +183,26 @@ function Measurements({ personId }: { personId: string }) {
     {err && <p className="err">{err}</p>}
     {rows && rows.length > 0 && (<table><thead><tr><th>Date</th><th>Measurements</th></tr></thead><tbody>
       {[...rows].reverse().map((r) => (<tr key={r.id}><td>{r.measuredOn}</td><td>{M_FIELDS.filter(([k]) => r[k] != null).map(([k, l]) => `${l.split(" (")[0]} ${r[k]}`).join(" · ")}</td></tr>))}</tbody></table>)}
+  </div>);
+}
+
+/** Balance, level and manual adjustments (admins only). Every change is logged with its reason. */
+function RewardsCard({ personId }: { personId: string }) {
+  const [r, setR] = useState<any>(null);
+  const [f, setF] = useState({ kind: "coin", amount: "", reason: "" });
+  const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
+  const load = useCallback(() => api(`/rewards/member/${personId}`).then(setR).catch(() => {}), [personId]);
+  useEffect(() => { load(); }, [load]);
+  if (!r) return null;
+  const apply = async () => { setErr(""); setMsg(""); try { setR(await api("/rewards/manual", "POST", { personId, kind: f.kind, amount: Math.round(+f.amount), reason: f.reason })); setF({ ...f, amount: "", reason: "" }); setMsg("Saved"); } catch (e) { setErr(errText(e)); } };
+  return (<div className="card">
+    <h2>Rewards</h2>
+    <p>Level <strong>{r.level}</strong> · {r.xp} XP · <strong>{r.coins}</strong> coins · streak {r.streak.current} {r.streak.current === 1 ? "week" : "weeks"} (best {r.streak.longest}) · {r.visitTotal} rewarded visits</p>
+    <div className="row"><div><label>Adjust</label><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="coin">Coins</option><option value="xp">XP</option></select></div>
+      <div><label>Amount (negative takes away)</label><input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div></div>
+    <label>Reason (required, the member sees it)</label><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+    <p><button onClick={apply} disabled={!f.amount || Number(f.amount) === 0 || f.reason.trim().length < 3}>Apply</button></p>
+    {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
+    {r.recent.length > 0 && (<table><tbody>{r.recent.slice(0, 8).map((l: any) => (<tr key={l.id}><td>{l.at.slice(0, 10)}</td><td>{l.reason}</td><td className="num">{l.amount > 0 ? "+" : ""}{l.amount} {l.kind === "xp" ? "XP" : "coins"}</td></tr>))}</tbody></table>)}
   </div>);
 }

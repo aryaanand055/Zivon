@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Global, Injectable, Module } from "@nestjs/common";
 import { Subject } from "rxjs";
 
 export interface ScanEvent {
@@ -16,4 +16,11 @@ export interface ScanEvent {
 @Injectable()
 export class AttendanceEvents {
   readonly scans = new Subject<ScanEvent>();
+  /** A big milestone reached by a check-in (100th visit, 4-week streak...). The entrance screen celebrates it. */
+  readonly milestones = new Subject<{ sessionId: string; personId: string; kind: string }>();
 }
+
+/** Global so rewards, attendance and the entrance screen can share one feed without importing each other. */
+@Global()
+@Module({ providers: [AttendanceEvents], exports: [AttendanceEvents] })
+export class EventsModule {}

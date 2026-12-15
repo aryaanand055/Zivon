@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MonthGrid } from "../../components/month-grid";
 import { api, errText, money } from "../../lib/api";
-import { fmtDate, fmtMonth, Membership, STATUS_TEXT } from "../../lib/member";
+import { fmtDate, fmtMonth, Membership, RewardsSummary, STATUS_TEXT } from "../../lib/member";
 
 interface Home {
   name: string; memberCode: string; month: string; today: string; visitDays: string[]; visitsThisMonth: number; totalVisits: number;
@@ -33,14 +33,21 @@ function Pass({ m }: { m: Membership | null }) {
 
 export default function HomePage() {
   const [h, setH] = useState<Home | null>(null);
+  const [rw, setRw] = useState<RewardsSummary | null>(null);
   const [err, setErr] = useState("");
-  useEffect(() => { api<Home>("/me/home").then(setH).catch((e) => setErr(errText(e))); }, []);
+  useEffect(() => { api<Home>("/me/home").then(setH).catch((e) => setErr(errText(e))); api<RewardsSummary>("/me/rewards").then(setRw).catch(() => {}); }, []);
   if (err) return <p className="err">{err}</p>;
   if (!h) return <p className="mute">Loading…</p>;
   const pct = h.visitGoal ? Math.min(100, Math.round((h.visitsThisMonth / h.visitGoal) * 100)) : 0;
   return (<>
     <div className="m-hello"><h1>Hi, {h.name.split(" ")[0]}</h1><span className="mute">{h.memberCode}{h.lastVisitAt ? ` · last visit ${fmtDate(h.lastVisitAt)}` : " · no visits yet"}</span></div>
     <Pass m={h.membership} />
+    {rw && (<Link href="/member/rewards" className="m-rank" style={{ textDecoration: "none", color: "#fff" }} aria-label="Open rewards">
+      <div><b>{rw.level}</b><span>level</span></div>
+      <div className="grow"><div className="bar"><i style={{ width: Math.min(100, Math.round((rw.xpIntoLevel / rw.xpForNextLevel) * 100)) + "%" }} /></div>
+        <span>{rw.xpIntoLevel} of {rw.xpForNextLevel} XP · {rw.streak.current}-week streak · {rw.streak.weekVisits} of {rw.streak.target} visits this week</span></div>
+      <div><b>{rw.coins}</b><span>coins</span></div>
+    </Link>)}
     <div className="m-split">
       <div className="card">
         <h2>{fmtMonth(h.month)}</h2>

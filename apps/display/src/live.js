@@ -18,7 +18,7 @@ let studio='Zivon',welcome=null,online=false,invalid=false;
 const known=new Map(); // session id -> person view from the server
 let hasDesk=false;
 
-function look(v){return randomOptions(mulberry(v.seed),{premium:true})}
+function look(v){return v.look||randomOptions(mulberry(v.seed),{premium:true})} // the member's own look, or one picked from their seed
 function dress(p,v){ // staff tag and desk role
  if(v.role!=='staff'||!p)return p;
  p.tag=v.tag||'STAFF';
@@ -29,11 +29,12 @@ function arrive(v,{quiet}){
  const spec={id:v.id,role:v.role==='staff'?'staff':'member',options:look(v)};
  let p;
  if(quiet){p=gym.addInside({...spec,floor:0});if(!p)return;known.set(v.id,v);dress(p,v);if(v.role==='staff')gym.think(p);return}
- p=gym.checkIn({...spec,notice:v.notice==='front_desk'?'Please see the front desk':null});known.set(v.id,v);dress(p,v)}
-function leave(id){
+ p=gym.checkIn({...spec,entrance:v.entrance||'walk',notice:v.notice==='front_desk'?'Please see the front desk':null});known.set(v.id,v);dress(p,v);
+ if(v.effect){const d=gym.world.door.in;gym.events.push({t:gym.t+1.1,done:false,fn:g=>g.fxAt(d.x,d.z,v.effect)})}}
+function leave(id,exit){
  const v=known.get(id);if(!v)return;known.delete(id);
  const p=gym.people.get(id);if(p&&p.deskStaff)hasDesk=false;
- gym.checkOut(id)}
+ gym.checkOut(id,{exit:exit||v.exit||'walk'})}
 function milestone(id){const p=gym.people.get(id);if(p)gym.fxAt(p.pos.x,p.pos.z,'confetti')}
 
 // Rebuild from the server's list: no replays, anyone missing leaves, anyone new just appears.
@@ -60,7 +61,7 @@ function connect(){
  es.onmessage=m=>{
   online=true;let e;try{e=JSON.parse(m.data)}catch{return}
   if(e.type==='check_in')arrive(e.person,{quiet:false});
-  else if(e.type==='check_out')leave(e.id);
+  else if(e.type==='check_out')leave(e.id,e.exit);
   else if(e.type==='milestone')milestone(e.id)}}
 
 if(!token){invalid=true}else{pull().catch(()=>{});connect();setInterval(()=>pull().catch(()=>{}),POLL_MS)}
@@ -78,6 +79,6 @@ setInterval(ui,500);ui();
 let last=performance.now();
 (function loop(now){
  gym.update(Math.min(0.05,(now-last)/1000));last=now;
- const names=[];for(const [id,v] of known)if(v.name)names.push({id,text:v.name,cls:'name'});
+ const names=[];for(const [id,v] of known){const text=[v.name,v.label].filter(Boolean).join(' · ');if(text)names.push({id,text,cls:'name'})}
  stage.render(names);
  requestAnimationFrame(loop)})(last);

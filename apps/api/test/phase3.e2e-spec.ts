@@ -77,6 +77,7 @@ describe("Phase 3: attendance", () => {
     await prisma.subscriptionEvent.deleteMany({ where: { subscriptionId: { in: subs } } });
     await prisma.subscription.deleteMany({ where: { id: { in: subs } } });
     const by = { personId: { in: pid } };
+    await prisma.memberAchievement.deleteMany({ where: by }); await prisma.rewardLedger.deleteMany({ where: by }); await prisma.memberStats.deleteMany({ where: by });
     await prisma.notification.deleteMany({ where: by }); await prisma.notificationPref.deleteMany({ where: by });
     await prisma.refreshToken.deleteMany({ where: by }); await prisma.otpReset.deleteMany({ where: by }); await prisma.credential.deleteMany({ where: by });
     await prisma.staff.deleteMany({ where: by }); await prisma.member.deleteMany({ where: by }); await prisma.person.deleteMany({ where: { id: { in: pid } } });

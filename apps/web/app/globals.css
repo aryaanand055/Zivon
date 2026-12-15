@@ -172,3 +172,25 @@ tr:last-child td { border-bottom: 0; }
 .m-toggle input { flex: none; margin: 0; }
 .m-toggle label { margin: 0; font-weight: 500; flex: 1; }
 .m-toggle small { display: block; color: var(--mute); font-weight: 400; }
+
+/* Rewards */
+.m-rank { display: flex; align-items: center; gap: 18px; background: var(--rubber); color: #fff; border-radius: 8px; padding: 16px 20px; margin-bottom: 18px; }
+.m-rank b { display: block; font: 700 54px/0.9 var(--display); color: #fff; }
+.m-rank span { font-size: 13px; color: #aab3bd; }
+.m-rank .grow { flex: 1; min-width: 0; }
+.m-rank .bar { height: 10px; border-radius: 5px; background: #2b313a; overflow: hidden; margin-bottom: 6px; }
+.m-rank .bar i { display: block; height: 100%; background: var(--whistle); }
+.m-week { display: flex; gap: 8px; margin: 4px 0 10px; }
+.m-week i { flex: 1; height: 14px; border-radius: 4px; background: #e3e7eb; }
+.m-week i.on { background: var(--court); }
+.m-item { display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+.m-modal { position: fixed; inset: 0; background: rgba(20, 23, 27, .6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 20; }
+.m-modal .card { max-width: 380px; margin: 0; }
+.m-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-swatches button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--line-strong); }
+.m-swatches button[aria-pressed="true"] { outline: 3px solid var(--court); outline-offset: 2px; }
+.m-chip { display: inline-block; padding: 4px 10px; margin: 0 6px 6px 0; border-radius: 99px; border: 1px solid var(--line-strong); background: #fff; color: var(--rubber); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.m-chip[aria-pressed="true"] { background: var(--court); color: #fff; border-color: var(--court); }
+.m-chip:hover { background: var(--court-wash); } .m-chip[aria-pressed="true"]:hover { background: var(--court-deep); }
+.m-stage { background: linear-gradient(#f4f6f8, #e1e6ea); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+.m-sticky { position: sticky; top: 64px; z-index: 3; }

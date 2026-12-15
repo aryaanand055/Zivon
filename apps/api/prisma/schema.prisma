@@ -64,6 +64,12 @@ model Person {
   goals             Goal[]
   notifications     Notification[]
   notificationPrefs NotificationPref[]
+  ledger            RewardLedger[]
+  stats             MemberStats?
+  achievements      MemberAchievement[]
+  character         Character?
+  inventory         InventoryItem[]
+  purchases         StorePurchase[]
   trainerSubs       Subscription[]      @relation("SubTrainer")
 
   @@map("person")
@@ -579,4 +585,151 @@ model Announcement {
   createdAt   DateTime  @default(now()) @map("created_at")
 
   @@map("announcement")
+}
+
+// ---- Phase 6: rewards, character, digital store ----
+
+enum LedgerKind {
+  xp
+  coin
+}
+
+// Append-only. XP, coins and levels are sums of this table; a correction adds a reversing row, nothing is edited or deleted.
+model RewardLedger {
+  id         String     @id @default(uuid()) @db.Uuid
+  personId   String     @map("person_id") @db.Uuid
+  kind       LedgerKind
+  amount     Int
+  // What the row is for, e.g. "visit:2026-12-15", "week:2026-12-07", "vm:100", "sm:4", "purchase:<id>", "manual:<id>".
+  key        String
+  reasonCode String     @map("reason_code") // award, reversal, restore, manual, purchase
+  note       String?
+  createdBy  String?    @map("created_by") @db.Uuid
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@index([personId, kind])
+  @@index([personId, key])
+  @@map("reward_ledger")
+}
+
+model RewardRule {
+  code       String   @id
+  xp         Int      @default(0)
+  coins      Int      @default(0)
+  configJson Json?    @map("config_json")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("reward_rule")
+}
+
+// Cache of the ledger and attendance. Always rebuildable.
+model MemberStats {
+  personId           String   @id @map("person_id") @db.Uuid
+  xpTotal            Int      @default(0) @map("xp_total")
+  level              Int      @default(1)
+  coinBalance        Int      @default(0) @map("coin_balance")
+  currentStreakWeeks Int      @default(0) @map("current_streak_weeks")
+  longestStreakWeeks Int      @default(0) @map("longest_streak_weeks")
+  visitTotal         Int      @default(0) @map("visit_total")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@map("member_stats")
+}
+
+model Achievement {
+  id          String  @id @default(uuid()) @db.Uuid
+  code        String  @unique
+  name        String
+  description String
+  ruleType    String  @map("rule_type") // visits | streak_weeks | level
+  threshold   Int
+  active      Boolean @default(true)
+  sortOrder   Int     @default(0) @map("sort_order")
+
+  earned MemberAchievement[]
+
+  @@map("achievement")
+}
+
+model MemberAchievement {
+  personId      String   @map("person_id") @db.Uuid
+  achievementId String   @map("achievement_id") @db.Uuid
+  achievedAt    DateTime @default(now()) @map("achieved_at")
+
+  person      Person      @relation(fields: [personId], references: [id])
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+
+  @@id([personId, achievementId])
+  @@map("member_achievement")
+}
+
+model Character {
+  personId       String   @id @map("person_id") @db.Uuid
+  // Base look the member picks for free: skin, build, hair, hairColor, face.
+  appearanceJson Json     @map("appearance_json")
+  // Equipped catalog items: { outfit, shoes, effect, title, badge, accessories: [ids] }
+  equippedJson   Json     @default("{}") @map("equipped_json")
+  entrance       String   @default("walk")
+  exit           String   @default("walk")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@map("character")
+}
+
+// type: outfit | accessory | shoes | animation | effect | title | badge. payload is plain data the character generator understands.
+model CatalogItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  type        String
+  name        String
+  description String?
+  payloadJson Json     @map("payload_json")
+  coinPrice   Int      @default(0) @map("coin_price")
+  minLevel    Int?     @map("min_level")
+  stockLimit  Int?     @map("stock_limit")
+  stockSold   Int      @default(0) @map("stock_sold")
+  // { type: "visits" | "streak_weeks" | "level", value: number }
+  gatingJson  Json?    @map("gating_json")
+  // Everyone owns default items from the start.
+  isDefault   Boolean  @default(false) @map("is_default")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  inventory InventoryItem[]
+  purchases StorePurchase[]
+
+  @@map("catalog_item")
+}
+
+model InventoryItem {
+  personId   String   @map("person_id") @db.Uuid
+  itemId     String   @map("item_id") @db.Uuid
+  acquiredAt DateTime @default(now()) @map("acquired_at")
+  source     String   @default("purchase") // purchase | gift
+
+  person Person      @relation(fields: [personId], references: [id])
+  item   CatalogItem @relation(fields: [itemId], references: [id])
+
+  @@id([personId, itemId])
+  @@map("inventory_item")
+}
+
+model StorePurchase {
+  id        String   @id @default(uuid()) @db.Uuid
+  personId  String   @map("person_id") @db.Uuid
+  itemId    String   @map("item_id") @db.Uuid
+  coins     Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  person Person      @relation(fields: [personId], references: [id])
+  item   CatalogItem @relation(fields: [itemId], references: [id])
+
+  @@index([personId])
+  @@map("store_purchase")
 }

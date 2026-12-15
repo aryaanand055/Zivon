@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { MonthGrid } from "../../../components/month-grid";
 import { api, errText, timeOf } from "../../../lib/api";
-import { fmtDay, fmtMonth, mins, shiftMonth } from "../../../lib/member";
+import { fmtDate, fmtDay, fmtMonth, mins, RewardsSummary, shiftMonth } from "../../../lib/member";
 
 interface Att {
   month: string; visitDays: string[]; visits: number; thisWeek: number; thisYear: number; visitGoal: number | null;
@@ -15,9 +15,12 @@ export default function Visits() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [a, setA] = useState<Att | null>(null);
   const [goal, setGoal] = useState("");
+  const [rw, setRw] = useState<RewardsSummary | null>(null);
+  const [ach, setAch] = useState<{ name: string; description: string; earnedAt: string | null }[]>([]);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const load = useCallback(() => api<Att>(`/me/attendance?month=${month}`).then(setA).catch((e) => setErr(errText(e))), [month]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { api("/me/rewards").then(setRw).catch(() => {}); api("/me/achievements").then(setAch).catch(() => {}); }, []);
   const saveGoal = async () => {
     setErr(""); setMsg("");
     try {
@@ -36,6 +39,7 @@ export default function Visits() {
           <button className="ghost small" aria-label="Next month" disabled={month >= today.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, 1))}>Next</button>
         </div>
         <div className="m-nums"><div><b>{a.visits}</b><span>this month</span></div><div><b>{a.thisWeek}</b><span>this week</span></div><div><b>{a.thisYear}</b><span>this year</span></div></div>
+        {rw && <p style={{ marginBottom: 12 }}>Streak: <strong>{rw.streak.current} {rw.streak.current === 1 ? "week" : "weeks"}</strong> (best {rw.streak.longest}). {rw.streak.weekVisits} of {rw.streak.target} visits this week.</p>}
         <MonthGrid month={month} visitDays={a.visitDays} today={today} />
         <h3 style={{ marginTop: 22 }}>Monthly goal</h3>
         <p className="mute">{a.visitGoal ? `Your goal is ${a.visitGoal} visits a month.` : "You haven't set a goal yet."}</p>
@@ -45,6 +49,9 @@ export default function Visits() {
         </div>
         {msg && <p className="ok">{msg}</p>}
       </div>
+      <div>
+      {ach.some((x) => x.earnedAt) && (<div className="card"><h2>Milestones reached</h2>
+        <ul className="m-list">{ach.filter((x) => x.earnedAt).map((x) => <li key={x.name}><span className="t">{x.name}</span> <span className="mute">· {fmtDate(x.earnedAt!)}</span></li>)}</ul></div>)}
       <div className="card">
         <h2>Check-ins</h2>
         {a.sessions.length === 0 ? <p className="empty">No visits in {fmtMonth(month)}.</p> : (
@@ -52,6 +59,7 @@ export default function Visits() {
             <li key={s.id}><div className="t">{fmtDay(s.day)}</div>
               <div>{timeOf(s.checkInAt)}{s.checkOutAt ? ` to ${timeOf(s.checkOutAt)}` : s.open ? " · still inside" : ""}{s.minutes != null ? ` · ${mins(s.minutes)}` : ""}</div>
               {s.autoClosed && <div className="mute">Check-out was added automatically because no exit scan was recorded.</div>}</li>))}</ul>)}
+      </div>
       </div>
     </div>)}
   </>);

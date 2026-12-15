@@ -47,6 +47,7 @@ describe("Phase 5: virtual gym display feed", () => {
     const pid = ids;
     await prisma.attendanceSession.deleteMany({ where: { personId: { in: pid } } });
     const by = { personId: { in: pid } };
+    await prisma.memberAchievement.deleteMany({ where: by }); await prisma.rewardLedger.deleteMany({ where: by }); await prisma.memberStats.deleteMany({ where: by });
     await prisma.refreshToken.deleteMany({ where: by }); await prisma.credential.deleteMany({ where: by });
     await prisma.staff.deleteMany({ where: by }); await prisma.member.deleteMany({ where: by }); await prisma.person.deleteMany({ where: { id: { in: pid } } });
     for (const [key, v] of [["display_token", savedToken], ["display_show_names", savedShow]] as const) {
@@ -113,6 +114,6 @@ describe("Phase 5: virtual gym display feed", () => {
     expect(got).toHaveLength(2);
     expect(got[0]).toMatchObject({ type: "check_in", person: { id: base.sessionId, role: "member", notice: "front_desk", name: null } });
     expect(JSON.stringify(got[0])).not.toContain(m.fullName);
-    expect(got[1]).toEqual({ type: "check_out", id: base.sessionId });
+    expect(got[1]).toEqual({ type: "check_out", id: base.sessionId, exit: null });
   });
 });
