@@ -8,7 +8,7 @@ import { Ribbons, FLOW, LOGO, WIDTH, TURNS, PHASE, SPEED, LW, LH, bezierSamples,
  * the surface normals, not from painted gradients. The strip is cupped across its width and rippled along it, and its
  * edges flutter, which is what makes satin catch the light unevenly. Where WebGL is unavailable the 2D version is used.
  */
-const M = 170, C = 8; // rows along, columns across
+const M = 170, C = 16; // rows along, columns across
 
 export function RibbonsGL() {
   const [mode, setMode] = useState<"gl" | "2d" | null>(null);
@@ -35,9 +35,9 @@ function Scene({ onFail }: { onFail: () => void }) {
       r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
       el.appendChild(r.domElement);
       const scene = new THREE.Scene();
-      const pm = new THREE.PMREMGenerator(r); const env = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environment = env; (scene as any).environmentIntensity = 1.25;
-      const key = new THREE.DirectionalLight(0xfff0d0, 2.4); key.position.set(-300, 500, 700); scene.add(key);
-      const rim = new THREE.DirectionalLight(0xffc27a, 1.2); rim.position.set(700, -200, 300); scene.add(rim);
+      const pm = new THREE.PMREMGenerator(r); const env = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environment = env; (scene as any).environmentIntensity = 0.55;
+      const key = new THREE.DirectionalLight(0xfff0d0, 3.2); key.position.set(-700, 260, 260); scene.add(key);
+      const rim = new THREE.DirectionalLight(0xffc27a, 0.9); rim.position.set(700, -200, 300); scene.add(rim);
       const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -3000, 3000); cam.position.z = 1000;
 
       const gold = new THREE.MeshPhysicalMaterial({ color: 0xe0ad4a, metalness: 1, roughness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.35, side: THREE.DoubleSide, transparent: true });
@@ -47,9 +47,9 @@ function Scene({ onFail }: { onFail: () => void }) {
       vid.src = "/media/satin.mp4"; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto"; vid.crossOrigin = "anonymous";
       const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace; vtex.wrapS = vtex.wrapT = THREE.MirroredRepeatWrapping;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {});
-      for (const m of [gold]) { m.map = vtex; m.color.set(0xffffff); m.metalness = 0.35; m.roughness = 0.38; m.needsUpdate = true; }
+      for (const m of [gold]) { m.map = vtex; m.color.set(0xffe8c0); m.metalness = 0; m.roughness = 0.72; m.clearcoat = 0; m.sheen = 0.9; m.sheenColor = new THREE.Color(0xffc870); m.sheenRoughness = 0.55; m.needsUpdate = true; }
       const mats = [gold, white, gold.clone()];
-      mats[2].map = vtex;
+      mats[2].map = vtex; white.roughness = 0.7; white.sheen = 0.6;
       const meshes = [0, 1, 2].map((i) => {
         const g = new THREE.BufferGeometry(), n = (M + 1) * (C + 1);
         g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -73,6 +73,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
       };
 
+      const LANE = [-0.3, 0.02, 0.3];
       const T = new THREE.Vector3(), Wv = new THREE.Vector3(), Nv = new THREE.Vector3();
       const draw = (time: number) => {
         const nA = anchors.length - 1; if (nA < 1) return;
@@ -85,9 +86,9 @@ function Scene({ onFail }: { onFail: () => void }) {
           const pts = A.map((a, i) => {
             const fl: Pt = B ? [lerp(a[0], B[i][0], t) * w, lerp(a[1], B[i][1], t) * h] : [a[0] * w, a[1] * h];
             const tg: Pt = [lx + LOGO[ri][i][0] * kw, ly + LOGO[ri][i][1] * kw];
-            return [lerp(fl[0], tg[0], L), lerp(fl[1], tg[1], L) + wob * (1 - L) * Math.sin(tm * 0.9 + i * 0.9 + ri * 2) * h * 0.02] as Pt;
+            return [lerp(fl[0], tg[0], L), lerp(fl[1], tg[1], L) + (1 - L) * (LANE[ri] * h + wob * Math.sin(tm * 0.9 + i * 0.9 + ri * 2) * h * 0.02)] as Pt;
           });
-          const S = bezierSamples(pts, M), wf = WIDTH[ri].flow * 1.5 * Math.min(1, w / 900 + 0.35);
+          const S = bezierSamples(pts, M), wf = WIDTH[ri].flow * (ri === 1 ? 2.4 : 1.5) * Math.min(1, w / 900 + 0.35);
           const pos = (meshes[ri].geometry.getAttribute("position") as any);
           for (let i = 0; i <= M; i++) {
             const u = i / M, p = S[i], q = S[Math.min(M, i + 1)], o = S[Math.max(0, i - 1)];
@@ -101,7 +102,8 @@ function Scene({ onFail }: { onFail: () => void }) {
             const rip = (1 - L) * wid * 0.07 * Math.sin(u * 15 + tm * 1.6 + ri) + (1 - L) * wid * 0.04 * Math.sin(u * 37 - tm * 2.3);
             for (let j = 0; j <= C; j++) {
               const c = j / C - 0.5, cup = c * c * wid * 0.55 * (1 - L * 0.7), edge = Math.pow(Math.abs(c) * 2, 3) * (1 - L) * wid * 0.06 * Math.sin(u * 28 + tm * 2.1 + j);
-              const o2 = (rip + cup + edge);
+              const pl = (1 - L) * wid * (0.1 * Math.sin(c * 9 + u * 11 + PHASE[ri] + tm * 0.5) + 0.05 * Math.sin(c * 21 - u * 17 + tm * 0.8)) * (1 - Math.abs(Math.sin(phi)) * 0.5);
+              const o2 = (rip + cup + edge + pl);
               pos.setXYZ(i * (C + 1) + j, p[0] + Wv.x * wid * c + Nv.x * o2, -p[1] + Wv.y * wid * c + Nv.y * o2, Wv.z * wid * c + Nv.z * o2);
             }
           }
