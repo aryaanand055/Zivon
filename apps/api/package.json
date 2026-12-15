@@ -10,7 +10,8 @@
     "start": "node dist/main.js",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
-    "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts"
+    "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
+    "db:import-legacy": "dotenv -e ../../.env -- tsx scripts/legacy-import/import-legacy.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",

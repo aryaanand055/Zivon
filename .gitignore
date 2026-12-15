@@ -7,3 +7,4 @@ pgdata
 tsconfig.tsbuildinfo
 next-env.d.ts
 **/src/generated
+import-reports/
