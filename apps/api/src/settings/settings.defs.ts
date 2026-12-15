@@ -26,6 +26,10 @@ export const SETTINGS = {
   sac_code: { schema: z.string().regex(/^\d{4,8}$/), default: "999723" },
   display_show_names: { schema: z.boolean(), default: true },
   display_welcome_message: { schema: z.string().max(120), default: "" },
+  // Scheduled report emails to admins (Phase 9): Monday for last week, the 1st for last month.
+  report_weekly_email: { schema: z.boolean(), default: false },
+  report_monthly_email: { schema: z.boolean(), default: false },
+  report_scheduled_keys: { schema: z.array(z.string().max(40)).max(20), default: ["revenue", "gst-register", "memberships", "balances", "attendance"] },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
