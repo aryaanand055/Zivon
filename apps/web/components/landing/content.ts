@@ -3,9 +3,9 @@ export const STUDIO = {
   name: "Zivon Fitness",
   tagline: "Don't wish for it. Work for it.",
   address: ["7, Manikaraj Thottam, Kalapatti Main Rd", "Sharp Nagar, Nehru Nagar West", "Coimbatore, Tamil Nadu 641048"],
-  hours: "5:30 am to 9:00 pm, every day",
-  phones: [{ label: "+91 99449 44999", href: "tel:+919944944999" }, { label: "+91 99941 79939", href: "tel:+919994179939" }],
-  whatsapp: "https://wa.me/919944944999",
+  hours: "5:30 am to 12 noon, then 4 pm to 9 pm, every day",
+  phones: [{ label: "+91 98944 99999", href: "tel:+919894499999" }, { label: "+91 99941 79939", href: "tel:+919994179939" }],
+  whatsapp: "https://wa.me/919894499999",
   emails: ["admin@zivonfitness.com"],
   instagram: "https://www.instagram.com/getfitwithkrish",
   youtube: "https://www.youtube.com/c/getfitwithkrish",
@@ -39,8 +39,8 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zivonfitnes
 
 /** Answers use only facts from the studio's own site and listing. No prices or policies are invented. */
 export const FAQS = [
-  { q: "What are your opening hours?", a: "We are open every day from 5:30 am to 9:00 pm." },
-  { q: "How do I join, and what does it cost?", a: "Memberships are set up in person at the studio, so you can look around first. Visit our center for the best packages, or call or WhatsApp us on +91 99449 44999." },
+  { q: "What are your opening hours?", a: "We are open every day, from 5:30 am to 12 noon and again from 4 pm to 9 pm." },
+  { q: "How do I join, and what does it cost?", a: "Memberships are set up in person at the studio, so you can look around first. Visit our center for the best packages, or call or WhatsApp us on +91 98944 99999." },
   { q: "Do you offer personal training?", a: "Yes. Personal training is one-on-one with a certified trainer, and plans are built around your body type, BMI and metabolism." },
   { q: "Which classes do you run?", a: "Group fitness sessions, cross training, yoga, Zumba, kids dance and kids fitness. Online sessions are available too." },
   { q: "Where are you?", a: "Kalapatti Main Rd, Sharp Nagar, Nehru Nagar West, Coimbatore, Tamil Nadu. Use the directions link on this page to open us in Google Maps." },

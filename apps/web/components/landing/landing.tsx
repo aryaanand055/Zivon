@@ -22,7 +22,7 @@ function useOpenNow() {
     const f = () => {
       const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
       const m = Number(p.find((x) => x.type === "hour")!.value) * 60 + Number(p.find((x) => x.type === "minute")!.value);
-      setT(m >= 330 && m < 1260 ? "Open now, until 9:00 pm" : "Closed now, opens at 5:30 am");
+      setT(m >= 330 && m < 720 ? "Open now, until 12 noon" : m >= 960 && m < 1260 ? "Open now, until 9:00 pm" : m >= 720 && m < 960 ? "Closed now, reopens at 4:00 pm" : "Closed now, opens at 5:30 am");
     };
     f(); const id = setInterval(f, 60000); return () => clearInterval(id);
   }, []);
@@ -86,7 +86,7 @@ export function Landing() {
               <a className="btn gold" href="#visit" onClick={go("visit")}>Visit the studio</a>
               <a className="btn plain" href="#welcome" onClick={go("welcome")}>Look inside</a>
             </div>
-            <p className="open-now" aria-live="polite"><i className={openNow?.startsWith("Open") ? "dot on" : "dot"} aria-hidden="true" />{openNow ?? "Open daily, 5:30 am to 9:00 pm"}</p>
+            <p className="open-now" aria-live="polite"><i className={openNow?.startsWith("Open") ? "dot on" : "dot"} aria-hidden="true" />{openNow ?? "Open daily, 5:30 am to 12 noon and 4 to 9 pm"}</p>
           </div>
           <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll to the story"><span /></a>
         </section>
@@ -95,7 +95,7 @@ export function Landing() {
           <div className="copy"><Reveal>
             <p className="eyebrow">Promoting a healthy lifestyle</p>
             <h2 id="h-welcome">Step inside. Everyone here is working on something.</h2>
-            <p>Open from {STUDIO.hours}. Fingerprint at the door, a friendly face at the desk, and a floor built so you never wait long for the equipment you came for.</p>
+            <p>Open every day, {STUDIO.hours.replace(", every day", "")}. Fingerprint at the door, a friendly face at the desk, and a floor built so you never wait long for the equipment you came for.</p>
           </Reveal></div>
         </section>
 
