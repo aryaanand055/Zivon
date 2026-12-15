@@ -53,13 +53,18 @@ model Person {
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
-  member        Member?
-  staff         Staff?
-  credential    Credential?
-  refreshTokens RefreshToken[]
-  otpResets     OtpReset[]
-  subscriptions Subscription[] @relation("SubPerson")
-  trainerSubs   Subscription[] @relation("SubTrainer")
+  member            Member?
+  staff             Staff?
+  credential        Credential?
+  refreshTokens     RefreshToken[]
+  otpResets         OtpReset[]
+  subscriptions     Subscription[]      @relation("SubPerson")
+  attendance        AttendanceSession[]
+  measurements      Measurement[]
+  goals             Goal[]
+  notifications     Notification[]
+  notificationPrefs NotificationPref[]
+  trainerSubs       Subscription[]      @relation("SubTrainer")
 
   @@map("person")
 }
@@ -294,11 +299,12 @@ model Subscription {
   createdAt              DateTime           @default(now()) @map("created_at")
   updatedAt              DateTime           @updatedAt @map("updated_at")
 
-  person   Person              @relation("SubPerson", fields: [personId], references: [id])
-  trainer  Person?             @relation("SubTrainer", fields: [trainerId], references: [id])
-  package  Package             @relation(fields: [packageId], references: [id])
-  events   SubscriptionEvent[]
-  payments Payment[]
+  person      Person              @relation("SubPerson", fields: [personId], references: [id])
+  trainer     Person?             @relation("SubTrainer", fields: [trainerId], references: [id])
+  package     Package             @relation(fields: [packageId], references: [id])
+  events      SubscriptionEvent[]
+  payments    Payment[]
+  sessionUses SessionUse[]
 
   @@index([personId])
   @@index([trainerId])
@@ -380,4 +386,197 @@ model Invoice {
 
   @@unique([fy, seq])
   @@map("invoice")
+}
+
+// ---- Phase 3: attendance ----
+
+enum SessionStatus {
+  open
+  closed
+  voided
+}
+
+enum SessionSource {
+  scan
+  manual
+}
+
+enum CloseSource {
+  scan
+  manual
+  system_autoclose
+}
+
+enum UseSource {
+  scan
+  manual
+}
+
+// The one entrance device. Only whitelisted serial numbers may push scans.
+model Device {
+  id           String    @id @default(uuid()) @db.Uuid
+  serialNumber String    @unique @map("serial_number")
+  name         String
+  active       Boolean   @default(true)
+  lastSeenAt   DateTime? @map("last_seen_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  scans RawScanEvent[]
+
+  @@map("device")
+}
+
+// Every scan is stored first, exactly once (event_key), then processed.
+model RawScanEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  deviceId      String    @map("device_id") @db.Uuid
+  deviceUserId  String    @map("device_user_id")
+  scannedAt     DateTime  @map("scanned_at")
+  verifyType    String    @map("verify_type") // finger, face, other
+  rawPayload    String    @map("raw_payload")
+  eventKey      String    @unique @map("event_key")
+  receivedAt    DateTime  @default(now()) @map("received_at")
+  processedAt   DateTime? @map("processed_at")
+  processResult String?   @map("process_result")
+
+  device   Device              @relation(fields: [deviceId], references: [id])
+  sessions AttendanceSession[]
+
+  @@index([processedAt])
+  @@index([deviceUserId, scannedAt])
+  @@map("raw_scan_event")
+}
+
+model AttendanceSession {
+  id             String        @id @default(uuid()) @db.Uuid
+  personId       String        @map("person_id") @db.Uuid
+  checkInAt      DateTime      @map("check_in_at")
+  checkOutAt     DateTime?     @map("check_out_at")
+  source         SessionSource
+  closeSource    CloseSource?  @map("close_source")
+  day            DateTime      @db.Date // IST calendar day of check-in
+  isFirstOfDay   Boolean       @default(true) @map("is_first_of_day")
+  // Only the first visit of a day with an active membership earns rewards (used from Phase 6).
+  rewardEligible Boolean       @default(false) @map("reward_eligible")
+  // off_hours, holiday, no_membership, suspended, archived
+  flags          String[]      @default([])
+  reviewedBy     String?       @map("reviewed_by") @db.Uuid
+  reviewedAt     DateTime?     @map("reviewed_at")
+  reviewNote     String?       @map("review_note")
+  status         SessionStatus @default(open)
+  rawScanEventId String?       @map("raw_scan_event_id") @db.Uuid
+  createdBy      String?       @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  person  Person        @relation(fields: [personId], references: [id])
+  rawScan RawScanEvent? @relation(fields: [rawScanEventId], references: [id])
+  uses    SessionUse[]
+
+  @@index([personId, day])
+  @@index([day])
+  @@index([status])
+  @@map("attendance_session")
+}
+
+// One session deducted from a session-based membership. At most one live row per membership per day
+// (partial unique index in the migration), whether it came from a scan or a staff member.
+model SessionUse {
+  id                  String    @id @default(uuid()) @db.Uuid
+  subscriptionId      String    @map("subscription_id") @db.Uuid
+  usedOn              DateTime  @map("used_on") @db.Date
+  source              UseSource
+  staffId             String?   @map("staff_id") @db.Uuid
+  attendanceSessionId String?   @map("attendance_session_id") @db.Uuid
+  voidedAt            DateTime? @map("voided_at")
+  voidedReason        String?   @map("voided_reason")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  subscription Subscription       @relation(fields: [subscriptionId], references: [id])
+  session      AttendanceSession? @relation(fields: [attendanceSessionId], references: [id])
+
+  @@index([subscriptionId])
+  @@index([attendanceSessionId])
+  @@map("session_use")
+}
+
+// ---- Phase 4: member website ----
+
+model Measurement {
+  id           String   @id @default(uuid()) @db.Uuid
+  personId     String   @map("person_id") @db.Uuid
+  measuredOn   DateTime @map("measured_on") @db.Date
+  weightKg     Float?   @map("weight_kg")
+  heightCm     Float?   @map("height_cm")
+  bodyFatPct   Float?   @map("body_fat_pct")
+  muscleMassKg Float?   @map("muscle_mass_kg")
+  chestCm      Float?   @map("chest_cm")
+  waistCm      Float?   @map("waist_cm")
+  hipCm        Float?   @map("hip_cm")
+  armCm        Float?   @map("arm_cm")
+  thighCm      Float?   @map("thigh_cm")
+  // The member themself, or the trainer or admin who measured them.
+  enteredBy    String   @map("entered_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@index([personId, measuredOn])
+  @@map("measurement")
+}
+
+// One goal per person and type: "monthly_visits" or a measurement field such as "weightKg".
+model Goal {
+  id        String   @id @default(uuid()) @db.Uuid
+  personId  String   @map("person_id") @db.Uuid
+  type      String
+  target    Float
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@unique([personId, type])
+  @@map("goal")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  personId  String    @map("person_id") @db.Uuid
+  type      String
+  title     String
+  body      String?
+  link      String?
+  // Stops the same reminder (for example "expiring soon" for one membership) from being sent twice.
+  dedupeKey String?   @unique @map("dedupe_key")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@index([personId, createdAt])
+  @@map("notification")
+}
+
+model NotificationPref {
+  personId     String  @map("person_id") @db.Uuid
+  type         String
+  emailEnabled Boolean @default(true) @map("email_enabled")
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@id([personId, type])
+  @@map("notification_pref")
+}
+
+model Announcement {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  publishFrom DateTime  @default(now()) @map("publish_from")
+  publishTo   DateTime? @map("publish_to")
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("announcement")
 }

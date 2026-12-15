@@ -121,6 +121,25 @@ export class SubscriptionsService {
     return sub;
   }
 
+  /** Sessions used = live (not voided) deductions. */
+  async sessionsUsed(tx: Prisma.TransactionClient | PrismaService, subscriptionId: string) {
+    return tx.sessionUse.count({ where: { subscriptionId, voidedAt: null } });
+  }
+
+  /** Keeps `exhausted` in step with the sessions left: used up -> exhausted, session given back -> active again. */
+  async refreshSessionState(tx: Prisma.TransactionClient, subscriptionId: string, actorId?: string | null) {
+    const s = await tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+    if (s.sessionsTotal == null) return s.status;
+    const used = await this.sessionsUsed(tx, subscriptionId);
+    let status: typeof s.status | null = null;
+    if (used >= s.sessionsTotal && s.status === "active") status = "exhausted";
+    else if (used < s.sessionsTotal && s.status === "exhausted") status = s.endDate && s.endDate < todayIst() ? "expired" : "active";
+    if (!status) return s.status;
+    await tx.subscription.update({ where: { id: s.id }, data: { status } });
+    await tx.subscriptionEvent.create({ data: { subscriptionId: s.id, action: status === "exhausted" ? "sessions_used_up" : "sessions_available_again", staffId: actorId ?? null, beforeJson: { status: s.status }, afterJson: { status } } });
+    return status;
+  }
+
   /** Activates a pending subscription once at least half of its price is paid. Call inside the payment transaction. */
   async activateIfPaid(tx: Prisma.TransactionClient, subscriptionId: string, actorId: string) {
     const s = await tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId }, include: { payments: { include: { refunds: true } } } });
@@ -136,7 +155,8 @@ export class SubscriptionsService {
     const s = await this.prisma.subscription.findUnique({
       where: { id },
       include: { person: { select: { id: true, fullName: true, phone: true, member: { select: { memberCode: true } } } }, trainer: { select: { id: true, fullName: true } },
-        payments: { include: { refunds: true, invoice: true }, orderBy: { createdAt: "asc" } }, events: { orderBy: { at: "asc" } } },
+        payments: { include: { refunds: true, invoice: true }, orderBy: { createdAt: "asc" } }, events: { orderBy: { at: "asc" } },
+        sessionUses: { where: { voidedAt: null }, orderBy: { usedOn: "asc" } } },
     });
     if (!s) throw new NotFoundException({ code: "NOT_FOUND", message: "Membership not found" });
     if (actor.role === "TRAINER" && s.trainerId !== actor.id && s.createdBy !== actor.id) throw new ForbiddenException({ code: "FORBIDDEN", message: "Not your client" });
@@ -145,8 +165,8 @@ export class SubscriptionsService {
 
   private shape(s: Awaited<ReturnType<SubscriptionsService["load"]>>, actor: Actor) {
     const paid = netPaid(s.payments);
-    const { payments, events, ...rest } = s;
-    const base = { ...rest, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid) };
+    const { payments, events, sessionUses, ...rest } = s;
+    const base = { ...rest, sessionUses, sessionsUsed: sessionUses.length, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid) };
     // Trainers see the balance and can record payments, but not the payment history.
     return actor.role === "ADMIN" ? { ...base, payments, events } : { ...base, events };
   }
@@ -157,13 +177,13 @@ export class SubscriptionsService {
     await this.syncStatuses(personId);
     const rows = await this.prisma.subscription.findMany({
       where: { personId, ...(actor.role === "TRAINER" ? { OR: [{ trainerId: actor.id }, { createdBy: actor.id }] } : {}) },
-      include: { trainer: { select: { id: true, fullName: true } }, payments: { include: { refunds: true } } },
+      include: { trainer: { select: { id: true, fullName: true } }, payments: { include: { refunds: true } }, _count: { select: { sessionUses: { where: { voidedAt: null } } } } },
       orderBy: { createdAt: "desc" },
     });
     return rows.map((s) => {
       const paid = netPaid(s.payments);
-      const { payments, ...rest } = s;
-      return { ...rest, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid) };
+      const { payments, _count, ...rest } = s;
+      return { ...rest, sessionsUsed: _count.sessionUses, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid) };
     });
   }
 
@@ -199,11 +219,12 @@ export class SubscriptionsService {
         data = { sessionsTotal: s.sessionsTotal + a.count }; break;
       case "deduct_sessions":
         if (s.sessionsTotal == null) throw bad("This membership isn't session-based");
-        if (a.count > s.sessionsTotal) throw bad("Can't remove more sessions than the membership has");
+        if (a.count > s.sessionsTotal - (await this.sessionsUsed(this.prisma, id))) throw bad("Can't remove more sessions than are still unused");
         data = { sessionsTotal: s.sessionsTotal - a.count }; break;
     }
     const after = await this.prisma.$transaction(async (tx) => {
-      const u = await tx.subscription.update({ where: { id }, data });
+      let u = await tx.subscription.update({ where: { id }, data });
+      if (a.action === "add_sessions" || a.action === "deduct_sessions") { await this.refreshSessionState(tx, id, actor.id); u = await tx.subscription.findUniqueOrThrow({ where: { id } }); }
       await tx.subscriptionEvent.create({
         data: { subscriptionId: id, action: a.action, reason: a.reason, staffId: actor.id,
           beforeJson: { status: s.status, endDate: s.endDate, sessionsTotal: s.sessionsTotal }, afterJson: { status: u.status, endDate: u.endDate, sessionsTotal: u.sessionsTotal } },

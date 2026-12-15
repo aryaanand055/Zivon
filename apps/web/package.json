@@ -1,6 +1,24 @@
 {
-  "name": "@zivon/web", "version": "0.0.0", "private": true,
-  "scripts": { "dev": "next dev -p 3000", "build": "next build", "lint": "echo ok", "test": "echo ok" },
-  "dependencies": { "next": "^15.0.0", "react": "^19.0.0", "react-dom": "^19.0.0", "@zivon/shared": "workspace:*" },
-  "devDependencies": { "typescript": "^5.6.0", "@types/react": "^19.0.0", "@types/node": "^22.0.0" }
+  "name": "@zivon/web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "lint": "echo ok",
+    "test": "echo ok"
+  },
+  "dependencies": {
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@zivon/shared": "workspace:*",
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.0"
+  }
 }

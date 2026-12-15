@@ -8,7 +8,7 @@ interface Person { id: string; fullName: string; phone: string; email: string | 
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
 interface Sub { id: string; packageName: string; status: string; startDate: string; endDate: string | null; sessionsTotal: number | null; priceFinalPaise: number; paidPaise: number; balanceDuePaise: number; trainer: { fullName: string } | null; isComplimentary: boolean }
 interface Pkg { id: string; name: string; pricePaise: number; requiresTrainer: boolean; durationDays: number | null; sessionCount: number | null }
-interface Detail extends Sub { events: { id: string; action: string; reason: string | null; at: string }[];
+interface Detail extends Sub { sessionsUsed: number; sessionUses: { id: string; usedOn: string; source: string }[]; trainerId: string | null; events: { id: string; action: string; reason: string | null; at: string }[];
   payments?: { id: string; amountPaise: number; method: string; status: string; reference: string | null; receivedAt: string; invoice: { invoiceNumber: string } | null; refunds: { amountPaise: number }[] }[] }
 
 export default function Profile() {
@@ -45,6 +45,8 @@ export default function Profile() {
           try { const r = await api<{ defaultPassword: string }>(`/people/${id}/reset-password`, "POST"); setNote(`Password reset. New default password: ${r.defaultPassword}`); } catch (e) { setNote(errText(e)); } }}>Reset password</button></p>}
       {note && <p className="ok">{note}</p>}
     </div>
+
+    <Measurements personId={id} />
 
     <div className="card">
       <h2>Memberships</h2>
@@ -129,6 +131,9 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
   return (<div className="card">
     <h2>{d.packageName} <span className="pill">{d.status}</span></h2>
     <p>Price {money(d.priceFinalPaise)} · paid {money(d.paidPaise)} · balance due <strong>{money(d.balanceDuePaise)}</strong></p>
+    {d.sessionsTotal != null && (<p>Sessions: <strong>{d.sessionsTotal - d.sessionsUsed} left</strong> of {d.sessionsTotal}
+      {d.status === "active" && <> <button className="ghost small" onClick={() => run(() => api(`/attendance/subscriptions/${id}/use-session`, "POST"), "Session used")}>Use a session</button></>}
+      {d.sessionUses.length > 0 && <span className="mute"> · used on {d.sessionUses.map((u) => `${u.usedOn.slice(5, 10)}${u.source === "manual" ? " (by staff)" : ""}`).join(", ")}</span>}</p>)}
     {d.balanceDuePaise > 0 && d.status !== "cancelled" && (<div className="row">
       <div><label>Amount ₹</label><input type="number" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
       <div><label>Method</label><select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m}>{m}</option>)}</select></div>
@@ -150,5 +155,32 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
     {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
     <h2 style={{ marginTop: 16 }}>History</h2>
     {d.events.map((e) => <p key={e.id} className="mute">{e.at.slice(0, 16).replace("T", " ")} · {e.action.replace(/_/g, " ")}{e.reason ? ` (${e.reason})` : ""}</p>)}
+  </div>);
+}
+
+const M_FIELDS: [string, string][] = [["weightKg", "Weight (kg)"], ["bodyFatPct", "Body fat (%)"], ["muscleMassKg", "Muscle mass (kg)"], ["heightCm", "Height (cm)"], ["chestCm", "Chest (cm)"], ["waistCm", "Waist (cm)"], ["hipCm", "Hips (cm)"], ["armCm", "Arm (cm)"], ["thighCm", "Thigh (cm)"]];
+
+/** Body measurements: admins see any member, trainers only their own PT clients. */
+function Measurements({ personId }: { personId: string }) {
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [denied, setDenied] = useState(false);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [err, setErr] = useState("");
+  const load = useCallback(() => api(`/people/${personId}/measurements`).then((r) => setRows(r.items)).catch(() => setDenied(true)), [personId]);
+  useEffect(() => { load(); }, [load]);
+  if (denied) return null;
+  const save = async () => {
+    setErr("");
+    const body: Record<string, number> = {};
+    for (const [k, v] of Object.entries(form)) if (v.trim() !== "") body[k] = Number(v);
+    try { await api(`/people/${personId}/measurements`, "POST", body); setForm({}); load(); } catch (e) { setErr(errText(e)); }
+  };
+  return (<div className="card">
+    <h2>Body measurements</h2>
+    <div className="row">{M_FIELDS.map(([k, l]) => (<div key={k}><label htmlFor={"m-" + k}>{l}</label><input id={"m-" + k} type="number" step="0.1" min="0" value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></div>))}</div>
+    <p><button onClick={save} disabled={Object.values(form).every((v) => !v?.trim())}>Save measurements</button></p>
+    {err && <p className="err">{err}</p>}
+    {rows && rows.length > 0 && (<table><thead><tr><th>Date</th><th>Measurements</th></tr></thead><tbody>
+      {[...rows].reverse().map((r) => (<tr key={r.id}><td>{r.measuredOn}</td><td>{M_FIELDS.filter(([k]) => r[k] != null).map(([k, l]) => `${l.split(" (")[0]} ${r[k]}`).join(" · ")}</td></tr>))}</tbody></table>)}
   </div>);
 }

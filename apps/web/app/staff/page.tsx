@@ -1,3 +1,8 @@
-import { redirect } from "next/navigation";
-// Dashboards (B1, B2) arrive in Phase 3; until then staff land on Members.
-export default function StaffHome() { redirect("/staff/members"); }
+"use client";
+import { useUser } from "../../lib/user-context";
+import AdminToday from "./today-admin";
+import TrainerToday from "./today-trainer";
+
+export default function Today() {
+  return useUser().role === "ADMIN" ? <AdminToday /> : <TrainerToday />;
+}
