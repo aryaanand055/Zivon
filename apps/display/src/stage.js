@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {Gym} from './gym/gym.js';
+import {createGymCamera,updateGymCamera} from './gym/camera.js';
 
 export function createStage({outline=true,dpr=1,seed=3}={}){
  const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(dpr);document.body.appendChild(r.domElement);
@@ -12,7 +13,7 @@ export function createStage({outline=true,dpr=1,seed=3}={}){
  scene.add(new THREE.HemisphereLight(0xfff0dc,0x2a2118,0.55));
  const dl=new THREE.DirectionalLight(0xffe4bd,2.6);dl.castShadow=true;dl.shadow.mapSize.set(3072,3072);const sc=dl.shadow.camera;sc.left=-34;sc.right=34;sc.top=28;sc.bottom=-28;sc.near=1;sc.far=90;dl.shadow.bias=-0.0004;dl.shadow.normalBias=0.03;scene.add(dl,dl.target);
  for(const [fx,fz] of [[-9,-6],[9,-6],[-9,4],[9,4],[50,0],[78,0]]){const pl=new THREE.PointLight(0xffd9a0,48,26,1.5);pl.position.set(fx,3.2,fz);scene.add(pl)}
- const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,200);
+ const cam=createGymCamera();
  const gym=new Gym(scene,{seed,outline});
  let asp=innerWidth/innerHeight;
  addEventListener('resize',()=>{r.setSize(innerWidth,innerHeight);asp=innerWidth/innerHeight});
@@ -26,8 +27,7 @@ export function createStage({outline=true,dpr=1,seed=3}={}){
   labEls.forEach((el,i)=>{if(i>=L.length){el.style.display='none';return}const l=L[i];const v=new THREE.Vector3(l.x,l.y,l.z).project(cam);
    el.className='l '+l.cls;el.textContent=l.text;el.style.display='block';el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px'})}
  function render(extra=[]){
-  const hz=gym.camZoom??27;cam.left=-hz*asp/2;cam.right=hz*asp/2;cam.top=hz/2;cam.bottom=-hz/2;cam.updateProjectionMatrix();
-  cam.position.set(gym.camX+13,12.5,13.5);cam.lookAt(gym.camX,0.6,0);
+  updateGymCamera(cam,gym,asp);
   dl.position.set(gym.camX+9,22,12);dl.target.position.set(gym.camX,0,0);dl.target.updateMatrixWorld();
   r.render(scene,cam);labels(extra)}
  return {gym,scene,render,THREE};

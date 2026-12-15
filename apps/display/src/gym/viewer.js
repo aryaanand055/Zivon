@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as Z from './blocky.js';
 import {Gym} from './gym.js';
+import {createGymCamera,updateGymCamera} from './camera.js';
 const q=new URLSearchParams(location.search);
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(+q.get('dpr')||1);document.body.appendChild(r.domElement);
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -13,7 +14,7 @@ scene.add(new THREE.HemisphereLight(0xfff0dc,0x2a2118,0.55));
 const dl=new THREE.DirectionalLight(0xffe4bd,2.6);dl.castShadow=true;dl.shadow.mapSize.set(3072,3072);const sc=dl.shadow.camera;sc.left=-34;sc.right=34;sc.top=28;sc.bottom=-28;sc.near=1;sc.far=90;dl.shadow.bias=-0.0004;dl.shadow.normalBias=0.03;scene.add(dl,dl.target);
 for(const [fx,fz] of [[-9,-6],[9,-6],[-9,4],[9,4],[50,0],[78,0]]){const pl=new THREE.PointLight(0xffd9a0,48,26,1.5);pl.position.set(fx,3.2,fz);scene.add(pl)}
 const asp=innerWidth/innerHeight,hh=+q.get('zoom')||17.6;
-const cam=new THREE.OrthographicCamera(-hh*asp/2,hh*asp/2,hh/2,-hh/2,0.1,200);
+const cam=createGymCamera();
 const gym=new Gym(scene,{seed:+q.get('seed')||3,outline:q.get('outline')!=='0'});
 if(q.get('focus'))gym.setFocus(q.get('focus')==='auto'?'auto':+q.get('focus')-1);
 // ---- demo scenario ----
@@ -30,7 +31,7 @@ const hud=document.getElementById('hud');const labEls=[];
 function frameUI(){const c=gym.counts();hud.innerHTML=`<div class=z>ZIVON FITNESS</div><b>${c.members} inside now</b> &nbsp;·&nbsp; ${c.staff} staff<br><span style="color:#a9a08f">Floor 1: ${c.floor1} &nbsp; Floor 2: ${c.floor2} &nbsp; · viewing floor ${gym.camFloor+1}</span>`;
  const L=gym.labels();while(labEls.length<L.length){const e=document.createElement('div');document.body.appendChild(e);labEls.push(e)}
  labEls.forEach((e,i)=>{if(i>=L.length){e.style.display='none';return}const l=L[i];const v=new THREE.Vector3(l.x,l.y,l.z).project(cam);e.className='l '+l.cls;e.textContent=l.text;e.style.display='block';e.style.left=((v.x+1)/2*innerWidth)+'px';e.style.top=((1-v.y)/2*innerHeight)+'px'})}
-function render(){const hz=gym.camZoom??27;cam.left=-hz*asp/2;cam.right=hz*asp/2;cam.top=hz/2;cam.bottom=-hz/2;cam.updateProjectionMatrix();cam.position.set(gym.camX+13,12.5,13+0.5);cam.lookAt(gym.camX+0.0,0.6,0.0);dl.position.set(gym.camX+9,22,12);dl.target.position.set(gym.camX,0,0);dl.target.updateMatrixWorld();r.render(scene,cam);frameUI();window.__ready=true}
+function render(){updateGymCamera(cam,gym,innerWidth/innerHeight);dl.position.set(gym.camX+9,22,12);dl.target.position.set(gym.camX,0,0);dl.target.updateMatrixWorld();r.render(scene,cam);frameUI();window.__ready=true}
 window.advance=(dt)=>{const n=Math.max(1,Math.round(dt*30));for(let i=0;i<n;i++)gym.update(dt/n);render()};
 window.gym=gym;window.__r=r;
 if(q.get('frozen')){for(let i=0;i<(+q.get('warm')||0)*30;i++)gym.update(1/30);render()}else{const clk=new THREE.Clock();(function loop(){gym.update(Math.min(0.05,clk.getDelta()));render();requestAnimationFrame(loop)})()}
