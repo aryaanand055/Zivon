@@ -366,3 +366,61 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .auth form { padding: 26px 22px; }
 }
 .hero .stage { animation: rise 1s var(--ease) both .1s; } .hero .chip-glass { animation: rise .8s var(--ease) both .9s; }
+
+/* ---- Round 2: fewer boxes, clearer hierarchy ----
+   Sections are separated by space and a single hairline, not by frames. Boxes remain only for
+   things that must read as a surface: modals, the sign-in form, form fields and the membership pass. */
+.t-dark .card, .t-light .card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 32px 0 12px; margin-bottom: 20px; }
+.t-dark .card:first-child, .t-light .card:first-child, .m-split > div > .card:first-child { border-top: 0; padding-top: 0; }
+.card.hero, .card.edge-flag, .card.edge-court { border-left: 0; background: none; }
+.card.edge-flag { border-top-color: var(--ember); } .card.edge-court { border-top-color: var(--accent); }
+.m-modal .card, .card.raised { background: var(--paper-solid); border: 1px solid var(--line-strong); border-radius: 24px; padding: 28px; box-shadow: 0 30px 70px -24px rgba(0,0,0,.6); }
+.m-split { gap: 56px; } .floor-grid { gap: 56px; }
+@media (max-width: 760px) { .m-split { gap: 8px; } }
+h2 { font-size: 22px; margin-bottom: 18px; color: var(--fg); }
+.t-dark h2, .t-light h2 { font-weight: 400; }
+.page-head { margin-bottom: 36px; }
+.m-hello h1, .page-head h1 { font-size: clamp(34px, 5vw, 48px); font-weight: 300; }
+.empty { padding: 4px 0 12px; }
+
+/* Plain numbers: hierarchy comes from size, not frames. */
+.m-pass { background: none; border: 0; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; padding: 8px 0 28px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.m-pass.quiet { background: none; }
+.m-rank { background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 0 28px; border-bottom: 1px solid var(--line); }
+.tally { border: 0; background: none; border-radius: 0; margin-bottom: 36px; }
+.tally > div { border-right: 0; padding: 0 28px 0 0; }
+.m-stage { background: radial-gradient(closest-side at 50% 82%, rgba(201,162,75,.3), transparent 72%); border: 0; border-radius: 0; }
+.m-board li.me { background: none; box-shadow: inset 2px 0 0 var(--accent); border-radius: 0; }
+.m-board li { padding-left: 0; padding-right: 0; }
+.report-pick { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 32px; border-bottom: 1px solid var(--line); }
+.report-pick button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 2px 12px; margin-bottom: -1px; color: var(--mute); font-weight: 500; }
+.report-pick button small { display: none; }
+.report-pick button:hover { color: var(--fg); border-color: var(--line-strong); }
+.report-pick button[aria-pressed="true"] { background: none; color: var(--fg); border-bottom-color: var(--accent); }
+.merch-card { border: 0; padding: 0; }
+.merch-card:hover { transform: none; }
+.merch-art { border: 0; }
+.chip-glass { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; min-width: 0; }
+.chip-glass b { font-size: 44px; }
+.hero .badge { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--mute); font: 400 14px/1 var(--body); }
+
+/* Top bar: wordmark, words, and an underline under the current one. No pills, no frames. */
+.m-top { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 0; }
+.m-top .in { height: 72px; }
+.m-top nav { gap: 6px; }
+.m-top nav a, .side a, .m-tabs a { background: none; padding: 10px 14px; border-radius: 0; }
+.glide { border-radius: 2px; background: var(--accent); box-shadow: none; }
+.m-top nav a[aria-current="page"], .m-tabs a[aria-current="page"], .side a[aria-current="page"] { color: #fff; }
+.m-top .ghost { border: 0; color: var(--nav-fg); padding: 8px 10px; } .m-top .ghost:hover { background: none; color: #fff; }
+.m-bell { padding: 8px 10px; } .m-bell:hover { background: none; }
+@media (max-width: 700px) {
+  .m-top .in { height: 56px; }
+  .m-tabs { left: 0; right: 0; bottom: 0; border-radius: 0; padding: 0 0 env(safe-area-inset-bottom); background: rgba(14,13,11,.86); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 0; border-top: 1px solid var(--line); box-shadow: none; }
+  .m-tabs a { padding: 15px 2px; border-radius: 0; }
+}
+/* Staff sidebar: same idea, the mark is a thin bar. */
+.side { background: #14120e; -webkit-backdrop-filter: none; backdrop-filter: none; border-right: 0; }
+.side a { padding: 9px 14px; }
+.m-month .d { background: none; border-radius: 50%; color: var(--mute); }
+.m-month .d.in { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--on-accent); }
+.m-month .grid, .m-month .head { gap: 4px; }

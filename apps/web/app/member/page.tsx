@@ -26,7 +26,7 @@ function Pass({ m }: { m: Membership | null }) {
       <div><div className="big">{big != null ? <CountUp value={big} /> : "·"}</div>{big != null && <div className="unit">{unit}</div>}</div>
       <div>
         <h2>{m.name}</h2>
-        <p>{STATUS_TEXT[m.status]}{m.endDate ? ` · until ${fmtDate(m.endDate)}` : ""}{m.sessionsTotal != null && m.sessionsUsed != null ? ` · ${m.sessionsUsed} of ${m.sessionsTotal} sessions used` : ""}</p>
+        <p>{m.status === "active" ? (m.endDate ? `Until ${fmtDate(m.endDate)}` : "Active") : STATUS_TEXT[m.status]}</p>
         {m.status === "pending" && <p>It starts once at least half is paid at the front desk.</p>}
       </div>
       {m.balanceDuePaise > 0 && <div className="due">Balance due {money(m.balanceDuePaise)}. Pay at the front desk.</div>}
@@ -59,18 +59,17 @@ export default function HomePage() {
         <div style={{ "--i": 1 } as React.CSSProperties}><Pass m={h.membership} /></div>
         <div className="card" style={{ "--i": 2 } as React.CSSProperties}>
           <h2>{fmtMonth(h.month)}</h2>
-          <div className="m-nums"><div><b><CountUp value={h.visitsThisMonth} /></b><span>visits this month</span></div><div><b><CountUp value={h.totalVisits} /></b><span>visits in total</span></div></div>
+          <div className="m-nums"><div><b><CountUp value={h.visitsThisMonth} /></b><span>{h.visitsThisMonth === 1 ? "visit" : "visits"} this month</span></div></div>
           <MonthGrid month={h.month} visitDays={h.visitDays} today={h.today} small />
           {h.visitGoal ? (
             <div className="m-goal"><span>{h.visitsThisMonth >= h.visitGoal ? "Goal reached" : `${h.visitGoal - h.visitsThisMonth} to go`} of your {h.visitGoal}-visit goal</span><div className="bar"><i style={{ width: pct + "%" }} /></div></div>
-          ) : <p className="mute" style={{ marginTop: 16 }}>Set a monthly visit goal on the <Link href="/member/visits">Visits</Link> page.</p>}
+          ) : null}
         </div>
-        <div className="card" style={{ "--i": 3 } as React.CSSProperties}>
-          <h2>From the studio</h2>
-          {h.announcements.length === 0 ? <p className="empty">Nothing new right now.</p> : (
-            <ul className="m-list">{h.announcements.map((a) => <li key={a.id}><div className="t">{a.title}</div><div>{a.body}</div><div className="mute">{fmtDate(a.publishFrom)}</div></li>)}</ul>)}
-          {h.unreadNotifications > 0 && <p><Link href="/member/notifications">{h.unreadNotifications} unread {h.unreadNotifications === 1 ? "alert" : "alerts"}</Link></p>}
-        </div>
+        {h.announcements.length > 0 && (
+          <div className="card" style={{ "--i": 3 } as React.CSSProperties}>
+            <h2>From the studio</h2>
+            {h.announcements.length > 0 && <ul className="m-list">{h.announcements.map((a) => <li key={a.id}><div className="t">{a.title}</div><div>{a.body}</div><div className="mute">{fmtDate(a.publishFrom)}</div></li>)}</ul>}
+          </div>)}
       </div>
     </div>);
 }

@@ -3,7 +3,6 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CountUp } from "./count-up";
-import { fmtDate } from "../lib/member";
 
 const Preview = dynamic(() => import("./character-preview").then((m) => m.CharacterPreview), {
   ssr: false, loading: () => <div className="skel" style={{ width: "46%", height: "70%", margin: "auto", borderRadius: "40% 40% 18% 18%" }} />,
@@ -35,7 +34,6 @@ export function AvatarHero(p: HeroProps) {
     <section className="hero" aria-label="Your character">
       <div className="hello">
         <h1>{hello}, {p.name.split(" ")[0]}</h1>
-        <span className="mute">{p.memberCode}{p.lastVisitAt ? ` · last visit ${fmtDate(p.lastVisitAt)}` : " · no visits yet"}</span>
       </div>
       <div className="stage" style={{ height: h + 56, paddingTop: 36 }} onClick={() => pose(POSES[n.current++ % POSES.length])}>
         {p.look ? <Preview look={p.look} anim={anim} height={h} /> : <div className="still"><div className="skel" style={{ width: "46%", height: "70%", borderRadius: "40% 40% 18% 18%" }} /></div>}
