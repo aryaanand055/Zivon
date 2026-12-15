@@ -33,3 +33,14 @@ export const NAV = [
   { id: "app", label: "The app", match: ["app"] },
   { id: "visit", label: "Visit", match: ["visit"] },
 ];
+
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zivonfitness.com";
+
+/** Answers use only facts from the studio's own site and listing. No prices or policies are invented. */
+export const FAQS = [
+  { q: "What are your opening hours?", a: "We are open every day from 5:30 am to 9:00 pm." },
+  { q: "How do I join, and what does it cost?", a: "Memberships are set up in person at the studio, so you can look around first. Visit our center for the best packages, or call or WhatsApp us on +91 99449 44999." },
+  { q: "Do you offer personal training?", a: "Yes. Personal training is one-on-one with a certified trainer, and plans are built around your body type, BMI and metabolism." },
+  { q: "Which classes do you run?", a: "Group fitness sessions, cross training, yoga, Zumba, kids dance and kids fitness. Online sessions are available too." },
+  { q: "Where are you?", a: "Kalapatti Main Rd, Sharp Nagar, Nehru Nagar West, Coimbatore, Tamil Nadu. Use the directions link on this page to open us in Google Maps." },
+];

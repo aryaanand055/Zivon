@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GymStage } from "./gym-stage";
+import { CharStage } from "./char-stage";
 import { Minis, type MiniSpec } from "./minis";
-import { NAV, STOPS, STUDIO } from "./content";
+import { FAQS, NAV, STOPS, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
 
 const TRIO: MiniSpec[] = [{ seed: 21, anim: "wave", x: -1.7 }, { seed: 8, anim: "flex", x: 0 }, { seed: 44, anim: "dance", x: 1.7 }];
@@ -14,16 +15,43 @@ function Reveal({ children, className = "" }: { children: React.ReactNode; class
   return <div className={"reveal " + className}>{children}</div>;
 }
 
+/** "Open now, until 9 pm" in studio time. Computed after mount so the server and browser never disagree. */
+function useOpenNow() {
+  const [t, setT] = useState<string | null>(null);
+  useEffect(() => {
+    const f = () => {
+      const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
+      const m = Number(p.find((x) => x.type === "hour")!.value) * 60 + Number(p.find((x) => x.type === "minute")!.value);
+      setT(m >= 330 && m < 1260 ? "Open now, until 9:00 pm" : "Closed now, opens at 5:30 am");
+    };
+    f(); const id = setInterval(f, 60000); return () => clearInterval(id);
+  }, []);
+  return t;
+}
+
 export function Landing() {
+  const openNow = useOpenNow();
   const [active, setActive] = useState("top");
+  const [phone, setPhone] = useState<boolean | null>(null); // phones get characters only; everything else gets the gym
   const [app, setApp] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.add("js");
+    const mq = matchMedia("(max-width: 760px)"); setPhone(mq.matches);
+    const onMq = () => setPhone(mq.matches); mq.addEventListener("change", onMq);
+    // scroll-linked motion for the copy (parallax); skipped for reduced motion
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    const beats = Array.from(document.querySelectorAll<HTMLElement>(".beat"));
+    const tick = () => { raf = 0; const mid = innerHeight / 2;
+      for (const b of beats) { const r = b.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) continue;
+        const t = Math.max(-1, Math.min(1, (r.top + r.height / 2 - mid) / innerHeight)); b.style.setProperty("--t", t.toFixed(3)); b.style.setProperty("--a", Math.abs(t).toFixed(3)); } };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    if (!reduce) { addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); tick(); }
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
-    return () => { io.disconnect(); document.documentElement.classList.remove("js"); };
+    return () => { io.disconnect(); mq.removeEventListener("change", onMq); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
   }, []);
 
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -35,7 +63,8 @@ export function Landing() {
   return (
     <div className="lp t-dark" data-side={active === "visit" ? "full" : (STOPS.find((x) => x.id === active)?.shift ?? 0) >= 0 ? "left" : "right"}>
       <a className="skip" href="#content">Skip to content</a>
-      <GymStage onActive={setActive} />
+      {phone === true && <CharStage onActive={setActive} />}
+      {phone === false && <GymStage onActive={setActive} />}
 
       <header className="lp-nav">
         <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">Zivon</a>
@@ -55,8 +84,9 @@ export function Landing() {
             <p className="lede">A calm, well-lit studio for people who want to feel stronger. Cardio, strength, personal training and classes, all under one roof.</p>
             <div className="actions">
               <a className="btn gold" href="#visit" onClick={go("visit")}>Visit the studio</a>
-              <a className="btn plain" href="#welcome" onClick={go("welcome")}>Take a look inside</a>
+              <a className="btn plain" href="#welcome" onClick={go("welcome")}>Look inside</a>
             </div>
+            <p className="open-now" aria-live="polite"><i className={openNow?.startsWith("Open") ? "dot on" : "dot"} aria-hidden="true" />{openNow ?? "Open daily, 5:30 am to 9:00 pm"}</p>
           </div>
           <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll to the story"><span /></a>
         </section>
@@ -140,9 +170,13 @@ export function Landing() {
               <iframe title="Zivon Fitness on Google Maps" src={STUDIO.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             </Reveal>
           </div>
+          <section className="faq" aria-labelledby="h-faq">
+            <h2 id="h-faq">Good to know</h2>
+            {FAQS.map((f) => (<details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>))}
+          </section>
           <footer className="foot">
             <span>© {new Date().getFullYear()} Zivon Fitness</span>
-            <span><a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a> · <Link href="/login">Member login</Link></span>
+            <span className="foot-links"><a href="#cardio" onClick={go("cardio")}>Services</a><a href="#trainers" onClick={go("trainers")}>Trainers</a><a href={STUDIO.instagram} rel="noopener">Instagram</a><a href={STUDIO.youtube} rel="noopener">YouTube</a><Link href="/privacy">Privacy</Link><Link href="/login">Member login</Link></span>
           </footer>
         </section>
       </main>
