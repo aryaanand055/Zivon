@@ -9,6 +9,8 @@ export interface InvoiceData {
   payment: { method: string; reference: string | null; receivedAt: Date };
   paidToDatePaise: number;
   balancePaise: number;
+  /** "SAC" for services (default) or "HSN" for goods. */
+  codeLabel?: string;
 }
 
 // Standard PDF fonts have no rupee glyph, so amounts are written "Rs 1,234.00".
@@ -27,7 +29,7 @@ export function renderInvoice(d: InvoiceData): Promise<Buffer> {
     doc.font("Helvetica").fontSize(9).fillColor("#555");
     if (d.studio.address) doc.text(d.studio.address);
     if (d.studio.phone) doc.text(`Phone: ${d.studio.phone}`);
-    doc.text(`GSTIN: ${d.invoice.gstin || "not set"}   SAC: ${d.invoice.sac}`);
+    doc.text(`GSTIN: ${d.invoice.gstin || "not set"}   ${d.codeLabel ?? "SAC"}: ${d.invoice.sac}`);
     doc.moveDown(1).fillColor("#000").font("Helvetica-Bold").fontSize(14).text("TAX INVOICE");
     doc.font("Helvetica").fontSize(10)
       .text(`Invoice no: ${d.invoice.number}`).text(`Date: ${fmtDate(d.invoice.issuedAt)}`);

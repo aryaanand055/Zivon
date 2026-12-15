@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = {
   achievement: "Achievements and level-ups",
   friend: "Friend requests",
   challenge: "Challenges",
+  merch: "Merchandise orders",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

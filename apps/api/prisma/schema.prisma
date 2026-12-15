@@ -73,6 +73,7 @@ model Person {
   friendsSent       Friendship[]        @relation("FriendFrom")
   friendsReceived   Friendship[]        @relation("FriendTo")
   challengeEntries  ChallengeEntry[]
+  merchOrders       MerchOrder[]
   trainerSubs       Subscription[]      @relation("SubTrainer")
 
   @@map("person")
@@ -339,7 +340,9 @@ model SubscriptionEvent {
 
 model Payment {
   id             String        @id @default(uuid()) @db.Uuid
-  subscriptionId String        @map("subscription_id") @db.Uuid
+  // A payment belongs to a membership or, for a merchandise sale, to a merch order (exactly one of the two).
+  subscriptionId String?       @map("subscription_id") @db.Uuid
+  merchOrderId   String?       @unique @map("merch_order_id") @db.Uuid
   amountPaise    Int           @map("amount_paise")
   method         PaymentMethod
   reference      String?
@@ -351,7 +354,8 @@ model Payment {
   voidedAt       DateTime?     @map("voided_at")
   createdAt      DateTime      @default(now()) @map("created_at")
 
-  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+  merchOrder   MerchOrder?   @relation(fields: [merchOrderId], references: [id])
   refunds      Refund[]
   invoice      Invoice?
 
@@ -798,4 +802,111 @@ model ChallengeEntry {
   @@id([challengeId, personId])
   @@index([personId])
   @@map("challenge_entry")
+}
+
+// ---- Phase 8: merchandise and redemptions ----
+
+enum MerchOrderKind {
+  coins
+  cash
+}
+
+enum MerchOrderStatus {
+  created
+  preparing
+  ready
+  collected
+  cancelled
+}
+
+model MerchProduct {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  variants MerchVariant[]
+
+  @@map("merch_product")
+}
+
+// One sellable thing: a size/colour of a product. stock = units on the shelf and not promised to anyone.
+model MerchVariant {
+  id             String   @id @default(uuid()) @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  sku            String   @unique
+  label          String   // e.g. "M / Black"
+  pricePaise     Int      @map("price_paise") // GST included
+  coinPrice      Int?     @map("coin_price")  // null = can't be redeemed with coins
+  stock          Int      @default(0)
+  lowStockAt     Int      @default(3) @map("low_stock_at")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  product   MerchProduct     @relation(fields: [productId], references: [id])
+  movements MerchStockMove[]
+  lines     MerchOrderLine[]
+
+  @@index([productId])
+  @@map("merch_variant")
+}
+
+// Append-only stock history. kind: restock | adjust | reserve | release | sale | void.
+model MerchStockMove {
+  id        String   @id @default(uuid()) @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  delta     Int
+  kind      String
+  note      String?
+  orderId   String?  @map("order_id") @db.Uuid
+  staffId   String?  @map("staff_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  variant MerchVariant @relation(fields: [variantId], references: [id])
+
+  @@index([variantId])
+  @@map("merch_stock_move")
+}
+
+model MerchOrder {
+  id         String           @id @default(uuid()) @db.Uuid
+  number     Int              @unique // friendly "M-0042"
+  personId   String           @map("person_id") @db.Uuid
+  kind       MerchOrderKind
+  status     MerchOrderStatus @default(created)
+  coins      Int              @default(0)
+  totalPaise Int              @default(0) @map("total_paise")
+  note       String?
+  createdBy  String?          @map("created_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at")
+  readyAt    DateTime?        @map("ready_at")
+  closedAt   DateTime?        @map("closed_at")
+  cancelReason String?        @map("cancel_reason")
+
+  person  Person           @relation(fields: [personId], references: [id])
+  lines   MerchOrderLine[]
+  payment Payment?
+
+  @@index([personId])
+  @@index([status])
+  @@map("merch_order")
+}
+
+model MerchOrderLine {
+  id        String @id @default(uuid()) @db.Uuid
+  orderId   String @map("order_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+  // Snapshot so later renames/price changes never alter an old order.
+  name      String
+  qty       Int
+  unitPaise Int    @map("unit_paise")
+  unitCoins Int    @default(0) @map("unit_coins")
+
+  order   MerchOrder   @relation(fields: [orderId], references: [id])
+  variant MerchVariant @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+  @@map("merch_order_line")
 }
