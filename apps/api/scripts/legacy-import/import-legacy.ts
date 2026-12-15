@@ -114,7 +114,7 @@ async function main() {
     console.log(`${apply ? "Created" : "Would create"}: ${created.members} new members, ${created.memberships} memberships, ${created.payments} payments${apply ? `, ${created.packages} packages` : ""}`);
     console.log(`Already in the database: ${created.existingMembers} members, ${created.alreadyImported} memberships (left as they are)`);
     console.log(`Skipped rows: ${issues.length}`, tally(issues));
-    console.log(`Merged duplicate registrations: ${plan.notes.merged.length}   Emails left blank (shared/invalid): ${plan.notes.emailsBlanked.length + plan.notes.invalidEmailsDropped.length}   Device IDs dropped (shared): ${plan.notes.deviceIdsDropped.length}`);
+    console.log(`Merged duplicate registrations: ${plan.notes.merged.length}   Placeholder phones: ${plan.notes.placeholderPhones.length}   Dates repaired: ${plan.notes.datesDerived.length}   Emails left blank (shared/invalid): ${plan.notes.emailsBlanked.length + plan.notes.invalidEmailsDropped.length}   Device IDs dropped (shared): ${plan.notes.deviceIdsDropped.length}`);
     console.log(`Reports written to ${reportDir}`);
   } finally { await prisma?.$disconnect(); }
 }

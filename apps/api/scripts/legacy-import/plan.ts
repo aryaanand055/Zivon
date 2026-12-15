@@ -20,7 +20,7 @@ export type PlannedPackage = { name: string; category: string; durationDays: num
 export type Issue = { sr: string; registerId: string; reason: SkipReason; detail?: string };
 export type Plan = {
   members: PlannedMember[]; packages: PlannedPackage[]; issues: Issue[];
-  notes: { emailsBlanked: string[]; deviceIdsDropped: string[]; invalidEmailsDropped: string[]; merged: string[] };
+  notes: { emailsBlanked: string[]; placeholderPhones: string[]; datesDerived: string[]; deviceIdsDropped: string[]; invalidEmailsDropped: string[]; merged: string[] };
   stats: Record<string, number>;
 };
 
@@ -41,11 +41,13 @@ export function methodOf(paidBy: string): PlannedSub["method"] {
 }
 export const categoryOf = (n: string) => (/\bPT\b|personal/i.test(n) ? "pt" : /group|yoga|dance|zumba|kids|kick/i.test(n) ? "group" : "gym");
 export const sessionsOf = (n: string): number | null => { const m = n.match(/(\d+)\s*sessions?\b/i); return m && /\bPT\b/i.test(n) ? Number(m[1]) : null; };
+/** Fallback length for a package with no clean rows at all: "3 MONTHS" in the name = 91 days. */
+export const monthsInName = (n: string): number | null => { const m = n.match(/(\d+)\s*(?:months?|m)\b/i); return m && Number(m[1]) > 0 && Number(m[1]) <= 24 ? Math.round(Number(m[1]) * 30.4) : null; };
 export const legacyPackageName = (n: string) => n.replace(/\s+/g, " ").trim().slice(0, 100);
 
 export function buildPlan(rows: LegacyRow[], opts: { keepExactDuplicates?: boolean; today?: string } = {}): Plan {
   const issues: Issue[] = [];
-  const notes: Plan["notes"] = { emailsBlanked: [], deviceIdsDropped: [], invalidEmailsDropped: [], merged: [] };
+  const notes: Plan["notes"] = { placeholderPhones: [], datesDerived: [], emailsBlanked: [], deviceIdsDropped: [], invalidEmailsDropped: [], merged: [] };
   const seen = new Map<string, number>();
   const byReg = new Map<string, { rows: LegacyRow[] }>();
 
@@ -72,14 +74,26 @@ export function buildPlan(rows: LegacyRow[], opts: { keepExactDuplicates?: boole
     const owner = phoneOwner.get(phone);
     if (owner) {
       const same = owner.r0.name.trim().toLowerCase() === p.r0.name.trim().toLowerCase() && owner.r0.birthday === p.r0.birthday;
-      if (same) { owner.rows.push(...p.rows); owner.merged.push(p.reg); notes.merged.push(`${p.reg} -> ${owner.reg}`); }
-      else for (const r of p.rows) issues.push({ sr: r.sr, registerId: p.reg, reason: "phone_belongs_to_other_member", detail: `same phone as ${owner.reg}, different name/birthday: fix in the file or register by hand` });
+      if (same) { owner.rows.push(...p.rows); owner.merged.push(p.reg); notes.merged.push(`${p.reg} -> ${owner.reg}`); continue; }
+      // Different person on the same phone: the app needs one phone per person, so this member gets a clearly fake placeholder
+      // (0000 + register number) to be corrected in the app later. Login is ZIVON + the last 4 digits of that placeholder.
+      p.r0 = { ...p.r0, mobile: "0000" + String(p.num).padStart(6, "0") };
+      notes.placeholderPhones.push(`${p.reg} (shares a phone with ${owner.reg})`);
+      phoneOwner.set(p.r0.mobile, p); kept.push(p);
       continue;
     }
     phoneOwner.set(phone, p); kept.push(p);
   }
 
   const emailOwner = new Map<string, string>(); const devOwner = new Map<string, string>();
+  // Typical length of each old package, from rows whose dates look right. Used to repair rows with a bad start or end date.
+  const typical = new Map<string, Map<number, number>>();
+  for (const r of rows) {
+    const a = isoDate(r.joining), b = isoDate(r.expire);
+    if (a && b && a >= PLAUSIBLE_FROM && b >= a && b <= "2035-12-31") { const m = typical.get(legacyPackageName(r.packageName)) ?? new Map(); const d = days(a, b); m.set(d, (m.get(d) ?? 0) + 1); typical.set(legacyPackageName(r.packageName), m); }
+  }
+  const typicalDays = (name: string) => { const m = typical.get(name); return m ? [...m.entries()].sort((x, y) => y[1] - x[1])[0][0] : null; };
+  const addD = (d: string, n: number) => new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
   const today = opts.today ?? new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   const members: PlannedMember[] = [];
   const pkgAgg = new Map<string, { days: Map<number, number>; sessions: number | null; amounts: Map<number, number>; category: string }>();
@@ -99,8 +113,19 @@ export function buildPlan(rows: LegacyRow[], opts: { keepExactDuplicates?: boole
 
     const subs: PlannedSub[] = [];
     for (const r of p.rows) {
-      const start = isoDate(r.joining), end = isoDate(r.expire);
-      if (!start || !end || start < PLAUSIBLE_FROM || end < start || end > "2035-12-31") { issues.push({ sr: r.sr, registerId: p.reg, reason: "bad_dates", detail: `${r.joining} to ${r.expire}` }); continue; }
+      let start = isoDate(r.joining), end = isoDate(r.expire);
+      const okDate = (d: string | null) => !!d && d >= PLAUSIBLE_FROM && d <= "2035-12-31";
+      if (!okDate(start) || !okDate(end) || end! < start!) {
+        // Repair: trust whichever date sits closest to the receipt date, derive the other from the package's usual length.
+        const dur = typicalDays(legacyPackageName(r.packageName)) ?? monthsInName(r.packageName); const rec = isoDate(r.receiptDate); const recOk = okDate(rec) ? rec : null;
+        const near = (d: string) => (recOk ? Math.abs(Date.parse(d) - Date.parse(recOk)) : 0);
+        if (dur) {
+          const fromStart = okDate(start) ? start : null, fromEnd = okDate(end) ? addD(end!, -(dur - 1)) : null;
+          const pick = fromStart && fromEnd ? (near(fromStart) <= near(fromEnd) ? fromStart : fromEnd) : fromStart ?? fromEnd ?? recOk;
+          if (pick) { start = pick; end = addD(pick, dur - 1); notes.datesDerived.push(`${p.reg} row ${r.sr}`); }
+        }
+      }
+      if (!start || !end || !okDate(start) || !okDate(end) || end < start) { issues.push({ sr: r.sr, registerId: p.reg, reason: "bad_dates", detail: `${r.joining} to ${r.expire}` }); continue; }
       const received = paise(r.received) ?? 0, listed = paise(r.packageAmount);
       if (listed === null) noPackageAmount++;
       const final = received > 0 ? received : (listed ?? 0);
@@ -131,7 +156,7 @@ export function buildPlan(rows: LegacyRow[], opts: { keepExactDuplicates?: boole
   const stats = {
     rowsInFile: rows.length, membersPlanned: members.length, membershipsPlanned: members.reduce((s, m) => s + m.subs.length, 0),
     paymentsPlanned: members.reduce((s, m) => s + m.subs.filter((x) => x.paidPaise > 0).length, 0), legacyPackages: packages.length,
-    rowsSkipped: issues.length, membersMerged: notes.merged.length, emailsBlanked: notes.emailsBlanked.length, deviceIdsDropped: notes.deviceIdsDropped.length,
+    rowsSkipped: issues.length, membersMerged: notes.merged.length, placeholderPhones: notes.placeholderPhones.length, datesDerived: notes.datesDerived.length, emailsBlanked: notes.emailsBlanked.length, deviceIdsDropped: notes.deviceIdsDropped.length,
     invalidEmailsDropped: notes.invalidEmailsDropped.length, discountedRows: discounted, noPackageAmountRows: noPackageAmount, zeroPriceRows: complimentary,
     withoutBirthday: members.filter((m) => !m.dob).length, totalReceivedPaise: members.reduce((s, m) => s + m.subs.reduce((t, x) => t + x.paidPaise, 0), 0),
   };

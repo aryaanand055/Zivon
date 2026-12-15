@@ -11,5 +11,5 @@ Keep the file outside the repo. Reports go to `import-reports/` (git-ignored) an
 Rules: `MBR00042` becomes `ZIV-M-0042` and the member counter continues after the highest number. Default password is `ZIVON` + last 4 phone digits with a forced change.
 Each old package name becomes an active package of the same name (price and duration taken from the most common row; check them in Packages).
 Payments are recorded at the receipt date with no new GST invoice. Receiving less than the listed price is stored as a discount, so no false balances. Same phone + name + birthday under two IDs merges into the lower ID.
-Left blank or skipped, and listed in the report: shared emails and device IDs, exact duplicate rows, rows with impossible dates, and a phone shared by two different people.
+Bad dates are repaired: the date nearest the receipt date is kept and the other derived from the package's usual length (or "N months" in its name). A different person sharing a phone gets a placeholder phone 0000+register number, to be corrected in the app. Skipped and listed: exact duplicate rows, rows with no member, dates that cannot be repaired. Shared emails and device IDs are left blank on later members.
 Biometric consent is not in the old data, so it stays empty.
