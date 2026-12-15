@@ -1,2 +1,9 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Zivon display</title></head>
-<body style="margin:0;background:#111"><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zivon</title>
+<style>body{margin:0;background:#15171a;font:600 13px 'Segoe UI',system-ui,sans-serif;overflow:hidden;color:#f3ead7}
+.l{position:fixed;transform:translate(-50%,-100%);padding:3px 10px;border-radius:4px;white-space:nowrap;pointer-events:none;letter-spacing:.08em;font-size:11px}
+.staff{background:#c9a24b;color:#16171a}.notice{background:#0f1012d9;color:#e9dfcb;font-weight:500;border:1px solid #c9a24b66;letter-spacing:.02em;font-size:12px}
+.name{background:#0f1012b3;color:#f3ead7;font-weight:600;letter-spacing:.02em;font-size:12px}
+#hud{position:fixed;left:16px;top:14px;background:#0f1012cc;border:1px solid #c9a24b55;padding:10px 16px;border-radius:6px;line-height:1.55;backdrop-filter:blur(4px)}
+#hud b{font-size:17px;color:#e2bf6a;font-weight:600;letter-spacing:.02em}#hud .z{letter-spacing:.3em;font-size:10px;color:#c9a24b;margin-bottom:2px}#hud .w{color:#cbbf9f;font-weight:500}
+#note{position:fixed;right:14px;bottom:10px;font-size:12px;color:#8e8573}#note.bad{color:#f0b429;font-size:16px;right:auto;left:50%;bottom:44%;transform:translateX(-50%);text-align:center;max-width:70vw}</style></head>
+<body><div id="hud"></div><div id="note"></div><script type="module" src="/src/live.js"></script></body></html>

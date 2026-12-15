@@ -1,0 +1,34 @@
+// Renderer, lights, camera and on-screen labels for the entrance screen.
+// The scene setup matches the dev viewer (gym.html); the viewer itself stays untouched.
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {Gym} from './gym/gym.js';
+
+export function createStage({outline=true,dpr=1,seed=3}={}){
+ const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(dpr);document.body.appendChild(r.domElement);
+ r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x15171a);
+ const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.32;
+ scene.add(new THREE.HemisphereLight(0xfff0dc,0x2a2118,0.55));
+ const dl=new THREE.DirectionalLight(0xffe4bd,2.6);dl.castShadow=true;dl.shadow.mapSize.set(3072,3072);const sc=dl.shadow.camera;sc.left=-34;sc.right=34;sc.top=28;sc.bottom=-28;sc.near=1;sc.far=90;dl.shadow.bias=-0.0004;dl.shadow.normalBias=0.03;scene.add(dl,dl.target);
+ for(const [fx,fz] of [[-9,-6],[9,-6],[-9,4],[9,4],[50,0],[78,0]]){const pl=new THREE.PointLight(0xffd9a0,48,26,1.5);pl.position.set(fx,3.2,fz);scene.add(pl)}
+ const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,200);
+ const gym=new Gym(scene,{seed,outline});
+ let asp=innerWidth/innerHeight;
+ addEventListener('resize',()=>{r.setSize(innerWidth,innerHeight);asp=innerWidth/innerHeight});
+
+ const labEls=[];
+ // extra: [{id,text,cls}] name labels for people the screen is allowed to name
+ function labels(extra){
+  const L=gym.labels();
+  for(const e of extra){const p=gym.people.get(e.id);if(p&&p.c.visible&&p.state!=='exit')L.push({x:p.c.position.x,y:p.tagY,z:p.c.position.z,text:e.text,cls:e.cls||'name'})}
+  while(labEls.length<L.length){const el=document.createElement('div');document.body.appendChild(el);labEls.push(el)}
+  labEls.forEach((el,i)=>{if(i>=L.length){el.style.display='none';return}const l=L[i];const v=new THREE.Vector3(l.x,l.y,l.z).project(cam);
+   el.className='l '+l.cls;el.textContent=l.text;el.style.display='block';el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px'})}
+ function render(extra=[]){
+  const hz=gym.camZoom??27;cam.left=-hz*asp/2;cam.right=hz*asp/2;cam.top=hz/2;cam.bottom=-hz/2;cam.updateProjectionMatrix();
+  cam.position.set(gym.camX+13,12.5,13.5);cam.lookAt(gym.camX,0.6,0);
+  dl.position.set(gym.camX+9,22,12);dl.target.position.set(gym.camX,0,0);dl.target.updateMatrixWorld();
+  r.render(scene,cam);labels(extra)}
+ return {gym,scene,render,THREE};
+}

@@ -14,8 +14,9 @@ export default function Settings() {
   const [h, setH] = useState({ date: "", name: "" });
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
   const [devices, setDevices] = useState<{ id: string; serialNumber: string; name: string; active: boolean; lastSeenAt: string | null }[]>([]);
+  const [screenToken, setScreenToken] = useState("");
   const [dev, setDev] = useState({ serialNumber: "", name: "Entrance" });
-  const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); if (isAdmin) setDevices(await api("/devices")); }, [isAdmin]);
+  const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); if (isAdmin) { setDevices(await api("/devices")); setScreenToken((await api("/display/link")).token); } }, [isAdmin]);
   useEffect(() => { load(); }, [load]);
   const guard = async (fn: () => Promise<unknown>, ok = "") => { setError(""); setMsg(""); try { await fn(); setMsg(ok); } catch (e) { setError(e instanceof Error ? e.message : "Failed"); } };
   if (!s) return <p className="mute">Loading…</p>;
@@ -54,6 +55,16 @@ export default function Settings() {
       {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
       {isAdmin && <p><button>Save settings</button></p>}
     </form>
+
+    {isAdmin && screenToken && (<div className="card">
+      <h2>Entrance screen</h2>
+      <p className="mute">Open this link in full screen on the PC next to the entrance device. Anyone with the link can see the screen, so share it only with that PC. If it leaks, make a new one: the old link stops working at once.</p>
+      <input readOnly value={`${typeof window === "undefined" ? "" : window.location.origin}/display/${screenToken}`} onFocus={(e) => e.currentTarget.select()} aria-label="Entrance screen link" />
+      <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <a href={`/display/${screenToken}`} target="_blank" rel="noreferrer"><button type="button" className="ghost">Open screen</button></a>
+        <button type="button" className="ghost" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/display/${screenToken}`).then(() => { setError(""); setMsg("Link copied"); })}>Copy link</button>
+        <button type="button" className="ghost" onClick={() => { if (confirm("Make a new link? The screen using the old link will stop working until you open the new one.")) guard(async () => setScreenToken((await api("/display/link/regenerate", "POST")).token), "New link made. Open it on the entrance PC."); }}>Make a new link</button></p>
+    </div>)}
 
     {isAdmin && (<div className="card">
       <h2>Entrance device</h2>
