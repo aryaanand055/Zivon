@@ -24,6 +24,8 @@ export const SETTINGS = {
   gst_rate_default_bp: { schema: z.number().int().min(0).max(2800), default: GST_DEFAULT_BP },
   gstin: { schema: z.string().regex(/^$|^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/, "invalid GSTIN"), default: "" },
   sac_code: { schema: z.string().regex(/^\d{4,8}$/), default: "999723" },
+  // HSN code printed on merchandise invoices (goods). Blank until the studio's accountant confirms it.
+  merch_hsn: { schema: z.string().regex(/^$|^\d{4,8}$/), default: "" },
   display_show_names: { schema: z.boolean(), default: true },
   display_welcome_message: { schema: z.string().max(120), default: "" },
   // Scheduled report emails to admins (Phase 9): Monday for last week, the 1st for last month.

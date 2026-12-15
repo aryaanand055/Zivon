@@ -46,7 +46,7 @@ export default function Rewards() {
             <span>{l.reason}<div className="mute">{fmtDay(l.at)}</div></span><span className="num t" style={{ color: l.amount < 0 ? "var(--bad)" : "var(--turf)" }}>{l.amount > 0 ? "+" : ""}{l.amount} {l.kind === "xp" ? "XP" : "coins"}</span></li>))}</ul>)}
       </div>
     ) : (<>
-      <p className="mute">Merchandise and challenges arrive in a later update. Coins never expire.</p>
+      <p className="mute">Coins never expire. Want something real? <a href="/member/merch">Redeem merchandise</a> · <a href="/member/orders">My orders</a></p>
       {TYPE_ORDER.filter((t) => store.items.some((i) => i.type === t)).map((t) => (
         <div className="card" key={t}>
           <h2>{TYPE_LABEL[t]}</h2>

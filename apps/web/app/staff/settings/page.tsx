@@ -25,9 +25,9 @@ export default function Settings() {
   const setDay = (d: string, v: { open: string; close: string } | null) => set("opening_hours", { ...hours, [d]: v });
 
   const save = (e: React.FormEvent) => { e.preventDefault(); guard(async () => {
-    const { studio_name, studio_phone, studio_address, opening_hours, capacity, max_session_minutes, scan_cooldown_seconds, device_utc_offset_minutes, gst_rate_default_bp, gstin, sac_code } = s;
+    const { studio_name, studio_phone, studio_address, opening_hours, capacity, max_session_minutes, scan_cooldown_seconds, device_utc_offset_minutes, gst_rate_default_bp, gstin, sac_code, merch_hsn } = s;
     setS(await api("/settings", "PUT", { studio_name, studio_phone, studio_address, opening_hours, capacity: +capacity, max_session_minutes: +max_session_minutes,
-      scan_cooldown_seconds: +scan_cooldown_seconds, device_utc_offset_minutes: +device_utc_offset_minutes, gst_rate_default_bp: Math.round(+gst_rate_default_bp), gstin: String(gstin).toUpperCase(), sac_code }));
+      scan_cooldown_seconds: +scan_cooldown_seconds, device_utc_offset_minutes: +device_utc_offset_minutes, gst_rate_default_bp: Math.round(+gst_rate_default_bp), gstin: String(gstin).toUpperCase(), sac_code, merch_hsn }));
   }, "Saved"); };
   const text = (k: string, label: string, type = "text") => (<div><label>{label}</label>
     <input type={type} value={s[k]} disabled={!isAdmin} onChange={(e) => set(k, e.target.value)} /></div>);
@@ -41,7 +41,7 @@ export default function Settings() {
         {text("studio_address", "Address")}{text("capacity", "Capacity (informational)", "number")}
         {text("max_session_minutes", "Longest gym visit in minutes (then checked out automatically)", "number")}{text("scan_cooldown_seconds", "Ignore repeat scans within (seconds)", "number")}
         {text("device_utc_offset_minutes", "Device clock offset from UTC in minutes (330 for India)", "number")}
-        {text("gstin", "GSTIN")}{text("sac_code", "SAC code")}
+        {text("gstin", "GSTIN")}{text("sac_code", "SAC code (memberships)")}{text("merch_hsn", "HSN code (merchandise invoices)")}
         <div><label>Default GST rate (basis points, 1800 = 18%)</label>
           <input type="number" value={s.gst_rate_default_bp} disabled={!isAdmin} onChange={(e) => set("gst_rate_default_bp", e.target.value)} /></div>
       </div>

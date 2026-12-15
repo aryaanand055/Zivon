@@ -18,6 +18,7 @@ export const REPORT_LIST: ReportInfo[] = [
   { key: "peak-hours", title: "Peak hours", description: "Check-ins by hour of the day, and the average per day.", usesPeriod: true },
   { key: "retention", title: "Retention", description: "Memberships that ended in the period and whether the member renewed within 30 days.", usesPeriod: true },
   { key: "trainers", title: "Trainer clients and sessions", description: "Clients and PT sessions used per trainer.", usesPeriod: true },
+  { key: "merchandise", title: "Merchandise", description: "Cash sales and coin redemptions by item, and how many variants are low on stock.", usesPeriod: true },
   { key: "rewards", title: "Rewards issued", description: "XP and coins awarded, reversed and spent.", usesPeriod: true },
 ];
 export const REPORT_KEYS = REPORT_LIST.map((r) => r.key);

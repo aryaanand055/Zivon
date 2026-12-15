@@ -89,13 +89,19 @@ export class ReportsService {
     const { start, end } = this.bounds(p);
     const inv = await this.prisma.invoice.findMany({
       where: { issuedAt: { gte: start, lt: end } }, orderBy: [{ fy: "asc" }, { seq: "asc" }],
-      include: { payment: { include: { subscription: { include: { person: { select: { fullName: true, member: { select: { memberCode: true } } } } } } } } },
+      include: { payment: { include: {
+        subscription: { include: { person: { select: { fullName: true, member: { select: { memberCode: true } } } } } },
+        merchOrder: { include: { lines: { select: { name: true, qty: true } }, person: { select: { fullName: true, member: { select: { memberCode: true } } } } } },
+      } } },
     });
     const rows = inv.map((i) => {
       const voided = i.payment.status === "voided";
+      // An invoice is for a membership payment or, since merchandise sales, for a merch order.
+      const who = i.payment.subscription?.person ?? i.payment.merchOrder?.person;
+      const item = i.payment.subscription?.packageName ?? (i.payment.merchOrder ? i.payment.merchOrder.lines.map((l) => `${l.name} x${l.qty}`).join(", ") : "");
       return {
-        number: i.invoiceNumber, date: istDay(i.issuedAt), member: i.payment.subscription.person.fullName, code: i.payment.subscription.person.member?.memberCode ?? null,
-        item: i.payment.subscription.packageName, rate: i.gstRateBp / 100, taxable: i.taxablePaise, cgst: i.cgstPaise, sgst: i.sgstPaise, total: i.totalPaise, status: voided ? "VOID" : "Valid",
+        number: i.invoiceNumber, date: istDay(i.issuedAt), member: who?.fullName ?? "", code: who?.member?.memberCode ?? null,
+        item, rate: i.gstRateBp / 100, taxable: i.taxablePaise, cgst: i.cgstPaise, sgst: i.sgstPaise, total: i.totalPaise, status: voided ? "VOID" : "Valid",
       };
     });
     const valid = inv.filter((i) => i.payment.status !== "voided");
@@ -227,6 +233,26 @@ export class ReportsService {
       ...this.head("rewards", p),
       columns: [{ key: "kind", label: "Type", type: "text" }, { key: "reason", label: "Reason", type: "text" }, { key: "entries", label: "Entries", type: "int" }, { key: "amount", label: "Amount", type: "int" }],
       rows, totals: [{ label: "Net XP", value: net("XP"), type: "int" }, { label: "Net coins", value: net("Coins"), type: "int" }],
+    };
+  }
+
+  async merchandise(p: Period): Promise<Report> {
+    const { start, end } = this.bounds(p);
+    const orders = await this.prisma.merchOrder.findMany({
+      where: { createdAt: { gte: start, lt: end }, status: { not: "cancelled" } }, orderBy: { number: "asc" },
+      include: { lines: true, person: { select: { fullName: true, member: { select: { memberCode: true } } } }, payment: { select: { status: true } } },
+    });
+    const rows = orders.flatMap((o) => o.lines.map((l) => ({
+      order: `M-${String(o.number).padStart(4, "0")}`, date: istDay(o.createdAt), kind: o.kind === "cash" ? "Cash sale" : "Coin redemption", member: o.person.fullName,
+      item: l.name, qty: l.qty, money: o.kind === "cash" ? l.qty * l.unitPaise : 0, coins: l.qty * l.unitCoins, status: o.payment?.status === "voided" ? "VOID" : o.status,
+    })));
+    const live = rows.filter((r) => r.status !== "VOID");
+    const low = await this.prisma.merchVariant.findMany({ where: { active: true, product: { active: true } }, select: { stock: true, lowStockAt: true } });
+    return {
+      ...this.head("merchandise", p),
+      columns: [{ key: "order", label: "Order", type: "text" }, { key: "date", label: "Date", type: "date" }, { key: "kind", label: "Type", type: "text" }, { key: "member", label: "Member", type: "text" }, { key: "item", label: "Item", type: "text" },
+        { key: "qty", label: "Qty", type: "int" }, { key: "money", label: "Amount", type: "money" }, { key: "coins", label: "Coins", type: "int" }, { key: "status", label: "Status", type: "text" }],
+      rows, totals: [{ label: "Cash sales", value: sum(live.map((r) => r.money)), type: "money" }, { label: "Coins redeemed", value: sum(live.map((r) => r.coins)), type: "int" }, { label: "Units", value: sum(live.map((r) => r.qty)), type: "int" }, { label: "Low-stock variants now", value: low.filter((v) => v.stock <= v.lowStockAt).length, type: "int" }],
     };
   }
 }
