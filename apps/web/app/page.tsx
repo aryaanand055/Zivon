@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Landing } from "../components/landing/landing";
 import Script from "next/script";
 import { FAQS, RATING, SITE_URL, STUDIO } from "../components/landing/content";
-import "./landing.css";
+import "./home.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

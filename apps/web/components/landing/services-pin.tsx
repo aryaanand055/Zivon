@@ -12,6 +12,11 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 export function ServicesPin() {
   const sec = useRef<HTMLElement>(null), track = useRef<HTMLUListElement>(null), bar = useRef<HTMLElement>(null);
   const [idx, setIdx] = useState(0);
+  const [pics, setPics] = useState<Record<string, boolean>>({});
+  // only show a photo once it has actually loaded, so missing photos never show a broken image
+  useEffect(() => {
+    SERVICES.forEach((s) => { const src = `/services/${slug(s.name)}.jpg`; const im = new Image(); im.onload = () => setPics((p) => ({ ...p, [src]: true })); im.src = src; });
+  }, []);
 
   useEffect(() => {
     const s = sec.current, t = track.current; if (!s || !t) return;
@@ -36,8 +41,7 @@ export function ServicesPin() {
     const on = () => { if (!raf) raf = requestAnimationFrame(paint); };
     document.fonts?.ready.then(measure); measure();
     addEventListener("scroll", on, { passive: true }); addEventListener("resize", measure); mq.addEventListener("change", measure);
-    const imgs = Array.from(t.querySelectorAll("img")); imgs.forEach((im) => im.addEventListener("load", measure));
-    return () => { removeEventListener("scroll", on); removeEventListener("resize", measure); mq.removeEventListener("change", measure); cancelAnimationFrame(raf); };
+        return () => { removeEventListener("scroll", on); removeEventListener("resize", measure); mq.removeEventListener("change", measure); cancelAnimationFrame(raf); };
   }, []);
 
   return (
@@ -51,7 +55,7 @@ export function ServicesPin() {
           {SERVICES.map((s) => (
             <li key={s.n} className="svc" tabIndex={0}>
               <div className="svc-ph" aria-hidden="true">
-                <img src={`/services/${slug(s.name)}.jpg`} alt="" loading="lazy" decoding="async" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+                {pics[`/services/${slug(s.name)}.jpg`] && <img src={`/services/${slug(s.name)}.jpg`} alt="" decoding="async" />}
                 <span className="svc-n">{s.n}</span>
               </div>
               <div className="svc-body"><h3>{s.name}</h3><p>{s.text}</p></div>
