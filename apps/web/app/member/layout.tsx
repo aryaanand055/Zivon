@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
 import { Glide } from "../../components/glide";
+import { useTabTitle } from "../../lib/title";
 import { UserCtx } from "../../lib/user-context";
 
 const LINKS = [
@@ -24,6 +25,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
     }).catch(() => router.replace("/login"));
   }, [router]);
   useEffect(() => { if (u) api("/me/notifications").then((n) => setUnread(n.unread)).catch(() => {}); }, [u, path]);
+  useTabTitle(path, [...LINKS.map((l) => [l.href, l.label] as [string, string]), ["/member/membership", "Membership"], ["/member/body", "Body"], ["/member/profile", "Profile"], ["/member/notifications", "Alerts"], ["/member/achievements", "Achievements"], ["/member/wardrobe", "Character"], ["/member/leaderboard", "Friends"], ["/member/challenges", "Friends"], ["/member/merch", "Merchandise"], ["/member/orders", "Orders"]], "Member");
   if (!u) return <div className="t-dark" style={{ minHeight: "100vh" }}><main><div className="skel" style={{ height: 320, borderRadius: 28 }} /></main></div>;
   const social = ["/member/friends", "/member/leaderboard", "/member/challenges"];
   const current = (href: string) => (href === "/member" ? path === "/member" : href === "/member/friends" ? social.some((m) => path.startsWith(m)) : path.startsWith(href));

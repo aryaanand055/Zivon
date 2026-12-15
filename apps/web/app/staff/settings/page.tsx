@@ -46,11 +46,11 @@ export default function Settings() {
           <input type="number" value={s.gst_rate_default_bp} disabled={!isAdmin} onChange={(e) => set("gst_rate_default_bp", e.target.value)} /></div>
       </div>
       <h2 style={{ marginTop: 20 }}>Opening hours</h2>
-      {DAYS.map((d) => (<div key={d} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+      {DAYS.map((d) => (<div key={d} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 6 }}>
         <strong style={{ width: 40 }}>{d}</strong>
         <label className="check" style={{ margin: 0 }}><input type="checkbox" disabled={!isAdmin} checked={!!hours[d]} onChange={(e) => setDay(d, e.target.checked ? { open: "06:00", close: "22:00" } : null)} />Open</label>
-        {hours[d] && <><input style={{ width: 120 }} type="time" disabled={!isAdmin} value={hours[d]!.open} onChange={(e) => setDay(d, { ...hours[d]!, open: e.target.value })} />
-          to <input style={{ width: 120 }} type="time" disabled={!isAdmin} value={hours[d]!.close} onChange={(e) => setDay(d, { ...hours[d]!, close: e.target.value })} /></>}
+        {hours[d] && <><input style={{ width: 116, minWidth: 0 }} type="time" disabled={!isAdmin} value={hours[d]!.open} onChange={(e) => setDay(d, { ...hours[d]!, open: e.target.value })} />
+          to <input style={{ width: 116, minWidth: 0 }} type="time" disabled={!isAdmin} value={hours[d]!.close} onChange={(e) => setDay(d, { ...hours[d]!, close: e.target.value })} /></>}
       </div>))}
       {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
       {isAdmin && <p><button>Save settings</button></p>}

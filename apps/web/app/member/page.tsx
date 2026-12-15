@@ -27,6 +27,7 @@ function Pass({ m }: { m: Membership | null }) {
       <div>
         <h2>{m.name}</h2>
         <p>{m.status === "active" ? (m.endDate ? `Until ${fmtDate(m.endDate)}` : "Active") : STATUS_TEXT[m.status]}</p>
+        {m.status === "active" && m.daysLeft != null && m.daysLeft <= 7 && <p className="soon">{m.daysLeft === 0 ? "Ends today." : `Ends in ${m.daysLeft} ${m.daysLeft === 1 ? "day" : "days"}.`} Renew at the front desk.</p>}
         {m.status === "pending" && <p>It starts once at least half is paid at the front desk.</p>}
       </div>
       {m.balanceDuePaise > 0 && <div className="due">Balance due {money(m.balanceDuePaise)}. Pay at the front desk.</div>}

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
 import { Glide } from "../../components/glide";
+import { useTabTitle } from "../../lib/title";
 import { UserCtx } from "../../lib/user-context";
 
 const LINKS: { href: string; label: string; admin?: boolean }[] = [
@@ -35,6 +36,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   }, [router]);
   // On phones the section strip scrolls sideways; keep the current section in view.
   useEffect(() => { document.querySelector('.side-nav [aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, [path, u]);
+  useTabTitle(path, LINKS.map((l) => [l.href, l.label] as [string, string]), "Staff");
   if (!u) return <main><p className="mute">Loading…</p></main>;
   const current = (href: string) => (href === "/staff" ? path === "/staff" : path.startsWith(href));
   return (
