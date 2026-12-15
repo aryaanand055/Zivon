@@ -95,7 +95,7 @@ async function main() {
             created.payments++;
           }
         }
-      });
+      }, { timeout: 60_000, maxWait: 30_000 });
     }
     if (apply && prisma && admin) {
       const cur = await prisma.counter.findUnique({ where: { key: "member" } });
