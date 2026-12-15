@@ -32,6 +32,8 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       else setU(x);
     }).catch(() => router.replace("/login"));
   }, [router]);
+  // On phones the section strip scrolls sideways; keep the current section in view.
+  useEffect(() => { document.querySelector('.side-nav [aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, [path, u]);
   if (!u) return <main><p className="mute">Loading…</p></main>;
   const current = (href: string) => (href === "/staff" ? path === "/staff" : path.startsWith(href));
   return (
@@ -39,9 +41,11 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       <div className="shell">
         <aside className="side">
           <div className="brand">Zivon</div>
-          {LINKS.filter((l) => !l.admin || u.role === "ADMIN").map((l) => (
-            <Link key={l.href} href={l.href} aria-current={current(l.href) ? "page" : undefined}>{l.label}</Link>
-          ))}
+          <nav className="side-nav" aria-label="Staff">
+            {LINKS.filter((l) => !l.admin || u.role === "ADMIN").map((l) => (
+              <Link key={l.href} href={l.href} aria-current={current(l.href) ? "page" : undefined}>{l.label}</Link>
+            ))}
+          </nav>
           <div className="who">
             <strong>{u.fullName}</strong>{u.role === "ADMIN" ? "Admin" : "Trainer"}
             <button className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Log out</button>
