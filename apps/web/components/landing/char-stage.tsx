@@ -1,18 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { STOPS } from "./content";
+import { sportyOptions } from "./looks";
 
 interface Cast { seed: number; anim: string; x: number; z: number; staff?: boolean }
 /** Who pops out at each story beat on phones, and what they are doing. Depth (z) drives parallax. */
 const CAST: Record<string, Cast[]> = {
   top: [{ seed: 21, anim: "wave", x: -1.7, z: -0.6 }, { seed: 8, anim: "flex", x: 0, z: 0.4 }, { seed: 44, anim: "jump", x: 1.7, z: -0.6 }],
   welcome: [{ seed: 63, anim: "wave", x: -1.1, z: 0 }, { seed: 17, anim: "dance", x: 1.1, z: 0.2 }],
-  cardio: [{ seed: 5, anim: "run", x: -1.7, z: -0.5 }, { seed: 31, anim: "run", x: 0, z: 0.4 }, { seed: 12, anim: "walk", x: 1.7, z: -0.5 }],
-  strength: [{ seed: 9, anim: "curl", x: -1.7, z: -0.4 }, { seed: 27, anim: "squat", x: 0, z: 0.4 }, { seed: 52, anim: "press", x: 1.7, z: -0.4 }],
-  functional: [{ seed: 3, anim: "jumpingjack", x: -1.5, z: 0 }, { seed: 14, anim: "punch", x: 0.1, z: 0.5 }, { seed: 41, anim: "jumpingjack", x: 1.6, z: -0.3 }],
-  studio: [{ seed: 7, anim: "stretch", x: -1.5, z: -0.2 }, { seed: 19, anim: "dance", x: 0, z: 0.5 }, { seed: 33, anim: "dance", x: 1.5, z: -0.2 }],
+  services: [], // the carousel needs the room
   trainers: [{ seed: 5, anim: "flex", x: -0.9, z: 0.3, staff: true }, { seed: 71, anim: "clap", x: 1, z: -0.3 }],
-  app: [{ seed: 21, anim: "wave", x: -1.7, z: -0.5 }, { seed: 8, anim: "flex", x: 0, z: 0.4 }, { seed: 44, anim: "dance", x: 1.7, z: -0.5 }],
   visit: [{ seed: 63, anim: "wave", x: -0.9, z: 0 }, { seed: 17, anim: "wave", x: 0.9, z: 0.2 }],
 };
 
@@ -47,12 +44,11 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
       const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.55, 8.2); cam.lookAt(0, 0.95, 0);
 
       // soft gold pool of light under every character
-      const pool = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(232,205,131,.55)"); gr.addColorStop(.5, "rgba(201,162,75,.18)"); gr.addColorStop(1, "rgba(201,162,75,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      const pool = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,226,200,.5)"); gr.addColorStop(.5, "rgba(242,134,90,.16)"); gr.addColorStop(1, "rgba(242,134,90,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 
       const mk = (seed: number, staff?: boolean) => {
         let s = seed; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-        const o = Z.randomOptions(rnd, { premium: true });
-        if (staff) { o.top = "polo"; o.topColor = 0x111827; o.designColor = 0xffd23f; o.topDesign = "none"; o.dress = "none"; }
+        const o = sportyOptions(Z, rnd, staff);
         return Z.buildCharacter(o, { outline: true });
       };
       const actors = Object.entries(CAST).flatMap(([stop, list]) => list.map((c, i) => {

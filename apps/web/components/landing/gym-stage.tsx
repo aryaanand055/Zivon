@@ -1,4 +1,5 @@
 "use client";
+import { sportyOptions } from "./looks";
 import { useEffect, useRef, useState } from "react";
 import { STOPS } from "./content";
 
@@ -26,6 +27,7 @@ export function GymStage({ onActive }: { onActive: (id: string) => void }) {
       const THREE = await import("three");
       const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
       const { Gym } = await import("../../../display/src/gym/gym.js");
+      const Zb: any = await import("../../../display/src/gym/blocky.js");
       const { FLOOR_GAP } = await import("../../../display/src/gym/scene.js");
       if (dead || !host.current) return;
       const el = host.current;
@@ -51,7 +53,7 @@ export function GymStage({ onActive }: { onActive: (id: string) => void }) {
       for (let i = 0; i < (coarse ? 14 : 22); i++) gym.addInside({ id: "m" + i, floor: 0 });
       for (let i = 0; i < (coarse ? 5 : 8); i++) gym.addInside({ id: "u" + i, floor: 1 });
       let arrivals = 0;
-      const arrive = () => { if (gym.counts().members < 34) gym.checkIn({ id: "a" + arrivals++, entrance: ["walk", "walk", "run", "jump", "dance", "pop"][arrivals % 6] }); };
+      const arrive = () => { if (gym.counts().members < 34) gym.checkIn({ id: "a" + arrivals++, options: sportyOptions(Zb, gym.rnd), entrance: ["walk", "walk", "run", "jump", "dance", "pop"][arrivals % 6] }); };
 
       // section centres -> camera keyframes
       let centers: number[] = [];

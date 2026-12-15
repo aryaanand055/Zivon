@@ -1,8 +1,13 @@
-import "@fontsource-variable/fraunces/opsz.css";
-import "@fontsource-variable/fraunces/opsz-italic.css";
-
-import "@fontsource-variable/manrope";
+import "@fontsource/big-shoulders-display/700";
+import "@fontsource/big-shoulders-display/900";
+import "@fontsource/unbounded/800";
+import "@fontsource/unbounded/900";
+import "@fontsource/instrument-serif/400";
+import "@fontsource/instrument-serif/400-italic";
+import "@fontsource-variable/syne";
+import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
+import "./brand.css";
 export const metadata = {
   title: { default: "Zivon", template: "%s · Zivon" },
   description: "Your Zivon Fitness Studio membership, visits and rewards.",
