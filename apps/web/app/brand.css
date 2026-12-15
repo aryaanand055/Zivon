@@ -1,0 +1,20 @@
+/* Brand tokens shared by the whole site: four typefaces, one primary colour, gold kept for rare highlights.
+   - Hero: Big Shoulders Display. Condensed, athletic, signage. Used for the ZIVON wordmark, big numerals and counters.
+   - Head: Syne. Wide, confident and a little odd. Headings, navigation, labels.
+   - Accent: Instrument Serif. Elegant italic voice. Taglines, quotes, pull words.
+   - Body: Bricolage Grotesque. Friendly and highly readable. Paragraphs, forms, tables. */
+:root {
+  --f-hero: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --f-head: "Syne Variable", "Syne", system-ui, sans-serif;
+  --f-accent: "Instrument Serif", Georgia, serif;
+  --f-body: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+  /* the existing screens read these two names */
+  --display: var(--f-head);
+  --body: var(--f-body);
+
+  /* One primary colour (ember), a lighter tint for text and hover, and a deeper tone for pressed states. */
+  --primary: #e2693b; --primary-hi: #f2865a; --primary-deep: #b5461c;
+  /* Gold is a highlight only. Use it in a few places where it should land hard. */
+  --gold-true: #e8cd83;
+}
+h1, h2, h3 { font-weight: 700; font-variation-settings: normal; letter-spacing: -0.015em; }

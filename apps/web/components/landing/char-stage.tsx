@@ -43,7 +43,7 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
       const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.55, 8.2); cam.lookAt(0, 0.95, 0);
 
       // soft gold pool of light under every character
-      const pool = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(232,205,131,.55)"); gr.addColorStop(.5, "rgba(201,162,75,.18)"); gr.addColorStop(1, "rgba(201,162,75,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      const pool = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,226,200,.5)"); gr.addColorStop(.5, "rgba(242,134,90,.16)"); gr.addColorStop(1, "rgba(242,134,90,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 
       const mk = (seed: number, staff?: boolean) => {
         let s = seed; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

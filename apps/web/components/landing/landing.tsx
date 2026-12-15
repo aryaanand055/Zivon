@@ -49,10 +49,15 @@ export function Landing() {
         const t = Math.max(-1, Math.min(1, (r.top + r.height / 2 - mid) / innerHeight)); b.style.setProperty("--t", t.toFixed(3)); b.style.setProperty("--a", Math.abs(t).toFixed(3)); } };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(tick); };
     if (!reduce) { addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); tick(); }
+    // pointer parallax for the hero (fine pointers only)
+    const hero = document.getElementById("top"); let mraf = 0, mx = 0, my = 0;
+    const onMove = (e: PointerEvent) => { mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; hero?.style.setProperty("--mx", mx.toFixed(3)); hero?.style.setProperty("--my", my.toFixed(3)); }); };
+    const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (fine && !reduce) addEventListener("pointermove", onMove, { passive: true });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
-    return () => { io.disconnect(); mq.removeEventListener("change", onMq); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
+    return () => { io.disconnect(); mq.removeEventListener("change", onMq); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); removeEventListener("pointermove", onMove); cancelAnimationFrame(mraf); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
   }, []);
 
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -69,7 +74,7 @@ export function Landing() {
       {phone === false && <GymStage onActive={setActive} />}
 
       <header className="lp-nav">
-        <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">Zivon</a>
+        <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">ZIVON</a>
         <nav aria-label="Sections">
           {NAV.map((n) => (
             <a key={n.id} href={"#" + n.id} onClick={go(n.id)} aria-current={n.match.includes(active) ? "true" : undefined}>{n.label}</a>
@@ -79,14 +84,13 @@ export function Landing() {
       </header>
 
       <main id="content">
-        <section id="top" className="beat first" aria-labelledby="h-top">
-          <div className="copy">
-            <h1 id="h-top">Don&rsquo;t wish for it.<br /><em>Work for it.</em></h1>
-            <p className="lede">A calm, well-lit studio in Kalapatti, Coimbatore, for people who want to feel stronger. Cardio, strength, personal training and classes, all under one roof.</p>
-            <div className="actions">
-              <a className="btn gold magnet" href="#visit" onClick={go("visit")}><span>Visit the studio</span><i className="arr" aria-hidden="true">→</i></a>
-              <a className="btn ghost" href="#services" onClick={go("services")}><span>See what we offer</span></a>
-            </div>
+        <section id="top" className="beat first hero" aria-labelledby="h-top">
+          <div className="hero-copy">
+            <h1 id="h-top" className="zivon" aria-label="Zivon">
+              <span className="back" aria-hidden="true">ZIVON</span>
+              {["Z", "I", "V", "O", "N"].map((c, i) => (<span key={i} className={"l" + (c === "O" ? " o" : "")} style={{ "--d": [0.3, 0.9, 0.55, 1.15, 0.65][i], "--i": i } as React.CSSProperties} aria-hidden="true">{c}</span>))}
+            </h1>
+            <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
             <p className="open-now" aria-live="polite"><i className={openNow?.startsWith("Open") ? "dot on" : "dot"} aria-hidden="true" />{openNow ?? "Open daily, 5:30 am to 12 noon and 4 to 9 pm"}</p>
           </div>
           <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll down"><span /></a>
