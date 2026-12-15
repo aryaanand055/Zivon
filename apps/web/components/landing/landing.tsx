@@ -162,6 +162,7 @@ export function Landing() {
                 <div><dt>Where</dt><dd>{STUDIO.address.map((l) => <span key={l}>{l}</span>)}<a href={STUDIO.mapsLink} rel="noopener">Get directions</a></dd></div>
                 <div><dt>Open</dt><dd>{STUDIO.hours}</dd></div>
                 <div><dt>Call</dt><dd>{STUDIO.phones.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}<a href={STUDIO.whatsapp} rel="noopener">WhatsApp us</a></dd></div>
+                <div><dt>Reviews</dt><dd><a href={STUDIO.reviews} rel="noopener">Read our reviews on Google</a></dd></div>
                 <div><dt>Write</dt><dd>{STUDIO.emails.map((e) => <a key={e} href={"mailto:" + e}>{e}</a>)}</dd></div>
               </dl>
               <Minis people={HELLO} height={200} label="Two Zivon characters waving hello" />
@@ -176,7 +177,7 @@ export function Landing() {
           </section>
           <footer className="foot">
             <span>© {new Date().getFullYear()} Zivon Fitness</span>
-            <span className="foot-links"><a href="#cardio" onClick={go("cardio")}>Services</a><a href="#trainers" onClick={go("trainers")}>Trainers</a><a href={STUDIO.instagram} rel="noopener">Instagram</a><a href={STUDIO.youtube} rel="noopener">YouTube</a><Link href="/privacy">Privacy</Link><Link href="/login">Member login</Link></span>
+            <span className="foot-links"><a href="#cardio" onClick={go("cardio")}>Services</a><a href="#trainers" onClick={go("trainers")}>Trainers</a><a href={STUDIO.reviews} rel="noopener">Google reviews</a><a href={STUDIO.instagram} rel="noopener">Instagram</a><a href={STUDIO.youtube} rel="noopener">YouTube</a><Link href="/privacy">Privacy</Link><Link href="/login">Member login</Link></span>
           </footer>
         </section>
       </main>

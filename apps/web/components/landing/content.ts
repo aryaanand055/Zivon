@@ -10,6 +10,7 @@ export const STUDIO = {
   instagram: "https://www.instagram.com/getfitwithkrish",
   youtube: "https://www.youtube.com/c/getfitwithkrish",
   mapsLink: "https://www.google.com/maps/search/?api=1&query=Zivon+Fitness+Kalapatti+Main+Rd+Nehru+Nagar+West+Coimbatore",
+  reviews: "https://www.google.com/maps/search/?api=1&query=Zivon+Fitness+Kalapatti+Main+Rd+Nehru+Nagar+West+Coimbatore", // opens the Google listing, where the reviews tab is
   mapsEmbed: "https://maps.google.com/maps?q=Zivon+Fitness+Kalapatti+Main+Rd+Nehru+Nagar+West+Coimbatore&z=16&output=embed",
 };
 
