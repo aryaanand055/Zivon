@@ -9,12 +9,13 @@ const openingHours = z.object(Object.fromEntries(DAYS.map((d) => [d, day])) as R
 /** Every studio setting: validator and default. Values are stored in studio_setting as JSON. */
 export const SETTINGS = {
   studio_name: { schema: z.string().min(1).max(100), default: "Zivon Fitness Studio" },
-  studio_phone: { schema: z.string().max(30), default: "" },
+  studio_phone: { schema: z.string().max(30), default: "+91 98944 99999" },
   studio_address: { schema: z.string().max(300), default: "" },
-  // Placeholder hours: Arya to confirm the real ones in Settings.
+  // Real hours are 5:30 am to 12 noon and 4 pm to 9 pm daily. One open/close pair per day cannot express the midday break,
+  // so scans are allowed from 05:30 to 21:00 and the break is not flagged.
   opening_hours: {
     schema: openingHours,
-    default: Object.fromEntries(DAYS.map((d) => [d, d === "sun" ? null : { open: "06:00", close: "22:00" }])),
+    default: Object.fromEntries(DAYS.map((d) => [d, { open: "05:30", close: "21:00" }])),
   },
   capacity: { schema: z.number().int().min(0).max(10000), default: 40 }, // informational only
   max_session_minutes: { schema: z.number().int().min(30).max(720), default: 150 }, // auto-close
