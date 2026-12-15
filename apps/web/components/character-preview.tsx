@@ -1,0 +1,58 @@
+"use client";
+import { useEffect, useRef } from "react";
+
+export const PREVIEW_ANIMS = [["idle", "Stand"], ["wave", "Wave"], ["flex", "Flex"], ["dance", "Dance"], ["jump", "Jump"], ["celebrate", "Celebrate"]] as const;
+
+/** A live 3D preview of a character, built by the same generator the entrance screen uses. */
+export function CharacterPreview({ look, anim = "idle", height = 340 }: { look: Record<string, unknown>; anim?: string; height?: number }) {
+  const host = useRef<HTMLDivElement>(null);
+  const api = useRef<{ setLook(l: Record<string, unknown>): void; setAnim(a: string): void } | null>(null);
+  const pending = useRef({ look, anim });
+  pending.current = { look, anim };
+
+  useEffect(() => {
+    let dead = false, raf = 0, cleanup = () => {};
+    (async () => {
+      const THREE = await import("three");
+      const Z = await import("../../display/src/gym/blocky.js");
+      if (dead || !host.current) return;
+      const el = host.current;
+      const w = el.clientWidth || 320;
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, height);
+      r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+      el.appendChild(r.domElement);
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2118, 1.1));
+      const sun = new THREE.DirectionalLight(0xffe4bd, 2.4); sun.position.set(3, 6, 5); scene.add(sun);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
+      floor.rotation.x = -Math.PI / 2; floor.position.y = 0.005; scene.add(floor);
+      const cam = new THREE.PerspectiveCamera(30, w / height, 0.1, 50);
+      cam.position.set(0, 1.35, 5.2); cam.lookAt(0, 0.95, 0);
+      let ch: any = null, name = pending.current.anim, yaw = 0.5, drag = false, lastX = 0, t = 0;
+      const build = (l: Record<string, unknown>) => { if (ch) scene.remove(ch); ch = Z.buildCharacter(l, { outline: true }); scene.add(ch); };
+      build(pending.current.look);
+      api.current = { setLook: build, setAnim: (a) => { name = a; t = 0; } };
+      const down = (e: PointerEvent) => { drag = true; lastX = e.clientX; r.domElement.setPointerCapture(e.pointerId); };
+      const move = (e: PointerEvent) => { if (drag) { yaw += (e.clientX - lastX) * 0.01; lastX = e.clientX; } };
+      const up = () => { drag = false; };
+      r.domElement.addEventListener("pointerdown", down); r.domElement.addEventListener("pointermove", move); r.domElement.addEventListener("pointerup", up);
+      r.domElement.style.touchAction = "pan-y"; r.domElement.style.cursor = "grab";
+      let last = performance.now();
+      const loop = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+        if (ch) { ch.rotation.y = yaw; const anims = Z.ANIMS as Record<string, (j: unknown, t: number, b: number) => void>; const fn = anims[name] ?? anims.idle; fn(ch.userData.J, t, ch.userData.baseY); }
+        r.render(scene, cam); raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+      const onResize = () => { const nw = el.clientWidth; if (nw) { r.setSize(nw, height); cam.aspect = nw / height; cam.updateProjectionMatrix(); } };
+      window.addEventListener("resize", onResize);
+      cleanup = () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); r.dispose(); r.domElement.remove(); };
+    })();
+    return () => { dead = true; cleanup(); api.current = null; };
+  }, [height]);
+
+  useEffect(() => { api.current?.setLook(look); }, [look]);
+  useEffect(() => { api.current?.setAnim(anim); }, [anim]);
+  return <div ref={host} style={{ width: "100%", height }} aria-label="Your character, drag to turn" role="img" />;
+}

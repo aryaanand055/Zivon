@@ -31,3 +31,12 @@ export function normalizePhone(raw: string): string {
   const d = raw.replace(/\D/g, "");
   return d.length === 12 && d.startsWith("91") ? d.slice(2) : d;
 }
+
+export * from "./look";
+
+/** Level for a total XP (never below 1). */
+export function levelFromXp(xp: number): number {
+  let l = 1;
+  while (xpForLevel(l + 1) <= xp) l++;
+  return l;
+}
