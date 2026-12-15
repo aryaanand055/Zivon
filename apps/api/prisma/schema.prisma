@@ -70,6 +70,9 @@ model Person {
   character         Character?
   inventory         InventoryItem[]
   purchases         StorePurchase[]
+  friendsSent       Friendship[]        @relation("FriendFrom")
+  friendsReceived   Friendship[]        @relation("FriendTo")
+  challengeEntries  ChallengeEntry[]
   merchOrders       MerchOrder[]
   trainerSubs       Subscription[]      @relation("SubTrainer")
 
@@ -736,6 +739,69 @@ model StorePurchase {
 
   @@index([personId])
   @@map("store_purchase")
+}
+
+// ---- Phase 7: friends and challenges ----
+
+enum FriendStatus {
+  pending
+  accepted
+}
+
+// One row per pair. A request is requester -> addressee; accepting flips status. Declined/removed rows are deleted.
+model Friendship {
+  id          String       @id @default(uuid()) @db.Uuid
+  requesterId String       @map("requester_id") @db.Uuid
+  addresseeId String       @map("addressee_id") @db.Uuid
+  status      FriendStatus @default(pending)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  respondedAt DateTime?    @map("responded_at")
+
+  requester Person @relation("FriendFrom", fields: [requesterId], references: [id])
+  addressee Person @relation("FriendTo", fields: [addresseeId], references: [id])
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+  @@map("friendship")
+}
+
+// Rules (metric, dates, target, reward) are locked once the start date arrives. Progress is always computed from attendance and the ledger.
+model Challenge {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String
+  description   String?
+  metric        String // visits | xp
+  target        Int
+  startDate     DateTime  @map("start_date") @db.Date
+  endDate       DateTime  @map("end_date") @db.Date
+  rewardXp      Int       @default(0) @map("reward_xp")
+  rewardCoins   Int       @default(0) @map("reward_coins")
+  cancelledAt   DateTime? @map("cancelled_at")
+  settledAt     DateTime? @map("settled_at")
+  createdBy     String    @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  entries ChallengeEntry[]
+
+  @@index([startDate, endDate])
+  @@map("challenge")
+}
+
+model ChallengeEntry {
+  challengeId String   @map("challenge_id") @db.Uuid
+  personId    String   @map("person_id") @db.Uuid
+  joinedAt    DateTime @default(now()) @map("joined_at")
+  // Set at settlement: progress when the challenge closed, and whether the reward was paid.
+  finalValue  Int?     @map("final_value")
+  rewarded    Boolean  @default(false)
+
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+  person    Person    @relation(fields: [personId], references: [id])
+
+  @@id([challengeId, personId])
+  @@index([personId])
+  @@map("challenge_entry")
 }
 
 // ---- Phase 8: merchandise and redemptions ----

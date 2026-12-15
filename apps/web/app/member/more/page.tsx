@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 const LINKS = [
+  ["/member/character", "Character", "Your look, outfits and entrance"],
   ["/member/membership", "Membership", "Balance, receipts and plans"], ["/member/achievements", "Achievements", "What you've earned and what's next"],
   ["/member/body", "Body", "Measurements, charts and goals"], ["/member/notifications", "Alerts", "Notices and email settings"],
   ["/member/profile", "Profile", "Contact details, privacy and help"],
