@@ -13,6 +13,7 @@ const LINKS: { href: string; label: string; admin?: boolean }[] = [
   { href: "/staff/announcements", label: "Announcements", admin: true },
   { href: "/staff/rewards", label: "Rewards", admin: true },
   { href: "/staff/store", label: "Digital store", admin: true },
+  { href: "/staff/challenges", label: "Challenges", admin: true },
   { href: "/staff/packages", label: "Packages" },
   { href: "/staff/settings", label: "Settings" },
 ];

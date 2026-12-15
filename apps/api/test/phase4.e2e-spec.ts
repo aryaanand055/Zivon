@@ -191,7 +191,7 @@ describe("Phase 4: member website", () => {
   it("notification preferences control email, and reminders are sent once", async () => {
     const a = await member(12);
     const prefs = (await a.agent.get("/api/me/notification-prefs").expect(200)).body;
-    expect(prefs.map((p: any) => p.type).sort()).toEqual(["achievement", "announcement", "expiry", "membership", "payment"]);
+    expect(prefs.map((p: any) => p.type).sort()).toEqual(["achievement", "announcement", "challenge", "expiry", "friend", "membership", "payment"]);
     expect(prefs.every((p: any) => p.emailEnabled)).toBe(true);
     await a.agent.put("/api/me/notification-prefs").send({ type: "expiry", emailEnabled: false }).expect(200);
     await a.agent.put("/api/me/notification-prefs").send({ type: "bogus", emailEnabled: false }).expect(400);
