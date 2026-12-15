@@ -15,6 +15,7 @@
     "@fontsource-variable/syne": "^5.3.1",
     "@fontsource/big-shoulders-display": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/pinyon-script": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
     "@zivon/shared": "workspace:*",
     "next": "^15.0.0",

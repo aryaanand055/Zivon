@@ -62,10 +62,10 @@ export function CharStage({ onActive }: { onActive: (id: string) => void }) {
         return { stop, i, c, g, body, s: 0.0, v: 0, target: 0, wake: 0, t: Math.random() * 3, spin: 0 };
       }));
 
-      const centers = () => STOPS.map((s) => { const e = document.getElementById(s.id); if (!e) return 0; const b = e.getBoundingClientRect(); return b.top + scrollY + b.height / 2; });
+      const centers = () => STOPS.map((s) => { const e = document.getElementById(s.id); if (!e) return 1e9; return e.getBoundingClientRect().top + scrollY; }); // section tops
       let cs = centers(); const ro = new ResizeObserver(() => { cs = centers(); }); ro.observe(document.body);
       let active = ""; let now = 0;
-      const pick = () => { const p = scrollY + innerHeight * 0.5; let best = 0, bd = 1e9; cs.forEach((c, i) => { const d = Math.abs(c - p); if (d < bd) { bd = d; best = i; } }); return STOPS[best].id; };
+      const pick = () => { const p = scrollY + innerHeight * 0.5; let best = 0; cs.forEach((c, i) => { if (c <= p) best = i; }); return STOPS[best].id; };
       const activate = (id: string) => {
         active = id; cb.current(id);
         for (const a of actors) {

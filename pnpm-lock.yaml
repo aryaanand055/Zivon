@@ -171,6 +171,9 @@ importers:
       '@fontsource/instrument-serif':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/pinyon-script':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/unbounded':
         specifier: ^5.3.1
         version: 5.3.1
@@ -775,6 +778,9 @@ packages:
 
   '@fontsource/instrument-serif@5.3.1':
     resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
+
+  '@fontsource/pinyon-script@5.3.1':
+    resolution: {integrity: sha512-lvUyvf5/mXGIUbzA2qxtnXT2o8scyLDXfpP0Fa3mbLQE0/qwg13KZSW+A2rwMWjSXNOXGbfkfJmMcwpCXuWX1g==}
 
   '@fontsource/unbounded@5.3.1':
     resolution: {integrity: sha512-X1xvgcIEPHZ3CdsDlp/s7F8LNNg6IzuIuGKqd8QU6MHcrD9J2+AL3kcb/KO8M+4mS4aS9fEnKrEGWDt4sSK0Ew==}
@@ -5517,6 +5523,8 @@ snapshots:
   '@fontsource/big-shoulders-display@5.3.1': {}
 
   '@fontsource/instrument-serif@5.3.1': {}
+
+  '@fontsource/pinyon-script@5.3.1': {}
 
   '@fontsource/unbounded@5.3.1': {}
 

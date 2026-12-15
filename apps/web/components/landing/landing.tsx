@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CharStage } from "./char-stage";
 import { Minis, type MiniSpec } from "./minis";
 import { Cursor } from "./cursor";
-import { ServicesCarousel } from "./services-carousel";
+import { ServicesPin } from "./services-pin";
 import { FAQS, NAV, RATING, REVIEWS, STOPS, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
 
@@ -64,7 +64,9 @@ export function Landing() {
     };
     const upd = () => { if (!raf) raf = requestAnimationFrame(place); };
     const redo = () => { measure(); place(); };
-    document.fonts?.ready.then(redo); redo();
+    const ok = () => { redo(); root.classList.add("ready"); };
+    if (document.fonts?.ready) document.fonts.ready.then(ok); else setTimeout(ok, 300);
+    redo(); setTimeout(ok, 2500);
     addEventListener("scroll", upd, { passive: true }); addEventListener("resize", redo);
     return () => { removeEventListener("scroll", upd); removeEventListener("resize", redo); cancelAnimationFrame(raf); };
   }, []);
@@ -81,12 +83,9 @@ export function Landing() {
       <Cursor />
       {phone !== null && <CharStage onActive={setActive} />}
 
-      <div className="zivon fly" ref={fly} aria-hidden="true">
-        <span className="back">ZIVON</span>
-        {["Z", "I", "V", "O", "N"].map((c, i) => (<span key={i} className={"l" + (c === "O" ? " o" : "")} style={{ "--d": [0.5, 0.9, 0.6, 1.1, 0.7][i], "--i": i } as React.CSSProperties}>{c}</span>))}
-      </div>
+      <div className="zivon fly" ref={fly} aria-hidden="true"><span className="sig">Zivon</span></div>
       <header className="lp-nav">
-        <a className="mark" ref={mark} href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">ZIV<b>O</b>N</a>
+        <a className="mark" ref={mark} href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">Zivon</a>
         <nav aria-label="Sections">
           {NAV.map((n) => (
             <a key={n.id} href={"#" + n.id} onClick={go(n.id)} aria-current={n.match.includes(active) ? "true" : undefined}>{n.label}</a>
@@ -98,31 +97,23 @@ export function Landing() {
       <main id="content">
         <section id="top" className="beat first hero" aria-labelledby="h-top">
           <div className="hero-copy">
-            <h1 id="h-top" className="zivon ph" aria-label="Zivon" ref={ph}>ZIVON</h1>
+            <h1 id="h-top" className="zivon ph" aria-label="Zivon" ref={ph}>Zivon</h1>
             <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
           </div>
           <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll down"><span /></a>
         </section>
 
         <section id="welcome" className="beat right" aria-labelledby="h-welcome">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">Promoting a healthy lifestyle</p>
+          <div className="copy"><Reveal className="anim-wipe">
             <h2 id="h-welcome">Everyone here is working on something.</h2>
             <p>Zivon Fitness is a friendly neighbourhood studio with certified trainers and a routine for every age. Come in, look around, and start where you are.</p>
           </Reveal></div>
         </section>
 
-        <section id="services" className="beat wide" aria-labelledby="h-services">
-          <div className="wide-head"><Reveal>
-            <p className="eyebrow">What we offer</p>
-            <h2 id="h-services">Ten ways to move.</h2>
-          </Reveal></div>
-          <ServicesCarousel />
-        </section>
+        <ServicesPin />
 
         <section id="trainers" className="beat" aria-labelledby="h-trainers">
-          <div className="copy"><Reveal>
-            <p className="eyebrow">Trainers who care</p>
+          <div className="copy"><Reveal className="anim-zoom">
             <h2 id="h-trainers">Your success is our goal.</h2>
             <p>Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
             <p className="who"><b>Krish</b> leads the studio, and runs online sessions to a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
@@ -132,12 +123,11 @@ export function Landing() {
 
         <section id="visit" className="beat last" aria-labelledby="h-visit">
           <div className="visit">
-            <Reveal>
-              <p className="eyebrow">Visit us</p>
+            <Reveal className="anim-slide">
               <h2 id="h-visit">Come see it for yourself.</h2>
               <p className="lede">Memberships are set up in person, so you can try the floor first. Visit our center for the best packages.</p>
             </Reveal>
-            <Reveal className="facts">
+            <Reveal className="facts anim-slide">
               <dl>
                 <div><dt>Where</dt><dd>{STUDIO.address.map((l) => <span key={l}>{l}</span>)}<a href={STUDIO.mapsLink} rel="noopener">Get directions</a></dd></div>
                 <div><dt>Open</dt><dd>{STUDIO.hours}</dd></div>
@@ -147,7 +137,7 @@ export function Landing() {
               </dl>
               <Minis people={HELLO} height={200} label="Two figures waving hello" />
             </Reveal>
-            <Reveal className="map">
+            <Reveal className="map anim-zoom">
               <iframe title="Zivon Fitness on Google Maps" src={STUDIO.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             </Reveal>
           </div>
@@ -164,11 +154,17 @@ export function Landing() {
             <h2 id="h-faq">Good to know</h2>
             {FAQS.map((f) => (<details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>))}
           </section>
-          <footer className="foot">
-            <span>© {new Date().getFullYear()} Zivon Fitness</span>
-            <span className="foot-links"><a href="#cardio" onClick={go("cardio")}>Services</a><a href="#trainers" onClick={go("trainers")}>Trainers</a><a href={STUDIO.reviews} rel="noopener">Google reviews</a><a href={STUDIO.instagram} rel="noopener">Instagram</a><a href={STUDIO.youtube} rel="noopener">YouTube</a><Link href="/privacy">Privacy</Link><Link href="/login">Member login</Link></span>
-          </footer>
         </section>
+
+        <footer className="bigfoot">
+          <Reveal className="anim-ink"><p className="bf-sig" aria-hidden="true">Zivon</p></Reveal>
+          <div className="bf-cols">
+            <div><h3>Contact</h3><address>{STUDIO.address.map((l) => <span key={l}>{l}</span>)}{STUDIO.emails.map((e) => <a key={e} href={"mailto:" + e}>{e}</a>)}{STUDIO.phones.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</address></div>
+            <ul className="bf-links"><li><a href="#services" onClick={go("services")}>Services</a></li><li><a href="#trainers" onClick={go("trainers")}>Trainers</a></li><li><Link href="/privacy">Privacy Policy</Link></li><li><Link href="/login">Member login</Link></li></ul>
+            <div className="bf-follow"><h3>Follow us</h3><a href={STUDIO.instagram} rel="noopener">Instagram</a><a href={STUDIO.youtube} rel="noopener">YouTube</a><a href={STUDIO.whatsapp} rel="noopener">WhatsApp</a><a href={STUDIO.reviews} rel="noopener">Google reviews</a></div>
+          </div>
+          <p className="bf-end">© {new Date().getFullYear()} Zivon Fitness, Kalapatti, Coimbatore.</p>
+        </footer>
       </main>
 
       <div className="quick" role="group" aria-label="Contact the studio">
