@@ -42,11 +42,21 @@ function Scene({ onFail }: { onFail: () => void }) {
 
       const gold = new THREE.MeshPhysicalMaterial({ color: 0xe0ad4a, metalness: 1, roughness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.35, side: THREE.DoubleSide, transparent: true });
       const white = new THREE.MeshPhysicalMaterial({ color: 0xf6efe2, metalness: 0.0, roughness: 0.42, sheen: 1, sheenColor: new THREE.Color(0xfff6e0), sheenRoughness: 0.4, side: THREE.DoubleSide, transparent: true });
+      // Real satin footage (Mixkit, free licence) plays on the ribbon surface; the PBR lighting still adds shine and folds on top.
+      const vid = document.createElement("video");
+      vid.src = "/media/satin.mp4"; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto"; vid.crossOrigin = "anonymous";
+      const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace; vtex.wrapS = vtex.wrapT = THREE.MirroredRepeatWrapping;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {});
+      for (const m of [gold]) { m.map = vtex; m.color.set(0xffffff); m.metalness = 0.35; m.roughness = 0.38; m.needsUpdate = true; }
       const mats = [gold, white, gold.clone()];
+      mats[2].map = vtex;
       const meshes = [0, 1, 2].map((i) => {
         const g = new THREE.BufferGeometry(), n = (M + 1) * (C + 1);
         g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
         g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+        const uv = new Float32Array(n * 2);
+        for (let a = 0; a <= M; a++) for (let b = 0; b <= C; b++) { const q = a * (C + 1) + b; uv[q * 2] = b / C; uv[q * 2 + 1] = (a / M) * 1.6 + i * 0.37; }
+        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
         const idx: number[] = [];
         for (let a = 0; a < M; a++) for (let b = 0; b < C; b++) { const i0 = a * (C + 1) + b, i1 = i0 + 1, i2 = i0 + C + 1, i3 = i2 + 1; idx.push(i0, i2, i1, i1, i2, i3); }
         g.setIndex(idx);
@@ -110,11 +120,11 @@ function Scene({ onFail }: { onFail: () => void }) {
       };
       measure(); document.fonts?.ready.then(measure);
       const ro = new ResizeObserver(measure); ro.observe(document.body);
-      const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe(el);
+      const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (!reduce) { if (vis) vid.play().catch(() => {}); else vid.pause(); } }); io.observe(el);
       addEventListener("resize", measure);
       const still = () => draw(0);
       if (reduce) { addEventListener("scroll", still, { passive: true }); still(); } else raf = requestAnimationFrame(frame);
-      cleanup = () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("resize", measure); removeEventListener("scroll", still); meshes.forEach((m) => m.geometry.dispose()); r.dispose(); r.domElement.remove(); };
+      cleanup = () => { vid.pause(); vid.removeAttribute("src"); vtex.dispose(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("resize", measure); removeEventListener("scroll", still); meshes.forEach((m) => m.geometry.dispose()); r.dispose(); r.domElement.remove(); };
     })().catch(() => { if (!dead) onFail(); });
     return () => { dead = true; cleanup(); };
   }, [onFail]);
