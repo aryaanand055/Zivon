@@ -55,7 +55,7 @@ export function Landing() {
 
       <main id="content">
         <section id="top" className="zr-hero" data-rk="0" aria-labelledby="h-top">
-          <h1 id="h-top" className="reel" aria-label="Zivon">ZIVON</h1>
+          <h1 id="h-top" className="reel" aria-label="Zivon" data-text="ZIVON"><span>ZIVON</span></h1>
           <div className="hero-foot">
             <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
             <a className="cue" href="#welcome" onClick={go("welcome")}>Scroll</a>

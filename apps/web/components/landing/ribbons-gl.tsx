@@ -73,7 +73,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
       };
 
-      const LANE = [0, 0, 0], LY = [0.2, 0.52, 0.84];
+      const LANE = [0, 0, 0], TH = [0.06, 0.95, 1.52, -0.62, 0.3, -1.05, 0.12];
       const T = new THREE.Vector3(), Wv = new THREE.Vector3(), Nv = new THREE.Vector3();
       const draw = (time: number) => {
         const nA = anchors.length - 1; if (nA < 1) return;
@@ -85,9 +85,11 @@ function Scene({ onFail }: { onFail: () => void }) {
           const A = FLOW[ri][Math.min(k, FLOW[ri].length - 1)], B = k + 1 < nA ? FLOW[ri][Math.min(k + 1, FLOW[ri].length - 1)] : null;
           const pts = A.map((a, i) => {
             const last = A.length - 1, kt = k + (B ? t : 0);
-            // Flow phase: every ribbon keeps its own horizontal lane (they never cross) and runs in from beyond one screen edge to beyond the other.
-            const fx = i === 0 ? -0.3 : i === last ? 1.3 : lerp(-0.3, 1.3, i / last) + 0.05 * Math.sin(i * 2.1 + ri * 1.7), fy = LY[ri] + 0.085 * Math.sin(i * 1.5 + kt * 2.1 + ri * 2.3);
-            const fl: Pt = [fx * w, fy * h];
+            // Flow phase: three parallel lanes that turn together about the screen centre (so they never cross) through a different direction in each section;
+            // every ribbon runs in from beyond one edge to beyond the other.
+            const th = lerp(TH[Math.min(k, TH.length - 1)], TH[Math.min(k + 1, TH.length - 1)], B ? t : 0), dx = Math.cos(th), dy = Math.sin(th);
+            const sp = Math.min(Math.max(0.3 * Math.min(w, h * 1.3), 120), 300) * (ri - 1), wig = 0.07 * Math.min(w, h) * Math.sin(i * 1.5 + kt * 2.1 + ri * 2.3), sc = lerp(-0.68, 0.68, i / last) * Math.hypot(w, h);
+            const fl: Pt = [w / 2 + dx * sc - dy * (sp + wig), h / 2 + dy * sc + dx * (sp + wig)];
             const tg: Pt = [lx + LOGO[ri][i][0] * kw, ly + LOGO[ri][i][1] * kw];
             return [lerp(fl[0], tg[0], L), lerp(fl[1], tg[1], L) + (1 - L) * (LANE[ri] * h + wob * Math.sin(tm * 0.9 + i * 0.9 + ri * 2) * h * 0.02)] as Pt;
           });
