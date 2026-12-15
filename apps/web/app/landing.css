@@ -1,0 +1,99 @@
+/* Public homepage. Dark only. Uses the design-system tokens (--gold, --cream, --display, --body) from globals.css. */
+.lp { position: relative; background: var(--ink, #0e0d0b); color: var(--cream, #f6f1e7); min-height: 100vh; }
+.lp a { color: var(--gold-hi, #e8cd83); }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 50; background: var(--gold); color: #17130a; padding: 10px 16px; border-radius: 10px; font-weight: 700; transition: top .2s; }
+.skip:focus { top: 12px; }
+
+/* 3D backdrop */
+.stage { position: fixed; inset: 0; z-index: 0; background: radial-gradient(120% 90% at 70% 40%, #1d1a13 0%, #0e0d0b 70%); }
+.stage-canvas, .stage-canvas canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+.stage-canvas canvas { opacity: 0; transition: opacity .9s var(--ease); }
+.stage.live .stage-canvas canvas, .stage.still .stage-canvas canvas { opacity: 1; }
+.stage-veil { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, rgba(14,13,11,.5), rgba(14,13,11,0) 26%); }
+/* One fixed veil keeps copy readable; it follows the side the copy is on. */
+.stage-veil::before, .stage-veil::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .8s var(--ease); }
+.stage-veil::before { background: linear-gradient(90deg, rgba(14,13,11,.9) 0%, rgba(14,13,11,.8) 34%, rgba(14,13,11,0) 70%); }
+.stage-veil::after { background: linear-gradient(270deg, rgba(14,13,11,.9) 0%, rgba(14,13,11,.8) 34%, rgba(14,13,11,0) 70%); }
+.lp[data-side="left"] .stage-veil::before, .lp[data-side="right"] .stage-veil::after { opacity: 1; }
+.lp[data-side="full"] .stage-veil::before { opacity: 1; background: rgba(14,13,11,.84); }
+.stage.none .stage-veil { background: radial-gradient(60% 50% at 70% 30%, rgba(201,162,75,.16), transparent 70%); }
+
+/* Top bar: wordmark, four words, one action. A gold underline marks where you are. */
+.lp-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 18px clamp(18px, 4vw, 48px);
+  background: linear-gradient(180deg, rgba(14,13,11,.72), rgba(14,13,11,0)); }
+.lp-nav .mark { font: 400 26px/1 var(--display); font-variation-settings: "opsz" 72; letter-spacing: .01em; color: var(--cream); text-decoration: none; margin-right: auto; }
+.lp-nav nav { display: flex; gap: 26px; }
+.lp-nav nav a, .lp-nav .login { position: relative; color: rgba(246,241,231,.7); text-decoration: none; font-weight: 600; font-size: 14px; padding: 6px 0; transition: color .25s; }
+.lp-nav nav a::after, .lp-nav .login::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--gold-hi); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--ease); }
+.lp-nav nav a:hover, .lp-nav .login:hover, .lp-nav nav a[aria-current] { color: var(--cream); }
+.lp-nav nav a[aria-current]::after, .lp-nav .login:hover::after { transform: scaleX(1); }
+@media (max-width: 700px) { .lp-nav nav { display: none; } .lp-nav { padding: 14px 18px; } }
+
+/* Story beats: each is one screen, copy sits on one side so the 3D shows on the other. */
+.beat { position: relative; z-index: 1; min-height: 100svh; display: flex; align-items: center; padding: 96px clamp(22px, 6vw, 96px); }
+.beat.right { justify-content: flex-end; }
+
+.copy { max-width: 470px; }
+.beat.right .copy { text-align: left; }
+.eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-hi); font-weight: 700; margin: 0 0 18px; }
+.lp h1 { font-size: clamp(44px, 7.4vw, 96px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 24px; font-variation-settings: "opsz" 144; }
+.lp h1 em { font-style: italic; color: var(--gold-hi); }
+.lp h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.08; letter-spacing: -.015em; margin: 0 0 20px; font-variation-settings: "opsz" 96; }
+.copy p, .lede { color: rgba(246,241,231,.78); font-size: clamp(16px, 1.35vw, 18px); line-height: 1.65; margin: 0 0 16px; }
+.copy p b { color: var(--cream); font-weight: 700; }
+.lede { max-width: 440px; font-size: clamp(17px, 1.5vw, 20px); }
+.who { font-size: 15px !important; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 22px !important; }
+
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; padding: 14px 24px; border-radius: 999px; font-weight: 700; font-size: 15px; text-decoration: none; transition: transform .3s var(--ease), background-color .3s, box-shadow .3s; }
+.btn.gold { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #17130a !important; box-shadow: 0 10px 30px -12px rgba(201,162,75,.7); }
+.btn.gold:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -12px rgba(201,162,75,.85); }
+.btn.plain { color: var(--cream) !important; border: 1px solid var(--line-strong); }
+.btn.plain:hover { background: rgba(255,255,255,.06); }
+.cue { position: absolute; left: clamp(22px, 6vw, 96px); bottom: 34px; width: 24px; height: 40px; border: 1.5px solid var(--line-strong); border-radius: 14px; }
+.cue span { position: absolute; left: 50%; top: 8px; width: 3px; height: 8px; margin-left: -1.5px; background: var(--gold-hi); border-radius: 2px; animation: cue 2.2s var(--ease) infinite; }
+@keyframes cue { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+
+/* Minis sit in the layout and stay out of the way of the copy */
+.minis { width: 100%; max-width: 420px; margin-top: 8px; } .minis canvas { width: 100% !important; height: 100% !important; display: block; }
+.mini-right { margin-top: 4px; }
+
+/* Visit */
+.beat.last { flex-direction: column; align-items: stretch; justify-content: center; padding-bottom: 110px; }
+.visit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 6vw, 90px); max-width: 1120px; width: 100%; margin: 0 auto; }
+.visit > :first-child { grid-column: 1 / -1; }
+.facts dl { margin: 0; } .facts dl > div { display: grid; grid-template-columns: 72px 1fr; padding: 16px 0; border-top: 1px solid var(--line); }
+.facts dt { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); padding-top: 3px; }
+.facts dd { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 17px; }
+.facts dd a { text-underline-offset: 4px; }
+.map iframe { width: 100%; height: 100%; min-height: 320px; border: 0; border-radius: 22px; filter: grayscale(1) invert(.92) contrast(.9) sepia(.35); }
+.foot { max-width: 1120px; width: 100%; margin: 64px auto 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--mute); font-size: 13px; border-top: 1px solid var(--line); padding-top: 20px; }
+.foot a { color: var(--mute); }
+
+/* Mobile: type sits low on a soft fade so the 3D shows above it; quick actions are always in reach. */
+.quick { display: none; }
+@media (max-width: 760px) {
+  .stage-veil::before, .stage-veil::after { background: linear-gradient(0deg, rgba(14,13,11,.95) 0%, rgba(14,13,11,.78) 38%, rgba(14,13,11,0) 70%); }
+  .stage-veil::before { opacity: 1; } .stage-veil::after { display: none; }
+  .lp[data-side="full"] .stage-veil::before { background: rgba(14,13,11,.88); }
+  .beat { align-items: flex-end; padding: 90px 22px 96px; }
+  .beat.right { justify-content: flex-start; }
+  .lp h1 { font-size: 46px; }
+  .visit { grid-template-columns: 1fr; }
+  .map iframe { min-height: 260px; }
+  .quick { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr);
+    background: rgba(27,25,21,.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+  .quick a { text-align: center; padding: 11px 0; font-weight: 700; font-size: 14px; color: var(--cream); text-decoration: none; border-radius: 999px; }
+  .quick a:first-child { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #17130a; }
+  .cue { display: none; }
+  .minis { margin-inline: auto; }
+}
+
+/* Reveal: copy fades up once, only when JS is running */
+.js .reveal { opacity: 0; transform: translateY(22px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.js .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+  .cue span, .btn { animation: none; transition: none; }
+}

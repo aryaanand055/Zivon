@@ -1,0 +1,157 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { GymStage } from "./gym-stage";
+import { Minis, type MiniSpec } from "./minis";
+import { NAV, STOPS, STUDIO } from "./content";
+import { me, home } from "../../lib/api";
+
+const TRIO: MiniSpec[] = [{ seed: 21, anim: "wave", x: -1.7 }, { seed: 8, anim: "flex", x: 0 }, { seed: 44, anim: "dance", x: 1.7 }];
+const COACH: MiniSpec[] = [{ seed: 5, anim: "flex", staff: true, x: 0 }];
+const HELLO: MiniSpec[] = [{ seed: 63, anim: "wave", x: -0.9 }, { seed: 17, anim: "idle", x: 0.9 }];
+
+function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={"reveal " + className}>{children}</div>;
+}
+
+export function Landing() {
+  const [active, setActive] = useState("top");
+  const [app, setApp] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.add("js");
+    me().then((u) => setApp(home(u))).catch(() => setApp(null));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
+    return () => { io.disconnect(); document.documentElement.classList.remove("js"); };
+  }, []);
+
+  const go = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+
+  return (
+    <div className="lp t-dark" data-side={active === "visit" ? "full" : (STOPS.find((x) => x.id === active)?.shift ?? 0) >= 0 ? "left" : "right"}>
+      <a className="skip" href="#content">Skip to content</a>
+      <GymStage onActive={setActive} />
+
+      <header className="lp-nav">
+        <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">Zivon</a>
+        <nav aria-label="Sections">
+          {NAV.map((n) => (
+            <a key={n.id} href={"#" + n.id} onClick={go(n.id)} aria-current={n.match.includes(active) ? "true" : undefined}>{n.label}</a>
+          ))}
+        </nav>
+        <Link className="login" href={app ?? "/login"}>{app ? "Open my app" : "Log in"}</Link>
+      </header>
+
+      <main id="content">
+        <section id="top" className="beat first" aria-labelledby="h-top">
+          <div className="copy">
+            <p className="eyebrow">Zivon Fitness · Kalapatti, Coimbatore</p>
+            <h1 id="h-top">Don&rsquo;t wish for it.<br /><em>Work for it.</em></h1>
+            <p className="lede">A calm, well-lit studio for people who want to feel stronger. Cardio, strength, personal training and classes, all under one roof.</p>
+            <div className="actions">
+              <a className="btn gold" href="#visit" onClick={go("visit")}>Visit the studio</a>
+              <a className="btn plain" href="#welcome" onClick={go("welcome")}>Take a look inside</a>
+            </div>
+          </div>
+          <a className="cue" href="#welcome" onClick={go("welcome")} aria-label="Scroll to the story"><span /></a>
+        </section>
+
+        <section id="welcome" className="beat right" aria-labelledby="h-welcome">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">Promoting a healthy lifestyle</p>
+            <h2 id="h-welcome">Step inside. Everyone here is working on something.</h2>
+            <p>Open from {STUDIO.hours}. Fingerprint at the door, a friendly face at the desk, and a floor built so you never wait long for the equipment you came for.</p>
+          </Reveal></div>
+        </section>
+
+        <section id="cardio" className="beat" aria-labelledby="h-cardio">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">01 · Cardio</p>
+            <h2 id="h-cardio">Move until it feels easy.</h2>
+            <p>Treadmills, ellipticals and stationary bikes, lined up along the window wall with room to breathe.</p>
+          </Reveal></div>
+        </section>
+
+        <section id="strength" className="beat right" aria-labelledby="h-strength">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">02 · Strength</p>
+            <h2 id="h-strength">Get stronger, one clean rep at a time.</h2>
+            <p>Racks, benches and a full dumbbell run for <b>strength training</b>. Prefer a coach by your side? <b>Personal training</b> is one-on-one with a certified trainer.</p>
+          </Reveal></div>
+        </section>
+
+        <section id="functional" className="beat" aria-labelledby="h-functional">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">03 · Together</p>
+            <h2 id="h-functional">Train with people, not just near them.</h2>
+            <p><b>Cross training</b> and <b>group fitness sessions</b> on the functional floor: kettlebells, plyo boxes, bags and a good crowd.</p>
+          </Reveal></div>
+        </section>
+
+        <section id="studio" className="beat right" aria-labelledby="h-studio">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">04 · Upstairs studio</p>
+            <h2 id="h-studio">Slower, lighter, louder. Your pick.</h2>
+            <p><b>Yoga</b>, <b>Zumba</b>, <b>kids dance</b> and <b>kids fitness</b> in an open, air-conditioned room. Can&rsquo;t make it in? Join an <b>online session</b> from home.</p>
+          </Reveal></div>
+        </section>
+
+        <section id="trainers" className="beat" aria-labelledby="h-trainers">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">Trainers who care</p>
+            <h2 id="h-trainers">Your success is our goal.</h2>
+            <p>Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
+            <p className="who"><b>Krish</b> leads the studio, and runs online sessions to a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
+          </Reveal>
+          <div className="mini-right"><Minis people={COACH} height={230} label="A Zivon trainer flexing" /></div></div>
+        </section>
+
+        <section id="app" className="beat right" aria-labelledby="h-app">
+          <div className="copy"><Reveal>
+            <p className="eyebrow">For members</p>
+            <h2 id="h-app">Your own character, in our virtual gym.</h2>
+            <p>Every visit earns XP, coins and streaks. Spend them on outfits for your character, then watch it walk through the door on the studio screen.</p>
+          </Reveal>
+          <Minis people={TRIO} height={260} label="Three Zivon member characters" /></div>
+        </section>
+
+        <section id="visit" className="beat last" aria-labelledby="h-visit">
+          <div className="visit">
+            <Reveal>
+              <p className="eyebrow">Visit us</p>
+              <h2 id="h-visit">Come see it for yourself.</h2>
+              <p className="lede">Memberships are set up in person, so you can try the floor first. Visit our center for the best packages.</p>
+            </Reveal>
+            <Reveal className="facts">
+              <dl>
+                <div><dt>Where</dt><dd>{STUDIO.address.map((l) => <span key={l}>{l}</span>)}<a href={STUDIO.mapsLink} rel="noopener">Get directions</a></dd></div>
+                <div><dt>Open</dt><dd>{STUDIO.hours}</dd></div>
+                <div><dt>Call</dt><dd>{STUDIO.phones.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}<a href={STUDIO.whatsapp} rel="noopener">WhatsApp us</a></dd></div>
+                <div><dt>Write</dt><dd>{STUDIO.emails.map((e) => <a key={e} href={"mailto:" + e}>{e}</a>)}</dd></div>
+              </dl>
+              <Minis people={HELLO} height={200} label="Two Zivon characters waving hello" />
+            </Reveal>
+            <Reveal className="map">
+              <iframe title="Zivon Fitness on Google Maps" src={STUDIO.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+            </Reveal>
+          </div>
+          <footer className="foot">
+            <span>© {new Date().getFullYear()} Zivon Fitness</span>
+            <span><a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a> · <Link href="/login">Member login</Link></span>
+          </footer>
+        </section>
+      </main>
+
+      <div className="quick" role="group" aria-label="Contact the studio">
+        <a href={STUDIO.phones[0].href}>Call</a>
+        <a href={STUDIO.whatsapp} rel="noopener">WhatsApp</a>
+        <a href={STUDIO.mapsLink} rel="noopener">Directions</a>
+      </div>
+    </div>
+  );
+}
