@@ -196,6 +196,6 @@ export class RewardsService {
 export function describeKey(key: string, code: string, note?: string | null): string {
   const [kind, rest] = [key.split(":")[0], key.split(":").slice(1).join(":")];
   const base = kind === "visit" ? `Visit on ${rest}` : kind === "week" ? `Weekly streak, week of ${rest}` : kind === "vm" ? `${rest} visits reached` : kind === "sm" ? `${rest}-week streak reached`
-    : kind === "purchase" ? "Store purchase" : kind === "manual" ? (note || "Adjusted by the studio") : key;
+    : kind === "challenge" ? "Challenge reward" : kind === "purchase" ? "Store purchase" : kind === "manual" ? (note || "Adjusted by the studio") : key;
   return code === "reversal" ? `Reversed: ${base}` : code === "restore" ? `Restored: ${base}` : base;
 }

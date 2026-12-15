@@ -6,7 +6,7 @@ import { api, me, SessionUser } from "../../lib/api";
 import { UserCtx } from "../../lib/user-context";
 
 const LINKS = [
-  { href: "/member", label: "Home" }, { href: "/member/visits", label: "Visits" }, { href: "/member/rewards", label: "Rewards" }, { href: "/member/character", label: "Character" },
+  { href: "/member", label: "Home" }, { href: "/member/visits", label: "Visits" }, { href: "/member/rewards", label: "Rewards" }, { href: "/member/character", label: "Character", wide: true }, { href: "/member/friends", label: "Friends" },
   { href: "/member/membership", label: "Membership", wide: true }, { href: "/member/body", label: "Body", wide: true }, { href: "/member/profile", label: "Profile", wide: true },
   { href: "/member/more", label: "More", narrow: true },
 ];
@@ -25,8 +25,9 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
   }, [router]);
   useEffect(() => { if (u) api("/me/notifications").then((n) => setUnread(n.unread)).catch(() => {}); }, [u, path]);
   if (!u) return <main><p className="mute">Loading…</p></main>;
-  const current = (href: string) => (href === "/member" ? path === "/member" : path.startsWith(href));
-  const more = ["/member/more", "/member/membership", "/member/body", "/member/profile", "/member/achievements", "/member/notifications"];
+  const social = ["/member/friends", "/member/leaderboard", "/member/challenges"];
+  const current = (href: string) => (href === "/member" ? path === "/member" : href === "/member/friends" ? social.some((m) => path.startsWith(m)) : path.startsWith(href));
+  const more = ["/member/more", "/member/character", "/member/wardrobe", "/member/membership", "/member/body", "/member/profile", "/member/achievements", "/member/notifications"];
   const isCur = (l: (typeof LINKS)[number]) => (l.href === "/member/more" ? more.some((m) => path.startsWith(m)) : current(l.href));
   const links = (wide: boolean) => LINKS.filter((l) => (wide ? !("narrow" in l) : !("wide" in l))).map((l) => <Link key={l.href} href={l.href} aria-current={isCur(l) ? "page" : undefined}>{l.label}</Link>);
   return (
