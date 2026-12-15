@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
+import { Glide } from "../../components/glide";
 import { UserCtx } from "../../lib/user-context";
 
 const LINKS: { href: string; label: string; admin?: boolean }[] = [
@@ -38,20 +39,21 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   const current = (href: string) => (href === "/staff" ? path === "/staff" : path.startsWith(href));
   return (
     <UserCtx.Provider value={u}>
-      <div className="shell">
+      <div className="shell t-light">
         <aside className="side">
           <div className="brand">Zivon</div>
           <nav className="side-nav" aria-label="Staff">
             {LINKS.filter((l) => !l.admin || u.role === "ADMIN").map((l) => (
               <Link key={l.href} href={l.href} aria-current={current(l.href) ? "page" : undefined}>{l.label}</Link>
             ))}
+            <Glide />
           </nav>
           <div className="who">
             <strong>{u.fullName}</strong>{u.role === "ADMIN" ? "Admin" : "Trainer"}
             <button className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Log out</button>
           </div>
         </aside>
-        <main>{children}</main>
+        <main><div key={path} className="page-in">{children}</div></main>
       </div>
     </UserCtx.Provider>
   );

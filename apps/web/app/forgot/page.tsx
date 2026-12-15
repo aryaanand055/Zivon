@@ -15,7 +15,7 @@ export default function Forgot() {
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
   }
   return (
-    <main><div className="card narrow">
+    <div className="t-dark" style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><main style={{ width: "100%" }}><div className="card narrow">
       <h1>Reset password</h1>
       {step === 1 && (<form onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/auth/forgot", "POST", { identifier }); setStep(2); }); }}>
         <label htmlFor="id">Phone, email or Member ID</label>
@@ -32,6 +32,6 @@ export default function Forgot() {
       {step === 3 && <p className="ok">Password changed. You can log in now.</p>}
       {error && <p className="err">{error}</p>}
       <p className="mute"><Link href="/login">Back to login</Link></p>
-    </div></main>
+    </div></main></div>
   );
 }

@@ -38,16 +38,20 @@ export function CharacterPreview({ look, anim = "idle", height = 340 }: { look: 
       const up = () => { drag = false; };
       r.domElement.addEventListener("pointerdown", down); r.domElement.addEventListener("pointermove", move); r.domElement.addEventListener("pointerup", up);
       r.domElement.style.touchAction = "pan-y"; r.domElement.style.cursor = "grab";
+      let visible = true;
+      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 }); io.observe(el);
       let last = performance.now();
       const loop = (now: number) => {
-        const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (!visible || document.hidden) { raf = requestAnimationFrame(loop); return; }
+        t += dt;
         if (ch) { ch.rotation.y = yaw; const anims = Z.ANIMS as Record<string, (j: unknown, t: number, b: number) => void>; const fn = anims[name] ?? anims.idle; fn(ch.userData.J, t, ch.userData.baseY); }
         r.render(scene, cam); raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
       const onResize = () => { const nw = el.clientWidth; if (nw) { r.setSize(nw, height); cam.aspect = nw / height; cam.updateProjectionMatrix(); } };
       window.addEventListener("resize", onResize);
-      cleanup = () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); r.dispose(); r.domElement.remove(); };
+      cleanup = () => { io.disconnect(); cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); r.dispose(); r.domElement.remove(); };
     })();
     return () => { dead = true; cleanup(); api.current = null; };
   }, [height]);

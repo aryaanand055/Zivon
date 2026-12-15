@@ -22,10 +22,10 @@ export default function Login() {
     } finally { setBusy(false); }
   }
   return (
-    <div className="auth">
+    <div className="auth t-dark">
       <section className="stage" aria-hidden="true">
-        <svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" strokeOpacity=".09" strokeWidth="3">
-          <circle cx="620" cy="800" r="420" /><circle cx="620" cy="800" r="250" stroke="#ff6a13" strokeOpacity=".5" />
+        <svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#e8cd83" strokeOpacity=".16" strokeWidth="1.5">
+          <circle cx="620" cy="800" r="420" /><circle cx="620" cy="800" r="250" stroke="#e8cd83" strokeOpacity=".45" />
           <path d="M0 520H260M0 560H260M0 600H260" /><path d="M260 480V640" />
         </svg>
         <div className="mark">Zivon</div>

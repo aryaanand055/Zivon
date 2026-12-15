@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
+import { Glide } from "../../components/glide";
 import { UserCtx } from "../../lib/user-context";
 
 const LINKS = [
@@ -24,7 +25,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
     }).catch(() => router.replace("/login"));
   }, [router]);
   useEffect(() => { if (u) api("/me/notifications").then((n) => setUnread(n.unread)).catch(() => {}); }, [u, path]);
-  if (!u) return <main><p className="mute">Loading…</p></main>;
+  if (!u) return <div className="t-dark" style={{ minHeight: "100vh" }}><main><div className="skel" style={{ height: 320, borderRadius: 28 }} /></main></div>;
   const social = ["/member/friends", "/member/leaderboard", "/member/challenges"];
   const current = (href: string) => (href === "/member" ? path === "/member" : href === "/member/friends" ? social.some((m) => path.startsWith(m)) : path.startsWith(href));
   const more = ["/member/more", "/member/character", "/member/wardrobe", "/member/membership", "/member/body", "/member/profile", "/member/achievements", "/member/notifications"];
@@ -32,16 +33,16 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
   const links = (wide: boolean) => LINKS.filter((l) => (wide ? !("narrow" in l) : !("wide" in l))).map((l) => <Link key={l.href} href={l.href} aria-current={isCur(l) ? "page" : undefined}>{l.label}</Link>);
   return (
     <UserCtx.Provider value={u}>
-      <div className="m-shell">
+      <div className="m-shell t-dark">
         <header className="m-top"><div className="in">
           <Link className="brand" href="/member">Zivon</Link>
-          <nav aria-label="Main">{links(true)}</nav>
+          <nav aria-label="Main">{links(true)}<Glide /></nav>
           <span className="spacer" />
           <Link className="m-bell" href="/member/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>Alerts{unread > 0 && <b>{unread}</b>}</Link>
-          <button className="ghost small" style={{ color: "#dfe5ea", borderColor: "#3a424d" }} onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Log out</button>
+          <button className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Log out</button>
         </div></header>
-        <main className="m-main">{children}</main>
-        <nav className="m-tabs" aria-label="Main">{links(false)}</nav>
+        <main className="m-main"><div key={path} className="page-in">{children}</div></main>
+        <nav className="m-tabs" aria-label="Main">{links(false)}<Glide /></nav>
       </div>
     </UserCtx.Provider>
   );
