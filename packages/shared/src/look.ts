@@ -3,9 +3,11 @@
 
 export const SKINS = [0xffdbb4, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21];
 export const BUILDS = ["slim", "regular", "broad"] as const;
-export const HAIR_STYLES = ["none", "short", "spiky", "long", "buns", "mohawk", "afro", "ponytail"];
+export const HAIR_STYLES = ["none", "short", "spiky", "long", "buns", "mohawk", "afro", "ponytail", "bob", "curly", "sideswept", "pompadour", "braids", "messy", "pigtails", "topknot", "undercut", "sidepart", "quiff", "crew", "flattop", "slickback", "caesar", "bowl", "bluntbob", "pixie", "wavylong", "straightlong", "shoulderwave", "curlybob", "shaggy", "buzz"];
+export const MUSTACHES = ["none", "chevron", "handlebar", "pencil", "walrus", "toothbrush"];
+export const BEARDS = ["none", "stubble", "goatee", "soulpatch", "full", "chinstrap", "vandyke", "circle"];
 export const HAIR_COLORS = [0x1b1b1b, 0x3b2a20, 0x7a4a21, 0xd9a441, 0xe74c3c, 0x8e44ad, 0x2980b9, 0xdddddd];
-export const FACES = ["dots", "tall", "happy", "wink", "wide", "cool", "sleepy", "lashes", "sparkle", "angry", "heart", "calm"];
+export const FACES = ["joy", "laugh", "content", "excited", "wink", "smirk", "determined", "focused", "tired", "surprised", "cheeky", "proud", "love", "shy", "playful", "fierce", "grin", "beaming", "giggle", "smug", "sassy", "sneaky", "confident", "worried", "nervous", "sad", "teary", "happytears", "grumpy", "annoyed", "pouty", "bored", "sleepy", "dizzy", "thinking", "curious", "confused", "starstruck", "dreamy", "blissful", "relieved", "hyped", "gasp", "cheer", "kiss", "mischief", "deadpan", "chuckle", "sweet", "skeptical"];
 export const TOPS = ["tee", "tank", "crop", "polo", "jersey", "longsleeve", "hoodie", "zip"];
 export const TOP_DESIGNS = ["none", "stripes", "block", "racing", "logo", "star", "heart", "pocket", "sleeves"];
 export const BOTTOMS = ["shorts", "bike", "capri", "pants", "joggers", "tights", "skirt"];
@@ -19,8 +21,8 @@ export const EFFECTS = ["sparkle", "confetti", "poof"];
 /** Colours a catalog item may use (kept small so items stay consistent). */
 export const PALETTE = [0x1b1c1f, 0x2f3237, 0xe9dfcb, 0x6b7a5a, 0x23324a, 0x7a2e35, 0xd2bf9c, 0x4d5b66, 0xc9a24b, 0xb8694a, 0x3f8cff, 0xff5a5f, 0x2ecc71, 0xf5b700, 0xab47bc, 0x26c6da, 0xff7043, 0x111827, 0xffffff, 0xf472b6];
 
-export interface Appearance { skin: number; build: string; hair: string; hairColor: number; face: string }
-export const DEFAULT_APPEARANCE: Appearance = { skin: SKINS[1], build: "regular", hair: "short", hairColor: HAIR_COLORS[1], face: "happy" };
+export interface Appearance { skin: number; build: string; hair: string; hairColor: number; face: string; mustache?: string; beard?: string; beardColor?: number }
+export const DEFAULT_APPEARANCE: Appearance = { skin: SKINS[1], build: "regular", hair: "short", hairColor: HAIR_COLORS[1], face: "joy" };
 
 export const ITEM_TYPES = ["outfit", "accessory", "shoes", "animation", "effect", "title", "badge"] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
@@ -32,6 +34,9 @@ export function appearanceProblem(a: Partial<Appearance>): string | null {
   if (a.hair !== undefined && !HAIR_STYLES.includes(a.hair)) return "Unknown hair style";
   if (a.hairColor !== undefined && !HAIR_COLORS.includes(a.hairColor)) return "Unknown hair colour";
   if (a.face !== undefined && !FACES.includes(a.face)) return "Unknown face";
+  if (a.mustache !== undefined && !MUSTACHES.includes(a.mustache)) return "Unknown moustache";
+  if (a.beard !== undefined && !BEARDS.includes(a.beard)) return "Unknown beard";
+  if (a.beardColor !== undefined && !HAIR_COLORS.includes(a.beardColor)) return "Unknown beard colour";
   return null;
 }
 

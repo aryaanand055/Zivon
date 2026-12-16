@@ -20,7 +20,7 @@ export const TYPE_ORDER = ["outfit", "shoes", "accessory", "animation", "effect"
 export interface CatalogItem { id: string; type: string; name: string; description: string | null; payload: Record<string, any>; coinPrice: number }
 export interface LockedItem extends CatalogItem { lockedBy: string | null; soldOut: boolean }
 export interface CharacterData {
-  appearance: { skin: number; build: string; hair: string; hairColor: number; face: string };
+  appearance: { skin: number; build: string; hair: string; hairColor: number; face: string; mustache?: string; beard?: string; beardColor?: number };
   equipped: { outfit?: string | null; shoes?: string | null; effect?: string | null; title?: string | null; badge?: string | null; accessories?: string[] };
   entrance: string; exit: string; level: number; owned: CatalogItem[]; locked: LockedItem[]; look: Record<string, unknown>;
 }

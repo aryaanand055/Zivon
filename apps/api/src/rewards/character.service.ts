@@ -6,7 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { CATALOG_SEED } from "./catalog.seed";
 import { RewardsService } from "./rewards.service";
 
-export const appearanceSchema = z.object({ skin: z.number().int().optional(), build: z.string().optional(), hair: z.string().optional(), hairColor: z.number().int().optional(), face: z.string().optional() })
+export const appearanceSchema = z.object({ skin: z.number().int().optional(), build: z.string().optional(), hair: z.string().optional(), hairColor: z.number().int().optional(), face: z.string().optional(), mustache: z.string().optional(), beard: z.string().optional(), beardColor: z.number().int().optional() })
   .refine((a) => !appearanceProblem(a), { message: "Unknown look option" });
 export const equipSchema = z.discriminatedUnion("slot", [
   z.object({ slot: z.enum(["outfit", "shoes", "effect", "title", "badge"]), itemId: z.string().uuid().nullable() }),

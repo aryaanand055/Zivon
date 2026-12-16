@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CharacterPreview, PREVIEW_ANIMS } from "../../../components/character-preview";
 import { api, errText } from "../../../lib/api";
 import { CatalogItem, CharacterData, hex, TYPE_LABEL, TYPE_ORDER } from "../../../lib/member";
-import { BUILDS, FACES, HAIR_COLORS, HAIR_STYLES, SKINS } from "@zivon/shared";
+import { BEARDS, BUILDS, FACES, HAIR_COLORS, HAIR_STYLES, MUSTACHES, SKINS } from "@zivon/shared";
 
 const nice = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -58,6 +58,12 @@ export default function Character() {
             <div>{HAIR_STYLES.map((h) => <button key={h} className="m-chip" aria-pressed={a.hair === h} onClick={() => set({ hair: h })}>{nice(h)}</button>)}</div>
             <label>Hair colour</label>
             <div className="m-swatches">{HAIR_COLORS.map((s) => <button key={s} aria-label={`Hair colour ${hex(s)}`} aria-pressed={a.hairColor === s} style={{ background: hex(s) }} onClick={() => set({ hairColor: s })} />)}</div>
+            <label>Moustache</label>
+            <div>{MUSTACHES.map((m) => <button key={m} className="m-chip" aria-pressed={(a.mustache ?? "none") === m} onClick={() => set({ mustache: m })}>{nice(m)}</button>)}</div>
+            <label>Beard</label>
+            <div>{BEARDS.map((b) => <button key={b} className="m-chip" aria-pressed={(a.beard ?? "none") === b} onClick={() => set({ beard: b })}>{nice(b)}</button>)}</div>
+            <label>Beard colour</label>
+            <div className="m-swatches">{HAIR_COLORS.map((s) => <button key={s} aria-label={`Beard colour ${hex(s)}`} aria-pressed={(a.beardColor ?? a.hairColor) === s} style={{ background: hex(s) }} onClick={() => set({ beardColor: s })} />)}</div>
             <label>Face</label>
             <div>{FACES.map((f) => <button key={f} className="m-chip" aria-pressed={a.face === f} onClick={() => set({ face: f })}>{nice(f)}</button>)}</div>
           </div>)}

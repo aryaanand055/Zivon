@@ -275,12 +275,15 @@ describe("Phase 6: rewards, character, store", () => {
   it("the look lists shared with the API match the character generator", () => {
     const blocky = readFileSync(join(__dirname, "../../display/src/gym/blocky.js"), "utf8");
     const anims = readFileSync(join(__dirname, "../../display/src/gym/anims.js"), "utf8");
+    const hairJs = readFileSync(join(__dirname, "../../display/src/gym/hair.js"), "utf8");
+    const facesJs = readFileSync(join(__dirname, "../../display/src/gym/faces.js"), "utf8");
+    const arr = (src: string, name: string) => { const m = src.match(new RegExp(`export const ${name}=\\[([^\\]]*)\\]`)); if (!m) throw new Error(`${name} not found`); return m[1].split(",").map((x) => x.trim()).filter(Boolean).map((x) => x.slice(1, -1)); };
     const list = (name: string) => {
       const m = blocky.match(new RegExp(`export const ${name}=\\[([^\\]]*)\\]`));
       if (!m) throw new Error(`${name} not found in blocky.js`);
       return m[1].split(",").map((x) => x.trim()).filter(Boolean).map((x) => (x.startsWith("'") ? x.slice(1, -1) : Number(x)));
     };
-    expect(shared.SKINS).toEqual(list("SKINS")); expect(shared.HAIR_STYLES).toEqual(list("HAIR_STYLES")); expect(shared.FACES).toEqual(list("FACES"));
+    expect(shared.SKINS).toEqual(list("SKINS")); expect(shared.HAIR_STYLES).toEqual(arr(hairJs, "HAIR_IDS")); expect(shared.MUSTACHES).toEqual(arr(hairJs, "MUSTACHES")); expect(shared.BEARDS).toEqual(arr(hairJs, "BEARDS")); expect(shared.FACES).toEqual([...facesJs.matchAll(/^ \['(\w+)','/gm)].map((x) => x[1]));
     expect(shared.TOPS).toEqual(list("TOPS")); expect(shared.TOP_DESIGNS).toEqual(list("TOP_DESIGNS")); expect(shared.BOTTOMS).toEqual(list("BOTTOMS"));
     expect(shared.BOTTOM_DESIGNS).toEqual(list("BOTTOM_DESIGNS")); expect(shared.DRESSES).toEqual(list("DRESSES")); expect(shared.SHOES).toEqual(list("SHOES")); expect(shared.ACCESSORIES).toEqual(list("ACCESSORIES"));
     const keys = (name: string) => { const a = anims.indexOf(`export const ${name}={`); const body = anims.slice(a, anims.indexOf("\n};", a)); return [...body.matchAll(/^ (\w+):\{/gm)].map((x) => x[1]); };

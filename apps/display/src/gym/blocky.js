@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildHair,HAIR_IDS} from './hair.js';
+import {buildHair,buildFacial,HAIR_IDS,MUSTACHES,BEARDS} from './hair.js';
 import {FACE_IDS,RESTING,FaceCtl,resolveFace} from './faces.js';
 
 // ---- shared caches ----
@@ -28,6 +28,7 @@ function mergeJoints(root,outline){const joints=[];root.traverse(o=>{if(o.isGrou
 
 export const SKINS=[0xffdbb4,0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0x5c3a21];
 export const HAIR_STYLES=HAIR_IDS;
+export {MUSTACHES,BEARDS};
 export const FACES=FACE_IDS;   // 50 expressions, see faces.js
 export const TOPS=['tee','tank','crop','polo','jersey','longsleeve','hoodie','zip'];
 export const TOP_DESIGNS=['none','stripes','block','racing','logo','star','heart','pocket','sleeves'];
@@ -145,6 +146,7 @@ export function buildCharacter(o={},{merge=true,outline=true}={}){
  // ---------- hair (shell wraps whole head) ----------
  const hc=O.hairColor, hh=headS*0.92, top=hh+0.02, W=headS+0.06, D=headS*0.9+0.06;
  buildHair(O.hair,{head,hc,headS,part});
+ if(O.mustache&&O.mustache!=='none'||O.beard&&O.beard!=='none')buildFacial(O.mustache,O.beard,{head,hc:O.beardColor??hc,part});
  // ---------- accessories (stackable add-ons) ----------
  const gold=0xf5c542, ac=O.accColor;
  if(AC.has('headband'))head.add(part(W+0.02,0.08,D+0.02,ac,0,top-0.2,0,0.02));
@@ -182,5 +184,5 @@ export function randomOptions(rnd=Math.random,{premium=false}={}){
   top:pick(TOPS),topColor:pick(pal),topDesign:rnd()<0.5?pick(TOP_DESIGNS):'none',designColor:pick(pal),
   bottom:pick(BOTTOMS),bottomColor:pick([0x2b2f3a,0x1f3a5f,0x7f1d1d,0x374151,0x0f766e]),bottomDesign:rnd()<0.4?pick(BOTTOM_DESIGNS):'none',bottomDesignColor:pick(pal),dress,
   shoes:pick(SHOES),shoeColor:pick([0xf5f5f5,0xff5a5f,0x1f2937,0x3f8cff,0x8d6e63]),
-  accessories:ACCESSORIES.filter(()=>rnd()<0.14),accColor:pick(pal),height:0.85+rnd()*0.4,width:0.85+rnd()*0.4};
+  accessories:ACCESSORIES.filter(()=>rnd()<0.14),accColor:pick(pal),mustache:rnd()<0.1?pick(MUSTACHES):'none',beard:rnd()<0.1?pick(BEARDS):'none',height:0.85+rnd()*0.4,width:0.85+rnd()*0.4};
 }
