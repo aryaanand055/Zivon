@@ -43,7 +43,8 @@ export function Landing() {
     // Entrances follow the scroll: each block's --rv goes 0 to 1 while its top moves from the bottom of the screen to the middle.
     const reveals = Array.from(document.querySelectorAll<HTMLElement>(".reveal, .pin, .coach-fig, .zr-foot, .finale"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const reveal = () => { const vh = innerHeight; for (const el of reveals) { const t = el.getBoundingClientRect().top; const v = still ? 1 : Math.min(1, Math.max(0, (vh - t) / (vh * 0.5))); el.style.setProperty("--rv", v.toFixed(3)); } };
+    const prev = new Map<HTMLElement, string>();
+    const reveal = () => { const vh = innerHeight; const tops = reveals.map((el) => el.getBoundingClientRect().top); reveals.forEach((el, i) => { const v = (still ? 1 : Math.min(1, Math.max(0, (vh - tops[i]) / (vh * 0.5)))).toFixed(3); if (prev.get(el) !== v) { prev.set(el, v); el.style.setProperty("--rv", v); } }); };
     reveal();
     // which section is on screen (for the nav underline), and whether the hero has gone (for the header wordmark)
     const ids = ["top", ...NAV.map((n) => n.id)];

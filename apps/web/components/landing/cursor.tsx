@@ -18,7 +18,7 @@ export function Cursor() {
       if (text !== label) { label = text; n.textContent = text; }
     };
     const move = (e: PointerEvent) => {
-      tx = e.clientX; ty = e.clientY;
+      tx = e.clientX; ty = e.clientY; if (!raf) raf = requestAnimationFrame(tick);
       if (!on) { on = true; d.style.opacity = "1"; x = tx; y = ty; }
       const t = e.target as HTMLElement | null;
       if (!t || !t.closest) return;
@@ -33,13 +33,13 @@ export function Cursor() {
     };
     const leave = () => { on = false; d.style.opacity = "0"; };
     const down = () => d.classList.add("down"), up = () => d.classList.remove("down");
+    // The loop only runs while the dot is catching up with the pointer, then sleeps until the next move.
     const tick = () => {
-      raf = requestAnimationFrame(tick);
       x += (tx - x) * 0.3; y += (ty - y) * 0.3;
       d.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0;
     };
     addEventListener("pointermove", move, { passive: true }); document.addEventListener("pointerleave", leave); addEventListener("pointerdown", down); addEventListener("pointerup", up);
-    raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); html.classList.remove("cur-on"); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up); document.removeEventListener("pointerleave", leave); };
   }, []);
   return <div ref={dot} className="cur-dot" aria-hidden="true"><div ref={inner} className="cur-in" /></div>;

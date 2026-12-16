@@ -21,9 +21,10 @@ export function Manifesto({ stats }: { stats: { v: string; l: string; gold?: boo
     const tick = () => {
       raf = 0;
       const r = el.getBoundingClientRect(), span = r.height - innerHeight;
+      if (r.bottom < -50 || r.top > innerHeight + 50) return; // off screen: nothing to update
       const p = Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
       const q = Math.min(1, p / 0.78); // the sentence completes first, then the closing line and numbers
-      words.forEach((w, i) => { const a = (q * (words.length + 1)) - i; w.style.setProperty("--l", String(Math.min(1, Math.max(0, a)))); });
+      words.forEach((w, i) => { const a = Math.min(1, Math.max(0, (q * (words.length + 1)) - i)).toFixed(2); if (w.dataset.l !== a) { w.dataset.l = a; w.style.setProperty("--l", a); } });
       el.style.setProperty("--tail", String(Math.min(1, Math.max(0, (p - 0.72) / 0.2))));
       if (bar.current) bar.current.style.transform = `scaleX(${p})`;
     };

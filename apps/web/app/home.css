@@ -46,7 +46,7 @@ html:has(.zr) { background: #0b0807; }
 .reel { --W: 1200px; --a0: -60px; --a1: -60px; --a2: -60px; --a3: -60px; --a4: -60px; --a5: -60px; --a6: -60px; --a7: -60px; --a8: -60px; --a9: -60px; --a10: -60px; --a11: -60px; --a12: -60px; }
 .reel .ch::before { content: attr(data-c); position: absolute; left: 0; top: 0; color: transparent; -webkit-text-stroke: 2px #e9c46a; pointer-events: none; }
 .reel .ch b { position: relative; display: inline-block; z-index: 1; font-weight: 900; color: transparent;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, -60%), rgba(255, 249, 230, calc(var(--gi, 0) * .95)) 0, rgba(255, 238, 196, calc(var(--gi, 0) * .4)) 28%, transparent 58%) 0 0 / 100% 100% no-repeat, url(/satin-tex.jpg) calc(var(--ox, 0px) * -1) 40% / var(--W) auto no-repeat;
+  background: url(/satin-tex.jpg) calc(var(--ox, 0px) * -1) 40% / var(--W) auto no-repeat;
   -webkit-background-clip: text; background-clip: text;
   -webkit-mask: linear-gradient(90deg, #000 var(--a0), transparent calc(var(--a0) + 40px)) calc(var(--ox, 0px) * -1) 0.00% / var(--W) 8.5% no-repeat,
     linear-gradient(90deg, #000 var(--a1), transparent calc(var(--a1) + 40px)) calc(var(--ox, 0px) * -1) 8.33% / var(--W) 8.5% no-repeat,
@@ -258,7 +258,7 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
 .coaches > :nth-child(2) { grid-column: 8 / 13; align-self: center; }
 .coach-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: min(78svh, 620px); }
 .coach-word { position: absolute; left: 50%; bottom: 6%; translate: -50% 0; z-index: 0; font: 400 clamp(90px, 15vw, 230px)/.8 var(--f-big); letter-spacing: .02em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.5px rgba(232,184,86,.55); user-select: none; }
-.coach-img { position: relative; z-index: 1; width: auto; max-width: 100%; height: min(78svh, 620px); object-fit: contain; filter: drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
+.coach-img { position: relative; z-index: 1; width: auto; max-width: 100%; height: min(78svh, 620px); object-fit: contain; }
 @supports (animation-timeline: view()) {
   .coach-img { animation: coachlift linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
   .coach-word { animation: wordslide linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
@@ -288,7 +288,6 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
 .zr-hero .hero-foot { justify-content: flex-end; }
 @media (max-width: 760px) { .hero-meta { flex-wrap: wrap; } .hero-meta .tag { order: -1; flex-basis: 100%; text-align: left; } }
 /* the front ribbons cast a soft shadow on the title and on the ribbon behind them */
-.ribbons.front canvas { filter: drop-shadow(0 22px 24px rgba(0, 0, 0, .5)); }
 
 /* Phones: everything fits the width, entrances rise instead of sliding in from the side, and heavy effects are dropped. */
 @media (max-width: 760px) {
@@ -326,3 +325,12 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
 .js .finale .finale-line { opacity: clamp(0, calc(var(--rv, 0) * 2 - 1), 1); }
 @media (max-width: 760px) { .js .reveal.anim-slide > * { transform: translateY(calc((1 - var(--q)) * 36px)); } }
 .svc-n { position: absolute; left: 22px; top: 18px; z-index: 1; font: 400 clamp(56px, 6vw, 92px)/1 var(--f-big); color: transparent; -webkit-text-stroke: 1px rgba(232,196,106,.7); }
+
+/* Performance: once the fill has finished the letters drop their 13-layer mask, and the pointer glare lives on its own text layer,
+   so moving the mouse repaints only that layer. */
+.reel.filled .ch b { -webkit-mask: none; mask: none; }
+.reel .ch::after { content: attr(data-c); position: absolute; left: 0; top: 0; z-index: 2; color: transparent; pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, -60%), rgba(255, 249, 230, .95) 0, rgba(255, 238, 196, .4) 28%, transparent 58%);
+  -webkit-background-clip: text; background-clip: text; opacity: var(--gi, 0); }
+.reel:not(.filled) .ch::after { visibility: hidden; }
+.pin-track, .svc { contain: layout paint; }

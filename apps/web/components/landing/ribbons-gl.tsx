@@ -8,7 +8,7 @@ import { Ribbons, FLOW, LOGO, WIDTH, TURNS, PHASE, SPEED, LW, LH, bezierSamples,
  * the surface normals, not from painted gradients. The strip is cupped across its width and rippled along it, and its
  * edges flutter, which is what makes satin catch the light unevenly. Where WebGL is unavailable the 2D version is used.
  */
-let M = 170, C = 16; // rows along, columns across (fewer on phones)
+let M = 96, C = 6; // rows along, columns across (fewer on phones)
 
 export function RibbonsGL({ layer = "back" }: { layer?: "back" | "front" }) {
   const [mode, setMode] = useState<"gl" | "2d" | null>(null);
@@ -27,14 +27,14 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
 
   useEffect(() => {
     let dead = false, raf = 0, cleanup = () => {};
-    if (innerWidth < 760) { M = 110; C = 10; }
+    if (innerWidth < 760) { M = 72; C = 4; }
     (async () => {
       const THREE = await import("three");
       const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
       if (dead || !host.current) return;
       const el = host.current;
       let r: any;
-      try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }); } catch { onFail(); return; }
+      try { r = new THREE.WebGLRenderer({ antialias: (devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: "high-performance" }); } catch { onFail(); return; }
       r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
       el.appendChild(r.domElement);
       const scene = new THREE.Scene();
@@ -43,22 +43,12 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
       const rim = new THREE.DirectionalLight(0xffc27a, 0.9); rim.position.set(700, -200, 300); scene.add(rim);
       const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -3000, 3000); cam.position.z = 1000;
 
-      const gold = new THREE.MeshPhysicalMaterial({ color: 0xe0ad4a, metalness: 1, roughness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.35, side: THREE.DoubleSide, transparent: true });
-      const white = new THREE.MeshPhysicalMaterial({ color: 0xf6efe2, metalness: 0.0, roughness: 0.42, sheen: 1, sheenColor: new THREE.Color(0xfff6e0), sheenRoughness: 0.4, side: THREE.DoubleSide, transparent: true });
-      // Real satin footage (Mixkit, free licence) plays on the ribbon surface; the PBR lighting still adds shine and folds on top.
-      const vid = document.createElement("video");
-      vid.src = "/media/satin.mp4"; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto"; vid.crossOrigin = "anonymous";
-      const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace; vtex.wrapS = vtex.wrapT = THREE.MirroredRepeatWrapping;
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {});
-      // Satin: the light streaks along the threads (anisotropic highlight running down the ribbon), soft sheen at grazing angles, no metal.
-      for (const m of [gold]) { m.map = vtex; m.color.set(0xd9bd88); m.metalness = 0; m.roughness = 0.58; m.clearcoat = 0; m.sheen = 0.55; m.sheenColor = new THREE.Color(0xffd98a); m.sheenRoughness = 0.45; m.specularIntensity = 0.42; m.specularColor = new THREE.Color(0xffe2a8); m.envMapIntensity = 0.5; (m as any).anisotropy = 0.8; (m as any).anisotropyRotation = Math.PI / 2; m.needsUpdate = true; }
-      // Fine woven grain, so the cloth has a surface instead of a smooth plastic sheen.
-      const wv = document.createElement("canvas"); wv.width = wv.height = 128; const wx = wv.getContext("2d")!;
-      for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const v = ((x / 2 + y / 2) % 2 ? 170 : 90) + Math.random() * 50; wx.fillStyle = `rgb(${v},${v},${v})`; wx.fillRect(x, y, 2, 2); }
-      const weave = new THREE.CanvasTexture(wv); weave.wrapS = weave.wrapT = THREE.RepeatWrapping; weave.repeat.set(26, 120);
-      for (const m of [gold, white]) { m.bumpMap = weave; m.bumpScale = 1.1; m.vertexColors = true; m.needsUpdate = true; }
+      // Kept light on purpose: a standard material (no anisotropy, sheen or clearcoat passes), one static satin texture instead of
+      // decoding video in two canvases, and no bump map. Folds and shading still come from the light, the normals and vertex shading.
+      const tex = new THREE.TextureLoader().load("/satin-tex.jpg"); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+      const gold = new THREE.MeshStandardMaterial({ color: 0xe6c690, map: tex, metalness: 0.15, roughness: 0.5, envMapIntensity: 0.6, side: THREE.DoubleSide, transparent: true, vertexColors: true });
+      const white = new THREE.MeshStandardMaterial({ color: 0xf3ece0, metalness: 0, roughness: 0.55, envMapIntensity: 0.6, side: THREE.DoubleSide, transparent: true, vertexColors: true });
       const mats = [gold, white, gold.clone()];
-      mats[2].map = vtex; white.roughness = 0.6; white.sheen = 0.6; white.specularIntensity = 0.4; white.envMapIntensity = 0.5; (white as any).anisotropy = 0.8; (white as any).anisotropyRotation = Math.PI / 2; white.needsUpdate = true;
       const meshes = [0, 1, 2].map((i) => {
         const g = new THREE.BufferGeometry(), n = (M + 1) * (C + 1);
         g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -79,7 +69,9 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
       // distance travelled inside that section only counts for 15%.
       const calmY = (y: number) => y - 0.85 * Math.min(Math.max(0, y - sTop), sLen);
       const measure = () => {
-        w = innerWidth; h = innerHeight; r.setPixelRatio(Math.min(w < 760 ? 1.25 : 1.5, devicePixelRatio || 1)); r.setSize(w, h);
+        w = innerWidth; h = innerHeight; // phones and low-core machines render the soft cloth at 80% size and let CSS scale it up
+        const lowEnd = w < 760 || (navigator.hardwareConcurrency || 8) <= 4;
+        r.setPixelRatio(Math.min(w < 760 ? 1 : 1.25, devicePixelRatio || 1) * (lowEnd ? 0.8 : 1)); r.setSize(w, h);
         cam.left = 0; cam.right = w; cam.top = 0; cam.bottom = -h; cam.updateProjectionMatrix();
         anchors = Array.from(document.querySelectorAll<HTMLElement>("[data-rk]")).map((a) => {
           const rr = a.getBoundingClientRect(), top = rr.top + scrollY; return a.dataset.rk === "end" ? top + rr.height - h : top - h * 0.35;
@@ -114,7 +106,7 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
           const m = MOT[ri], yS = snap || ySm < 0 ? calmY(y) : ySm, D = Math.hypot(w, h), th = m.th0 + m.thA * Math.sin(tm * m.thF + m.thP + yS * 0.0007 * m.scr), dx = Math.cos(th), dy = Math.sin(th);
           const cx = w * (0.5 + m.cxA * Math.sin(tm * m.cxF + m.cxP + yS * 0.0005 * m.scr)), cy = h * (0.5 + m.cyA * Math.sin(tm * m.cyF + m.cyP - yS * 0.0006 * m.scr)), amp = m.sA * Math.min(w, h);
           const late = ri === 2 ? 1 - ease(clamp01((y - (anchors[1] ?? 0) * 0.55) / (h * 1.1))) : 0;
-          const tgp = LOGO[ri].map((q): Pt => [lx + q[0] * kw, ly + q[1] * kw]), SL = bezierSamples(tgp, M);
+          const SL = L > 0 ? bezierSamples(LOGO[ri].map((q): Pt => [lx + q[0] * kw, ly + q[1] * kw]), M) : null;
           const S: Pt[] = [], st = SIM[ri], f = Math.min(2.5, dt / 22), hard = snap || !st.init;
           for (let i = 0; i <= M; i++) {
             const sv = lerp(-1, 1, i / M), off = amp * (Math.sin(sv * 2.3 + m.thP + tm * 0.32) + 0.45 * Math.sin(sv * 4.7 + m.cxP - tm * 0.24));
@@ -125,9 +117,9 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
             else { const k = KS[i] * f; V[a] = V[a] * Math.pow(0.86, f) + (fx - X[a]) * k; V[a + 1] = V[a + 1] * Math.pow(0.86, f) + (fy - X[a + 1]) * k; X[a] += V[a] * f; X[a + 1] += V[a + 1] * f; }
           }
           if (!hard) for (let i = 1; i < M; i++) { const a = i * 2, X = st.x; X[a] += 0.22 * (X[a - 2] + X[a + 2] - 2 * X[a]); X[a + 1] += 0.22 * (X[a - 1] + X[a + 3] - 2 * X[a + 1]); }
-          for (let i = 0; i <= M; i++) S.push([lerp(st.x[i * 2], SL[i][0], L), lerp(st.x[i * 2 + 1], SL[i][1], L)]);
+          for (let i = 0; i <= M; i++) S.push(SL ? [lerp(st.x[i * 2], SL[i][0], L), lerp(st.x[i * 2 + 1], SL[i][1], L)] : [st.x[i * 2], st.x[i * 2 + 1]]);
           const wf = WIDTH[ri].flow * (ri === 1 ? 2.4 : 1.5) * Math.min(1, w / 900 + 0.35);
-          const pos = (meshes[ri].geometry.getAttribute("position") as any), col = (meshes[ri].geometry.getAttribute("color") as any);
+          const pos = (meshes[ri].geometry.getAttribute("position") as any), col = (meshes[ri].geometry.getAttribute("color") as any), nrm = (meshes[ri].geometry.getAttribute("normal") as any);
           for (let i = 0; i <= M; i++) {
             const u = i / M, p = S[i], q = S[Math.min(M, i + 1)], o = S[Math.max(0, i - 1)];
             T.set(q[0] - o[0], -(q[1] - o[1]), 0).normalize();
@@ -146,11 +138,14 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
               const o2 = rip + cup + pl;
               const sh = Math.min(1, Math.max(0.5, 0.8 + 3.2 * (rip + pl) / Math.max(1, wid)) * (1 - 0.22 * Math.pow(Math.abs(c) * 2, 3) * (1 - L)) * (1 - 0.1 * Math.abs(Math.sin(phi)) * (1 - L)));
               col.setXYZ(i * (C + 1) + j, sh, sh * 0.97, sh * 0.93);
+              // normal tilts across the cupped width (derivative of the cup), cheaper than recomputing normals from the mesh
+              const tl = 1.1 * c * (1 - L * 0.7), nx = Nv.x - Wv.x * tl, ny = Nv.y - Wv.y * tl, nz = Nv.z - Wv.z * tl, nl = Math.hypot(nx, ny, nz) || 1;
+              nrm.setXYZ(i * (C + 1) + j, nx / nl, ny / nl, nz / nl);
               pos.setXYZ(i * (C + 1) + j, p[0] + Wv.x * wid * c + Nv.x * o2, -p[1] + Wv.y * wid * c + Nv.y * o2, Wv.z * wid * c + Nv.z * o2 + ZOFF[ri] * (1 - L));
             }
           }
           st.init = true;
-          pos.needsUpdate = true; col.needsUpdate = true; meshes[ri].geometry.computeVertexNormals();
+          pos.needsUpdate = true; col.needsUpdate = true; nrm.needsUpdate = true;
           mats[ri].opacity = 1 - F;
         });
         r.render(scene, cam);
@@ -169,14 +164,14 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
       };
       measure(); document.fonts?.ready.then(measure);
       const ro = new ResizeObserver(measure); ro.observe(document.body);
-      const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (!reduce) { if (vis) vid.play().catch(() => {}); else vid.pause(); } }); io.observe(el);
+      const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe(el);
       // Phones resize the viewport whenever the address bar slides in or out; re-measuring then would make the ribbons jump, so only a real change (width, or a big height change) counts.
       let lw = innerWidth, lh = innerHeight;
       const onResize = () => { if (innerWidth !== lw || Math.abs(innerHeight - lh) > 160) { lw = innerWidth; lh = innerHeight; measure(); } };
       addEventListener("resize", onResize);
       const still = () => draw(0, 22, true);
       if (reduce) { addEventListener("scroll", still, { passive: true }); still(); } else raf = requestAnimationFrame(frame);
-      cleanup = () => { vid.pause(); vid.removeAttribute("src"); vtex.dispose(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("resize", onResize); removeEventListener("scroll", still); meshes.forEach((m) => m.geometry.dispose()); r.dispose(); r.domElement.remove(); };
+      cleanup = () => { tex.dispose(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("resize", onResize); removeEventListener("scroll", still); meshes.forEach((m) => m.geometry.dispose()); r.dispose(); r.domElement.remove(); };
     })().catch(() => { if (!dead) onFail(); });
     return () => { dead = true; cleanup(); };
   }, [onFail]);
