@@ -37,11 +37,11 @@ export const FLOW: Pt[][][] = [
 ];
 
 // The logo's three ribbons, traced on the 1038 x 930 logo image (pixels), so the ribbons land on the real swooshes.
-export const LW = 1038, LH = 930;
+export const LW = 1009, LH = 804;
 export const LOGO: Pt[][] = [
-  through([[68, 152], [300, 172], [560, 150], [790, 126]]),
-  through([[700, 124], [792, 160], [560, 360], [298, 528]]),
-  through([[300, 546], [560, 506], [800, 462], [1012, 456]]),
+  through([[24, 44], [200, 84], [500, 52], [770, 44]]),
+  through([[720, 46], [792, 70], [550, 236], [286, 436]]),
+  through([[262, 462], [480, 428], [740, 382], [1000, 392]]),
 ];
 // width along the ribbon (t 0..1): flowing, and as drawn in the logo (image pixels)
 export const WIDTH = [

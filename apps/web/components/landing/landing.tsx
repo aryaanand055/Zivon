@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Cursor } from "./cursor";
 import { RibbonsGL } from "./ribbons-gl";
 import { ServicesPin } from "./services-pin";
 import { FAQS, RATING, REVIEWS, STUDIO } from "./content";
@@ -44,6 +45,7 @@ export function Landing() {
     <div className={"zr" + (past ? " past" : "")}>
       <a className="skip" href="#content">Skip to content</a>
       <RibbonsGL />
+      <Cursor />
 
       <header className="zr-nav">
         <a className="mark" href="#top" onClick={go("top")} aria-label="Zivon Fitness, back to top">Zivon</a>

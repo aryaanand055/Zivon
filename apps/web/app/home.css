@@ -163,3 +163,27 @@ html:has(.zr) { background: #0b0807; }
 /* Ribbons (z 1) pass over the hero title (z 0) but stay under all copy. */
 .zr main > section:not(.zr-hero), .zr main > div { position: relative; z-index: 3; }
 .zr-hero .hero-foot { position: relative; z-index: 3; }
+
+/* Cursor: a soft light between the ribbons and the copy, and a thin ring that swells over links. Desktop only (the component never mounts these on touch). */
+.cur-glow { position: fixed; left: 0; top: 0; width: 520px; height: 520px; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .5s;
+  background: radial-gradient(circle, rgba(255, 200, 110, .16) 0%, rgba(255, 170, 80, .06) 35%, transparent 65%); mix-blend-mode: screen; will-change: transform; }
+.cur-ring { position: fixed; left: 0; top: 0; width: 36px; height: 36px; z-index: 60; pointer-events: none; opacity: 0; border: 1px solid rgba(240, 207, 126, .75); border-radius: 50%;
+  transition: opacity .3s, width .25s var(--ease), height .25s var(--ease), margin .25s var(--ease), background .25s, border-color .25s; will-change: transform; }
+.cur-ring.hot { width: 64px; height: 64px; margin: -14px 0 0 -14px; background: rgba(240, 207, 126, .12); border-color: rgba(255, 232, 170, .95); }
+.svc, .facts, .quotes figure, .faq details { transition: transform .35s var(--ease); transform-style: preserve-3d; }
+
+/* Snap: sections settle into place when you scroll close to them. Proximity only, so the tall pinned and finale sections still scroll freely. */
+html:has(.zr) { scroll-snap-type: y proximity; }
+.zr-hero, #welcome, #coaches, #visit, .zr-foot, #services { scroll-snap-align: start; }
+
+/* Depth: headings, figures and copy drift at different speeds as they cross the screen. */
+@supports (animation-timeline: view()) {
+  .zr h2 { animation: dp-a linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+  .stats > * { animation: dp-b linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+  .stats > *:nth-child(even) { animation-name: dp-c; }
+  .tag { animation: dp-d linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
+}
+@keyframes dp-a { from { transform: translateY(70px) scale(.94); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes dp-b { from { transform: translateY(90px); opacity: .25; } to { transform: none; opacity: 1; } }
+@keyframes dp-c { from { transform: translateY(150px); opacity: .25; } to { transform: none; opacity: 1; } }
+@keyframes dp-d { to { transform: translateY(-9svh); opacity: .15; } }

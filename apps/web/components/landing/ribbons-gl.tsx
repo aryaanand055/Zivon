@@ -73,7 +73,11 @@ function Scene({ onFail }: { onFail: () => void }) {
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
       };
 
-      const LANE = [0, 0, 0], TH = [0.06, 0.95, 1.52, -0.62, 0.3, -1.05, 0.12];
+      const MOT = [
+        { th0: 0.1, thA: 1.0, thF: 0.17, thP: 0.4, cxA: 0.3, cxF: 0.11, cxP: 1.1, cyA: 0.3, cyF: 0.09, cyP: 2.3, sA: 0.12, scr: 0.8 },
+        { th0: 2.44, thA: 0.85, thF: 0.13, thP: 2.1, cxA: 0.28, cxF: 0.1, cxP: 3.0, cyA: 0.3, cyF: 0.14, cyP: 0.7, sA: 0.1, scr: -0.9 },
+        { th0: 0.0, thA: 1.2, thF: 0.15, thP: 4.0, cxA: 0.3, cxF: 0.12, cxP: 5.2, cyA: 0.28, cyF: 0.08, cyP: 4.1, sA: 0.14, scr: 0.6 },
+      ];
       const T = new THREE.Vector3(), Wv = new THREE.Vector3(), Nv = new THREE.Vector3();
       const draw = (time: number) => {
         const nA = anchors.length - 1; if (nA < 1) return;
@@ -82,33 +86,33 @@ function Scene({ onFail }: { onFail: () => void }) {
         const logoT = k === nA - 1 ? t : 0, L = ease(clamp01(logoT / 0.8)), F = ease(clamp01((logoT - 0.62) / 0.38));
         const kw = Math.min(w * 0.86, h * 0.86 * LW / LH, 880) / LW, lx = w / 2 - (LW / 2) * kw, ly = h / 2 - (LH / 2) * kw, wob = reduce ? 0 : 1, tm = time * 0.001;
         [0, 1, 2].forEach((ri) => {
-          const A = FLOW[ri][Math.min(k, FLOW[ri].length - 1)], B = k + 1 < nA ? FLOW[ri][Math.min(k + 1, FLOW[ri].length - 1)] : null;
-          const pts = A.map((a, i) => {
-            const last = A.length - 1, kt = k + (B ? t : 0);
-            // Flow phase: three parallel lanes that turn together about the screen centre (so they never cross) through a different direction in each section;
-            // every ribbon runs in from beyond one edge to beyond the other.
-            const th = lerp(TH[Math.min(k, TH.length - 1)], TH[Math.min(k + 1, TH.length - 1)], B ? t : 0), dx = Math.cos(th), dy = Math.sin(th);
-            const sp = Math.min(Math.max(0.3 * Math.min(w, h * 1.3), 120), 300) * (ri - 1), wig = 0.07 * Math.min(w, h) * Math.sin(i * 1.5 + kt * 2.1 + ri * 2.3), sc = lerp(-0.68, 0.68, i / last) * Math.hypot(w, h);
-            const fl: Pt = [w / 2 + dx * sc - dy * (sp + wig), h / 2 + dy * sc + dx * (sp + wig)];
-            const tg: Pt = [lx + LOGO[ri][i][0] * kw, ly + LOGO[ri][i][1] * kw];
-            return [lerp(fl[0], tg[0], L), lerp(fl[1], tg[1], L) + (1 - L) * (LANE[ri] * h + wob * Math.sin(tm * 0.9 + i * 0.9 + ri * 2) * h * 0.02)] as Pt;
-          });
-          const S = bezierSamples(pts, M), wf = WIDTH[ri].flow * (ri === 1 ? 2.4 : 1.5) * Math.min(1, w / 900 + 0.35);
+          // Each ribbon drifts, turns and ripples on its own slow loop (plus a nudge from scroll), independent of the others; the line is always
+          // longer than the screen so it enters and leaves beyond the edges. Everything is a sum of slow sines, so the curves stay smooth.
+          const m = MOT[ri], D = Math.hypot(w, h), th = m.th0 + m.thA * Math.sin(tm * m.thF + m.thP + y * 0.0007 * m.scr), dx = Math.cos(th), dy = Math.sin(th);
+          const cx = w * (0.5 + m.cxA * Math.sin(tm * m.cxF + m.cxP + y * 0.0005 * m.scr)), cy = h * (0.5 + m.cyA * Math.sin(tm * m.cyF + m.cyP - y * 0.0006 * m.scr)), amp = m.sA * Math.min(w, h);
+          const tgp = LOGO[ri].map((q): Pt => [lx + q[0] * kw, ly + q[1] * kw]), SL = bezierSamples(tgp, M);
+          const S: Pt[] = [];
+          for (let i = 0; i <= M; i++) {
+            const sv = lerp(-1, 1, i / M), off = amp * (Math.sin(sv * 2.3 + m.thP + tm * 0.32) + 0.45 * Math.sin(sv * 4.7 + m.cxP - tm * 0.24));
+            const fx = cx + dx * sv * D * 0.8 - dy * off, fy = cy + dy * sv * D * 0.8 + dx * off;
+            S.push([lerp(fx, SL[i][0], L), lerp(fy, SL[i][1], L)]);
+          }
+          const wf = WIDTH[ri].flow * (ri === 1 ? 2.4 : 1.5) * Math.min(1, w / 900 + 0.35);
           const pos = (meshes[ri].geometry.getAttribute("position") as any);
           for (let i = 0; i <= M; i++) {
             const u = i / M, p = S[i], q = S[Math.min(M, i + 1)], o = S[Math.max(0, i - 1)];
             T.set(q[0] - o[0], -(q[1] - o[1]), 0).normalize();
-            const phi = PHASE[ri] + u * TURNS[ri] * Math.PI * 2 + twistAcc * SPEED[ri] * wob;
+            const phi = PHASE[ri] + u * TURNS[ri] * 0.6 * Math.PI * 2 + twistAcc * SPEED[ri] * wob;
             const cs = Math.cos(phi) * (1 - L) + L, sn = Math.sin(phi) * (1 - L);
             Wv.set(-T.y * cs, T.x * cs, sn).normalize();            // width direction, twisted about the tangent
             Nv.crossVectors(T, Wv).normalize();                        // surface normal
             const prof = Math.pow(Math.sin(Math.PI * clamp01(u)), 0.45);
             const wid = lerp(wf * prof, WIDTH[ri].logo(u) * kw * 1.0, L);
-            const rip = (1 - L) * wid * 0.07 * Math.sin(u * 15 + tm * 1.6 + ri) + (1 - L) * wid * 0.04 * Math.sin(u * 37 - tm * 2.3);
+            const rip = (1 - L) * wid * 0.07 * Math.sin(u * 15 + tm * 1.6 + ri);
             for (let j = 0; j <= C; j++) {
-              const c = j / C - 0.5, cup = c * c * wid * 0.55 * (1 - L * 0.7), edge = Math.pow(Math.abs(c) * 2, 3) * (1 - L) * wid * 0.06 * Math.sin(u * 28 + tm * 2.1 + j);
-              const pl = (1 - L) * wid * (0.1 * Math.sin(c * 9 + u * 11 + PHASE[ri] + tm * 0.5) + 0.05 * Math.sin(c * 21 - u * 17 + tm * 0.8)) * (1 - Math.abs(Math.sin(phi)) * 0.5);
-              const o2 = (rip + cup + edge + pl);
+              const c = j / C - 0.5, cup = c * c * wid * 0.55 * (1 - L * 0.7);
+              const pl = (1 - L) * wid * (0.1 * Math.sin(c * 9 + u * 11 + PHASE[ri] + tm * 0.5) + 0.025 * Math.sin(c * 15 - u * 9 + tm * 0.6)) * (1 - Math.abs(Math.sin(phi)) * 0.5);
+              const o2 = rip + cup + pl;
               pos.setXYZ(i * (C + 1) + j, p[0] + Wv.x * wid * c + Nv.x * o2, -p[1] + Wv.y * wid * c + Nv.y * o2, Wv.z * wid * c + Nv.z * o2);
             }
           }
