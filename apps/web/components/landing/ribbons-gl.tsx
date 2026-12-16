@@ -74,13 +74,18 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
       });
 
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let anchors: number[] = [], w = 1, h = 1, last = 0, vis = true, twistAcc = 0, lastY = scrollY, scrollV = 0;
+      let anchors: number[] = [], w = 1, h = 1, last = 0, vis = true, twistAcc = 0, lastY = 0, scrollV = 0, sTop = 0, sLen = 0, ySm = -1;
+      // Inside the services section the page scrolls a long way while the cards slide; the ribbons should barely react there, so scroll
+      // distance travelled inside that section only counts for 15%.
+      const calmY = (y: number) => y - 0.85 * Math.min(Math.max(0, y - sTop), sLen);
       const measure = () => {
         w = innerWidth; h = innerHeight; r.setPixelRatio(Math.min(w < 760 ? 1.25 : 1.5, devicePixelRatio || 1)); r.setSize(w, h);
         cam.left = 0; cam.right = w; cam.top = 0; cam.bottom = -h; cam.updateProjectionMatrix();
         anchors = Array.from(document.querySelectorAll<HTMLElement>("[data-rk]")).map((a) => {
           const rr = a.getBoundingClientRect(), top = rr.top + scrollY; return a.dataset.rk === "end" ? top + rr.height - h : top - h * 0.35;
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
+        const sv = document.getElementById("services"); if (sv) { const rr = sv.getBoundingClientRect(); sTop = rr.top + scrollY - h * 0.2; sLen = Math.max(0, rr.height - h * 0.6); }
+        lastY = calmY(scrollY);
         const e = anchors.length - 1; if (e > 1) anchors[e - 1] = Math.min(anchors[e] - 1, Math.max(anchors[e - 1], anchors[e] - h * 0.8));
       };
 
@@ -106,8 +111,8 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
           if (!MINE.includes(ri)) return;
           // Each ribbon drifts, turns and ripples on its own slow loop (plus a nudge from scroll), independent of the others; the line is always
           // longer than the screen so it enters and leaves beyond the edges. Everything is a sum of slow sines, so the curves stay smooth.
-          const m = MOT[ri], D = Math.hypot(w, h), th = m.th0 + m.thA * Math.sin(tm * m.thF + m.thP + y * 0.0007 * m.scr), dx = Math.cos(th), dy = Math.sin(th);
-          const cx = w * (0.5 + m.cxA * Math.sin(tm * m.cxF + m.cxP + y * 0.0005 * m.scr)), cy = h * (0.5 + m.cyA * Math.sin(tm * m.cyF + m.cyP - y * 0.0006 * m.scr)), amp = m.sA * Math.min(w, h);
+          const m = MOT[ri], yS = snap || ySm < 0 ? calmY(y) : ySm, D = Math.hypot(w, h), th = m.th0 + m.thA * Math.sin(tm * m.thF + m.thP + yS * 0.0007 * m.scr), dx = Math.cos(th), dy = Math.sin(th);
+          const cx = w * (0.5 + m.cxA * Math.sin(tm * m.cxF + m.cxP + yS * 0.0005 * m.scr)), cy = h * (0.5 + m.cyA * Math.sin(tm * m.cyF + m.cyP - yS * 0.0006 * m.scr)), amp = m.sA * Math.min(w, h);
           const late = ri === 2 ? 1 - ease(clamp01((y - (anchors[1] ?? 0) * 0.55) / (h * 1.1))) : 0;
           const tgp = LOGO[ri].map((q): Pt => [lx + q[0] * kw, ly + q[1] * kw]), SL = bezierSamples(tgp, M);
           const S: Pt[] = [], st = SIM[ri], f = Math.min(2.5, dt / 22), hard = snap || !st.init;
@@ -153,9 +158,13 @@ function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" 
       };
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
-        if (!vis || document.hidden || now - last < 22) return;
-        const dt = Math.min(60, now - last || 16); last = now;
-        const dy = scrollY - lastY; lastY = scrollY; scrollV = scrollV * 0.9 + dy * 0.1; twistAcc += dt * 0.001 + scrollV * 0.012;
+        if (!vis || document.hidden) { last = now; return; }
+        // Draw on every display frame. An earlier cap at ~45 fps skipped every other frame on 60 Hz screens, so the ribbons fell out
+        // of step with the page while scrolling, which read as lag and jitter.
+        const dt = Math.min(50, now - last || 16.7); last = now;
+        const cy0 = calmY(scrollY), dy = cy0 - lastY; lastY = cy0;
+        // Wheels scroll in steps; the ribbons follow a smoothed copy of the scroll so each notch becomes a glide instead of a jolt.
+        ySm = ySm < 0 ? cy0 : ySm + (cy0 - ySm) * (1 - Math.pow(0.86, dt / 16.7)); scrollV = scrollV * 0.9 + dy * 0.1; twistAcc += dt * 0.001 + scrollV * 0.012;
         draw(now, dt);
       };
       measure(); document.fonts?.ready.then(measure);

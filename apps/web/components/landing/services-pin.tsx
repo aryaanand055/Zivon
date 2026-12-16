@@ -78,7 +78,8 @@ export function ServicesPin() {
               <div className="svc-ph" aria-hidden="true">
                 {pics[`/services/${slug(s.name)}.jpg`] && <img src={`/services/${slug(s.name)}.jpg`} alt="" decoding="async" />}
               </div>
-              <div className="svc-body"><h3>{s.name}</h3><p>{s.text}</p></div>
+              <span className="svc-n">{s.n}</span>
+                <div className="svc-body"><h3>{s.name}</h3><p>{s.text}</p></div>
             </li>
           ))}
         </ul>

@@ -40,22 +40,22 @@ export function Landing() {
       if (off) return; setReady(true); t1 = window.setTimeout(() => setGo0(true), reduce ? 0 : 2300);
     });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
-    document.querySelectorAll(".reveal, .zr-foot, .finale, .coach-fig").forEach((n) => io.observe(n));
-    // The services section is thousands of pixels tall, so "20% visible" would never happen: open it the moment its top edge nears the screen.
-    const pinIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); pinIo.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -10% 0px" });
-    document.querySelectorAll(".pin").forEach((n) => pinIo.observe(n));
+    // Entrances follow the scroll: each block's --rv goes 0 to 1 while its top moves from the bottom of the screen to the middle.
+    const reveals = Array.from(document.querySelectorAll<HTMLElement>(".reveal, .pin, .coach-fig, .zr-foot, .finale"));
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reveal = () => { const vh = innerHeight; for (const el of reveals) { const t = el.getBoundingClientRect().top; const v = still ? 1 : Math.min(1, Math.max(0, (vh - t) / (vh * 0.5))); el.style.setProperty("--rv", v.toFixed(3)); } };
+    reveal();
     // which section is on screen (for the nav underline), and whether the hero has gone (for the header wordmark)
     const ids = ["top", ...NAV.map((n) => n.id)];
     let raf = 0;
     const tick = () => {
-      raf = 0; setPast(scrollY > innerHeight * 0.6);
+      raf = 0; setPast(scrollY > innerHeight * 0.6); reveal();
       let cur = ""; for (const id of ids) { const e = document.getElementById(id); if (e && e.getBoundingClientRect().top < innerHeight * 0.5) cur = id; }
       setActive(cur);
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    addEventListener("scroll", on, { passive: true }); tick();
-    return () => { off = true; clearTimeout(t1); io.disconnect(); pinIo.disconnect(); removeEventListener("scroll", on); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
+    addEventListener("scroll", on, { passive: true }); addEventListener("resize", on); tick();
+    return () => { off = true; clearTimeout(t1);  removeEventListener("scroll", on); removeEventListener("resize", on); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
   }, []);
 
   const go = (id: string) => (e: React.MouseEvent) => {
