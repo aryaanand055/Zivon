@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {buildHair,HAIR_IDS} from './hair.js';
 import {FACE_IDS,RESTING,FaceCtl,resolveFace} from './faces.js';
 
 // ---- shared caches ----
@@ -26,7 +27,7 @@ function mergeJoints(root,outline){const joints=[];root.traverse(o=>{if(o.isGrou
   if(outline){let og=mg.clone();og.deleteAttribute('color');og.deleteAttribute('normal');og=mergeVertices(og,1e-4);og.computeVertexNormals();const om=new THREE.Mesh(og,outlineMat);om.name='outline';g.add(om)}}}
 
 export const SKINS=[0xffdbb4,0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0x5c3a21];
-export const HAIR_STYLES=['none','short','spiky','long','buns','mohawk','afro','ponytail'];
+export const HAIR_STYLES=HAIR_IDS;
 export const FACES=FACE_IDS;   // 50 expressions, see faces.js
 export const TOPS=['tee','tank','crop','polo','jersey','longsleeve','hoodie','zip'];
 export const TOP_DESIGNS=['none','stripes','block','racing','logo','star','heart','pocket','sleeves'];
@@ -143,22 +144,7 @@ export function buildCharacter(o={},{merge=true,outline=true}={}){
  for(const s of [-1,1])head.add(part(0.05,0.12,0.1,O.skin,s*(headS/2+0.01),fy-0.02,0,0.02));
  // ---------- hair (shell wraps whole head) ----------
  const hc=O.hairColor, hh=headS*0.92, top=hh+0.02, W=headS+0.06, D=headS*0.9+0.06;
- const H=(w,h,d,x,y,z,r=0.1)=>head.add(part(w,h,d,hc,x,y,z,r));
- const shell=(sideDrop,backDrop,fringe)=>{
-   H(W,0.3,D,0,top-0.13,0,0.15);
-   H(W,backDrop,0.12,0,top-backDrop/2-0.02,-D/2+0.04,0.07);
-   H(0.1,sideDrop,D-0.1,-W/2+0.03,top-sideDrop/2-0.06,-0.03,0.05);
-   H(0.1,sideDrop,D-0.1,W/2-0.03,top-sideDrop/2-0.06,-0.03,0.05);
-   if(fringe)H(W-0.04,fringe,0.1,0,top-fringe/2-0.1,D/2-0.03,0.05);};
- switch(O.hair){
-  case 'short':shell(0.3,0.5,0.1);break;
-  case 'spiky':shell(0.3,0.5,0.12);for(const [x,z] of [[-0.2,0.1],[0,0.16],[0.2,0.1],[-0.12,-0.12],[0.12,-0.12],[0,0]])head.add(part(0.14,0.2,0.14,hc,x,top+0.08,z,0.02));break;
-  case 'long':shell(0.5,0.8,0.1);H(0.12,0.62,D-0.1,-W/2+0.03,top-0.4,-0.03,0.05);H(0.12,0.62,D-0.1,W/2-0.03,top-0.4,-0.03,0.05);break;
-  case 'buns':shell(0.3,0.5,0.1);head.add(part(0.22,0.22,0.22,hc,-0.22,top+0.08,0,0.1));head.add(part(0.22,0.22,0.22,hc,0.22,top+0.08,0,0.1));break;
-  case 'mohawk':shell(0.12,0.3,0);head.add(part(0.12,0.22,D,hc,0,top+0.07,0,0.05));break;
-  case 'afro':head.add(part(headS+0.22,0.5,D+0.18,hc,0,top+0.0,-0.04,0.2));break;
-  case 'ponytail':shell(0.3,0.5,0.1);head.add(part(0.14,0.44,0.14,hc,0,top-0.28,-D/2-0.08,0.06));break;
- }
+ buildHair(O.hair,{head,hc,headS,part});
  // ---------- accessories (stackable add-ons) ----------
  const gold=0xf5c542, ac=O.accColor;
  if(AC.has('headband'))head.add(part(W+0.02,0.08,D+0.02,ac,0,top-0.2,0,0.02));
