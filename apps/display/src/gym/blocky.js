@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {FACE_IDS,RESTING,FaceCtl,resolveFace} from './faces.js';
 
 // ---- shared caches ----
 const geoCache=new Map();
@@ -26,7 +27,7 @@ function mergeJoints(root,outline){const joints=[];root.traverse(o=>{if(o.isGrou
 
 export const SKINS=[0xffdbb4,0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0x5c3a21];
 export const HAIR_STYLES=['none','short','spiky','long','buns','mohawk','afro','ponytail'];
-export const FACES=['dots','tall','happy','wink','wide','cool','sleepy','lashes','sparkle','angry','heart','calm'];
+export const FACES=FACE_IDS;   // 50 expressions, see faces.js
 export const TOPS=['tee','tank','crop','polo','jersey','longsleeve','hoodie','zip'];
 export const TOP_DESIGNS=['none','stripes','block','racing','logo','star','heart','pocket','sleeves'];
 export const BOTTOMS=['shorts','bike','capri','pants','joggers','tights','skirt'];
@@ -39,7 +40,7 @@ const darker=(c,f=0.78)=>new THREE.Color(c).multiplyScalar(f).getHex();
 const SLEEVE={tee:0.16,crop:0.16,polo:0.15,jersey:0.12,longsleeve:0.34,hoodie:0.34,zip:0.34,tank:0};
 
 export function buildCharacter(o={},{merge=true,outline=true}={}){
- const O={skin:SKINS[1],build:'regular',hair:'short',hairColor:0x3b2a20,face:'dots',top:'tee',topColor:0x3f8cff,topDesign:'none',designColor:0xffffff,bottom:'shorts',bottomColor:0x2b2f3a,bottomDesign:'none',bottomDesignColor:0xffffff,dress:'none',shoes:'sneaker',shoeColor:0xf5f5f5,soleColor:0xffffff,accessories:[],accColor:0xff5a5f,staff:false,height:1,width:1,...o};
+ const O={skin:SKINS[1],build:'regular',hair:'short',hairColor:0x3b2a20,face:'content',top:'tee',topColor:0x3f8cff,topDesign:'none',designColor:0xffffff,bottom:'shorts',bottomColor:0x2b2f3a,bottomDesign:'none',bottomDesignColor:0xffffff,dress:'none',shoes:'sneaker',shoeColor:0xf5f5f5,soleColor:0xffffff,accessories:[],accColor:0xff5a5f,staff:false,height:1,width:1,...o};
  if(O.accessory&&O.accessory!=='none')O.accessories=[...O.accessories,O.accessory];
  const AC=new Set(O.accessories);
  const B={slim:{w:0.9,a:0.85},regular:{w:1,a:1},broad:{w:1.12,a:1.2}}[O.build]||{w:1,a:1};
@@ -135,38 +136,10 @@ export function buildCharacter(o={},{merge=true,outline=true}={}){
  const P=(w,h,x,y,c,dz=0)=>head.add(part(w*F,h*F,0.02,c,x*F,fy+(y-fy)*F,fz+dz,0.004));
  const PB=(w,h,x,y,c)=>head.add(part(w*F,h*F,0.07,c,x*F,fy+(y-fy)*F,fz-0.005,0.006)); // brows poke through the fringe
  const ey=fy+0.02;
- const eye=(x,w,h,y=0)=>{P(w,h,x,ey+y,hlt);P(w*0.62,h*0.78,x,ey+y-h*0.04,dark,0.004);P(w*0.2,w*0.2,x+w*0.12,ey+y+h*0.16,hlt,0.008)};
- const dot=(x,w,h,y=0)=>{P(w,h,x,ey+y,dark);P(w*0.3,w*0.3,x+w*0.15,ey+y+h*0.2,hlt,0.004)};
- const arch=(x)=>{P(0.04,0.03,x-0.035,ey-0.005,dark);P(0.04,0.03,x+0.035,ey-0.005,dark);P(0.045,0.03,x,ey+0.02,dark)};
- const calm=(x)=>{P(0.04,0.026,x-0.035,ey+0.012,dark);P(0.04,0.026,x+0.035,ey+0.012,dark);P(0.05,0.026,x,ey-0.01,dark)};
- const heartE=(x)=>{const c=0xff4d6d;P(0.03,0.03,x-0.024,ey+0.03,c);P(0.03,0.03,x+0.024,ey+0.03,c);P(0.08,0.032,x,ey+0.005,c);P(0.045,0.03,x,ey-0.025,c);P(0.02,0.02,x,ey-0.048,c)};
- switch(O.face){
-  case 'dots':dot(-E,0.075,0.09);dot(E,0.075,0.09);break;
-  case 'tall':dot(-E,0.065,0.15);dot(E,0.065,0.15);break;
-  case 'happy':arch(-E);arch(E);break;
-  case 'wink':dot(-E,0.075,0.09);P(0.08,0.026,E,ey,dark);break;
-  case 'wide':eye(-E,0.1,0.12);eye(E,0.1,0.12);break;
-  case 'sleepy':eye(-E,0.1,0.12);eye(E,0.1,0.12);P(0.11,0.055,-E,ey+0.04,O.skin,0.006);P(0.11,0.055,E,ey+0.04,O.skin,0.006);P(0.1,0.02,-E,ey+0.012,dark,0.01);P(0.1,0.02,E,ey+0.012,dark,0.01);break;
-  case 'cool':dot(-E,0.09,0.06);dot(E,0.09,0.06);PB(0.09,0.024,-E,ey+0.06,O.hairColor);PB(0.09,0.024,E,ey+0.06,O.hairColor);break;
-  case 'lashes':eye(-E,0.1,0.12);eye(E,0.1,0.12);P(0.026,0.02,-E-0.055,ey+0.07,dark,0.006);P(0.026,0.02,E+0.055,ey+0.07,dark,0.006);P(0.026,0.02,-E-0.062,ey+0.045,dark,0.006);P(0.026,0.02,E+0.062,ey+0.045,dark,0.006);P(0.1,0.02,-E,ey+0.066,dark,0.006);P(0.1,0.02,E,ey+0.066,dark,0.006);break;
-  case 'sparkle':dot(-E,0.11,0.14);dot(E,0.11,0.14);P(0.032,0.032,-E-0.02,ey+0.03,hlt,0.01);P(0.032,0.032,E-0.02,ey+0.03,hlt,0.01);P(0.02,0.02,-E+0.025,ey-0.03,hlt,0.01);P(0.02,0.02,E+0.025,ey-0.03,hlt,0.01);break;
-  case 'angry':dot(-E,0.075,0.08,-0.01);dot(E,0.075,0.08,-0.01);PB(0.05,0.026,-E-0.03,ey+0.075,O.hairColor);PB(0.05,0.026,-E+0.025,ey+0.055,O.hairColor);PB(0.05,0.026,E+0.03,ey+0.075,O.hairColor);PB(0.05,0.026,E-0.025,ey+0.055,O.hairColor);break;
-  case 'heart':heartE(-E);heartE(E);break;
-  case 'calm':calm(-E);calm(E);break;
- }
- // mouth
- const my=fy-0.14, mc=0x8a3a3f;
- const smile=(w=0.1,c=mc)=>{P(w,0.022,0,my,c);P(0.026,0.022,-w/2-0.005,my+0.02,c);P(0.026,0.022,w/2+0.005,my+0.02,c)};
- switch(O.face){
-  case 'tall':case 'wide':case 'sparkle':P(0.075,0.07,0,my,0x5a2328);P(0.045,0.025,0,my-0.02,0xe8707a,0.004);break;
-  case 'happy':case 'heart':P(0.13,0.06,0,my+0.01,0x5a2328);P(0.13,0.026,0,my+0.03,0xffffff,0.004);break;
-  case 'sleepy':P(0.07,0.02,0,my,mc);break;
-  case 'cool':P(0.09,0.022,-0.005,my,mc);P(0.026,0.022,0.055,my+0.02,mc);break;
-  case 'angry':P(0.09,0.022,0,my,mc);P(0.026,0.022,-0.056,my-0.02,mc);P(0.026,0.022,0.056,my-0.02,mc);break;
-  case 'lashes':smile(0.09,0xd6405a);break;
-  case 'calm':smile(0.07);break;
-  default:smile();
- }
+ // face: one plane in front of the head carrying a painted expression (see faces.js); brows take the hair colour
+ const faceMat=new THREE.MeshStandardMaterial({transparent:true,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,depthWrite:false});
+ const faceMesh=new THREE.Mesh(new THREE.PlaneGeometry(0.60,0.45),faceMat);faceMesh.position.set(0,fy-0.05,headS*0.45+0.012);faceMesh.name='face';head.add(faceMesh);
+ const faceCtl=new FaceCtl(faceMesh,resolveFace(O.face),'#'+O.hairColor.toString(16).padStart(6,'0'),(O.faceSeed??Math.floor(Math.random()*1e9)));
  for(const s of [-1,1])head.add(part(0.05,0.12,0.1,O.skin,s*(headS/2+0.01),fy-0.02,0,0.02));
  // ---------- hair (shell wraps whole head) ----------
  const hc=O.hairColor, hh=headS*0.92, top=hh+0.02, W=headS+0.06, D=headS*0.9+0.06;
@@ -209,7 +182,7 @@ export function buildCharacter(o={},{merge=true,outline=true}={}){
  if(O.staff){torso.add(part(0.12,0.075,0.02,0xffffff,0.1*B.w,torsoH*0.72,td/2+0.012,0.01));torso.add(part(0.12,0.025,0.022,0xffd23f,0.1*B.w,torsoH*0.72+0.025,td/2+0.013,0.004))}
  if(merge)mergeJoints(root,outline);
  root.scale.set(O.width,O.height,O.width);
- root.userData.J=J;root.userData.baseY=hips.position.y;
+ root.userData.J=J;root.userData.baseY=hips.position.y;root.userData.face=faceCtl;
  return root;
 }
 
@@ -219,7 +192,7 @@ export function randomOptions(rnd=Math.random,{premium=false}={}){
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const pal=premium?[0x1b1c1f,0x2f3237,0xe9dfcb,0x6b7a5a,0x23324a,0x7a2e35,0xd2bf9c,0x4d5b66,0xc9a24b,0xb8694a]:[0x3f8cff,0xff5a5f,0x2ecc71,0xf5b700,0xab47bc,0x26c6da,0xff7043,0x8d6e63,0x111827,0xffffff,0xf472b6];
  const dress=rnd()<0.2?pick(DRESSES.slice(1)):'none';
- return {skin:pick(SKINS),build:pick(['slim','regular','broad']),hair:pick(HAIR_STYLES),hairColor:pick([0x1b1b1b,0x3b2a20,0x7a4a21,0xd9a441,0xe74c3c,0x8e44ad,0x2980b9,0xdddddd]),face:pick(FACES),
+ return {skin:pick(SKINS),build:pick(['slim','regular','broad']),hair:pick(HAIR_STYLES),hairColor:pick([0x1b1b1b,0x3b2a20,0x7a4a21,0xd9a441,0xe74c3c,0x8e44ad,0x2980b9,0xdddddd]),face:pick(RESTING),
   top:pick(TOPS),topColor:pick(pal),topDesign:rnd()<0.5?pick(TOP_DESIGNS):'none',designColor:pick(pal),
   bottom:pick(BOTTOMS),bottomColor:pick([0x2b2f3a,0x1f3a5f,0x7f1d1d,0x374151,0x0f766e]),bottomDesign:rnd()<0.4?pick(BOTTOM_DESIGNS):'none',bottomDesignColor:pick(pal),dress,
   shoes:pick(SHOES),shoeColor:pick([0xf5f5f5,0xff5a5f,0x1f2937,0x3f8cff,0x8d6e63]),

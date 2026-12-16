@@ -163,3 +163,8 @@ Note: search results only gave titles, so licence and price details above are fr
 - Staircase removed; floors are linked by a lift door on each west wall (people walk in, poof, appear on the other floor).
 - Floor 2 is 32x12: same width as before, longer. Mats, balls, bags, benches, mirrors, paintings.
 - Camera zoom changes per floor. Software-render timing only; real GPU test still open.
+
+## Faces v1 (2026-12-16)
+- 50 painted expressions (apps/display/src/gym/faces.js) replace the box-built faces: one smooth anti-aliased texture on a plane in front of the head, cached and shared, so nothing on the face is sub-pixel geometry that can shimmer.
+- Blink every 2.4-6 s, small side glances during blinks, expression changes go through a blink. Expressions follow activity (run, lift, stretch, social, entrance/exit, front-desk notice, tired late in hard sets). Each person has a resting face.
+- Old face ids map onto the new set (LEGACY in faces.js).
