@@ -86,7 +86,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         const y = scrollY; let k = 0; while (k < nA - 1 && y >= anchors[k + 1]) k++;
         const t = ease(clamp01((y - anchors[k]) / Math.max(1, anchors[k + 1] - anchors[k])));
         const logoT = k === nA - 1 ? t : 0, L = ease(clamp01(logoT / 0.8)), F = ease(clamp01((logoT - 0.62) / 0.38));
-        const kw = Math.min(w * 0.86, h * 0.86 * LW / LH, 880) / LW, lx = w / 2 - (LW / 2) * kw, ly = h / 2 - (LH / 2) * kw, wob = reduce ? 0 : 1, tm = time * 0.001;
+        const kw = Math.min(w * 0.56, h * 0.5 * LW / LH, 560) / LW, lx = w / 2 - (LW / 2) * kw, ly = h * 0.55 - (LH / 2) * kw, wob = reduce ? 0 : 1, tm = time * 0.001;
         [0, 1, 2].forEach((ri) => {
           // Each ribbon drifts, turns and ripples on its own slow loop (plus a nudge from scroll), independent of the others; the line is always
           // longer than the screen so it enters and leaves beyond the edges. Everything is a sum of slow sines, so the curves stay smooth.

@@ -172,9 +172,9 @@ html:has(.zr) { background: #0b0807; }
 .cur-ring.hot { width: 64px; height: 64px; margin: -14px 0 0 -14px; background: rgba(240, 207, 126, .12); border-color: rgba(255, 232, 170, .95); }
 .svc, .facts, .quotes figure, .faq details { transition: transform .35s var(--ease); transform-style: preserve-3d; }
 
-/* Snap: sections settle into place when you scroll close to them. Proximity only, so the tall pinned and finale sections still scroll freely. */
-html:has(.zr) { scroll-snap-type: y proximity; }
-.zr-hero, #welcome, #coaches, #visit, .zr-foot, #services { scroll-snap-align: start; }
+/* Snap: every section locks into place as you scroll, with smooth easing. The tall pinned and finale sections are taller than the screen, so they still scroll freely inside. */
+html:has(.zr) { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+.zr-hero, #welcome, #coaches, #visit, .zr-foot, #services, .finale { scroll-snap-align: start; }
 
 /* Depth: headings, figures and copy drift at different speeds as they cross the screen. */
 @supports (animation-timeline: view()) {
@@ -187,3 +187,4 @@ html:has(.zr) { scroll-snap-type: y proximity; }
 @keyframes dp-b { from { transform: translateY(90px); opacity: .25; } to { transform: none; opacity: 1; } }
 @keyframes dp-c { from { transform: translateY(150px); opacity: .25; } to { transform: none; opacity: 1; } }
 @keyframes dp-d { to { transform: translateY(-9svh); opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { html:has(.zr) { scroll-snap-type: none; scroll-behavior: auto; } }
