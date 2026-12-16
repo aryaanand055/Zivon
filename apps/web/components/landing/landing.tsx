@@ -6,6 +6,7 @@ import { Quotes } from "./quotes";
 import { RibbonsGL } from "./ribbons-gl";
 import { Manifesto } from "./manifesto";
 import { startFill } from "./title-fill";
+import { startGlare } from "./title-glare";
 import { ServicesPin } from "./services-pin";
 import { FAQS, RATING, REVIEWS, SERVICES, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
@@ -26,7 +27,8 @@ export function Landing() {
   useEffect(() => {
     if (!ready) return;
     const reel = document.querySelector<HTMLElement>(".reel"); if (!reel) return;
-    return startFill(reel, 2200, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const a = startFill(reel, 2200, matchMedia("(prefers-reduced-motion: reduce)").matches), b = startGlare(reel);
+    return () => { a(); b(); };
   }, [ready]);
 
   useEffect(() => {
@@ -80,9 +82,8 @@ export function Landing() {
         <section id="top" className="zr-hero" data-rk="0" aria-labelledby="h-top">
           <h1 id="h-top" className="reel" aria-label="Zivon">
             {"Zivon".split("").map((c, i) => <span key={i} className="ch" data-c={c} style={{ ["--i" as string]: i }} aria-hidden="true"><b data-c={c}>{c}</b></span>)}</h1>
-          <div className="hero-meta"><span>Kalapatti, Coimbatore</span><span>Open daily from 5:30 am</span></div>
+          <div className="hero-meta"><span>Kalapatti, Coimbatore</span><p className="tag">Don&rsquo;t wish for it. Work for it.</p><span>Open daily from 5:30 am</span></div>
           <div className="hero-foot">
-            <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
             <a className="cue" href="#welcome" onClick={go("welcome")}>Scroll</a>
           </div>
         </section>
@@ -98,14 +99,14 @@ export function Landing() {
             <img className="coach-img" src="/coaches.webp" alt="Two Zivon coaches, one with a kettlebell and one in a lunge" width="979" height="1100" loading="lazy" />
           </div>
           <Reveal className="anim-slide">
-            <h2 id="h-coaches">Every coach here is <em>certified.</em></h2>
+            <h2 id="h-coaches">Every coach here is certified</h2>
             <p className="lede">Your success is our goal. Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
-            <p className="who"><b>Krish</b> leads the studio and runs online sessions for a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
+            <p className="who"><b>Krish</b> leads the studio and runs online sessions for a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> and <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
           </Reveal>
         </section>
 
         <section id="visit" className="block visit" data-rk="4" aria-labelledby="h-visit">
-          <Reveal className="anim-wipe"><p className="script">Visit us</p><h2 id="h-visit">Come see it for yourself.</h2>
+          <Reveal className="anim-wipe"><h2 id="h-visit">Come see it for yourself</h2>
             <p className="lede">Memberships are set up in person, so you can try the floor first.</p></Reveal>
           <div className="visit-grid">
             <Reveal className="facts anim-slide">
@@ -131,7 +132,7 @@ export function Landing() {
 
         {/* the ribbons meet here and become the logo */}
         <section className="finale" data-rk="end" aria-label="The Zivon Fitness logo">
-          <div className="finale-stick"><p className="finale-line">Don&rsquo;t wish for it. <em>Work for it.</em></p></div>
+          <div className="finale-stick"><p className="finale-line">Don&rsquo;t wish for it. Work for it.</p></div>
         </section>
 
         <footer className="zr-foot">
@@ -141,7 +142,7 @@ export function Landing() {
             <ul className="links"><li><a href="#services" onClick={go("services")}>Services</a></li><li><a href="#coaches" onClick={go("coaches")}>Coaches</a></li><li><Link href="/privacy">Privacy Policy</Link></li><li><Link href="/login">Member login</Link></li></ul>
             <div className="follow"><h3>Follow</h3><a href={STUDIO.instagram} rel="noopener">Instagram</a><a href={STUDIO.youtube} rel="noopener">YouTube</a><a href={STUDIO.whatsapp} rel="noopener">WhatsApp</a><a href={STUDIO.reviews} rel="noopener">Google reviews</a></div>
           </div>
-          <p className="end">© {new Date().getFullYear()} Zivon Fitness, Kalapatti, Coimbatore · {STUDIO.phones.map((p) => p.label).join(" · ")}</p>
+          <p className="end">© {new Date().getFullYear()} Zivon Fitness, Kalapatti, Coimbatore. {STUDIO.phones.map((p) => p.label).join(", ")}</p>
         </footer>
       </main>
 

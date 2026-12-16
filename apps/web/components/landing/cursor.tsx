@@ -38,20 +38,9 @@ export function Cursor() {
       x += (tx - x) * 0.3; y += (ty - y) * 0.3;
       d.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     };
-    // Tilt: cards lean toward the pointer, then settle.
-    const tilts = Array.from(document.querySelectorAll<HTMLElement>(".svc, .facts, .quotes figure, .faq details"));
-    const offs = tilts.map((el) => {
-      const mv = (e: PointerEvent) => {
-        const b = el.getBoundingClientRect(), px = (e.clientX - b.left) / b.width - 0.5, py = (e.clientY - b.top) / b.height - 0.5;
-        el.style.transform = `perspective(900px) rotateX(${(-py * 6).toFixed(2)}deg) rotateY(${(px * 8).toFixed(2)}deg) translateZ(0)`;
-      };
-      const lv = () => { el.style.transform = ""; };
-      el.addEventListener("pointermove", mv); el.addEventListener("pointerleave", lv);
-      return () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerleave", lv); el.style.transform = ""; };
-    });
     addEventListener("pointermove", move, { passive: true }); document.addEventListener("pointerleave", leave); addEventListener("pointerdown", down); addEventListener("pointerup", up);
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); html.classList.remove("cur-on"); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up); document.removeEventListener("pointerleave", leave); offs.forEach((f) => f()); };
+    return () => { cancelAnimationFrame(raf); html.classList.remove("cur-on"); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up); document.removeEventListener("pointerleave", leave); };
   }, []);
   return <div ref={dot} className="cur-dot" aria-hidden="true"><div ref={inner} className="cur-in" /></div>;
 }

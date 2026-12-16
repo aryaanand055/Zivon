@@ -21,7 +21,7 @@ export function Quotes() {
           <figure key={r.name + k + i} style={{ animationDelay: k * 0.18 + "s" }}>
             <span className="q-mark" aria-hidden="true">&ldquo;</span>
             <blockquote><p>{trim(r.text)}</p></blockquote>
-            <figcaption>{r.name}{r.when ? ` · ${r.when}` : ""} · Google review</figcaption>
+            <figcaption>{r.name}, on Google{r.when ? `, ${r.when}` : ""}</figcaption>
           </figure>
         ))}
       </div>

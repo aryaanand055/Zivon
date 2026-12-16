@@ -28,7 +28,8 @@ export function ServicesPin() {
       if (mq.matches) { s.style.height = ""; t.style.transform = ""; cards.forEach((c) => { c.style.width = ""; c.classList.add("on"); }); return; }
       vw = document.documentElement.clientWidth;
       bw = vw < 760 ? vw * 0.66 : Math.min(Math.max(250, vw * 0.22), 330); aw = Math.min(bw * 2.05, vw * (vw < 760 ? 0.84 : 0.56));
-      dist = (n - 1) * Math.max(340, innerHeight * 0.62);
+      // One pixel of scroll moves the row one pixel sideways, so vertical and horizontal scrolling run at the same rate.
+      dist = (n - 1) * ((aw + bw) / 2 + g());
       s.style.height = innerHeight + dist + hold() + "px";
       top = s.getBoundingClientRect().top + scrollY;
       paint();
@@ -56,25 +57,26 @@ export function ServicesPin() {
     const ts = (e: TouchEvent) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; dir = ""; };
     const tm = (e: TouchEvent) => { if (mq.matches || !inView()) return; const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty; if (!dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dir = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (dir === "x") { e.preventDefault(); scrollBy({ top: -dx * 1.4, behavior: "instant" as ScrollBehavior }); tx = e.touches[0].clientX; } };
     document.fonts?.ready.then(measure); measure();
-    addEventListener("scroll", on, { passive: true }); addEventListener("resize", measure); mq.addEventListener("change", measure);
+    addEventListener("scroll", on, { passive: true }); let lw = innerWidth, lh = innerHeight;
+    const onResize = () => { if (innerWidth !== lw || Math.abs(innerHeight - lh) > 160) { lw = innerWidth; lh = innerHeight; measure(); } };
+    addEventListener("resize", onResize); mq.addEventListener("change", measure);
     s.addEventListener("wheel", wheel, { passive: false }); addEventListener("keydown", key);
     s.addEventListener("touchstart", ts, { passive: true }); s.addEventListener("touchmove", tm, { passive: false });
-    return () => { removeEventListener("scroll", on); removeEventListener("resize", measure); mq.removeEventListener("change", measure); s.removeEventListener("wheel", wheel); removeEventListener("keydown", key); s.removeEventListener("touchstart", ts); s.removeEventListener("touchmove", tm); cancelAnimationFrame(raf); };
+    return () => { removeEventListener("scroll", on); removeEventListener("resize", onResize); mq.removeEventListener("change", measure); s.removeEventListener("wheel", wheel); removeEventListener("keydown", key); s.removeEventListener("touchstart", ts); s.removeEventListener("touchmove", tm); cancelAnimationFrame(raf); };
   }, []);
 
   return (
     <section id="services" className="pin" ref={sec} aria-labelledby="h-services">
       <div className="pin-stick">
         <div className="pin-head">
-          <h2 id="h-services">Services that we offer.</h2>
-          <span className="pin-count" aria-live="polite"><b>{String(idx + 1).padStart(2, "0")}</b> / {SERVICES.length}</span>
+          <h2 id="h-services">Services that we offer</h2>
+          <span className="pin-count" aria-live="polite"><b>{idx + 1}</b> of {SERVICES.length}</span>
         </div>
         <ul className="pin-track" ref={track} aria-label="Our services">
           {SERVICES.map((s) => (
             <li key={s.n} className="svc" tabIndex={0} style={{ ["--n" as string]: SERVICES.indexOf(s) }}>
               <div className="svc-ph" aria-hidden="true">
                 {pics[`/services/${slug(s.name)}.jpg`] && <img src={`/services/${slug(s.name)}.jpg`} alt="" decoding="async" />}
-                <span className="svc-n">{s.n}</span>
               </div>
               <div className="svc-body"><h3>{s.name}</h3><p>{s.text}</p></div>
             </li>

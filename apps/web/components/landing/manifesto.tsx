@@ -37,7 +37,7 @@ export function Manifesto({ stats }: { stats: { v: string; l: string; gold?: boo
       <div className="mani-stick">
         <h2 id="h-welcome" className="mani-text">
           {LINES.map((ln, li) => (
-            <span className="ml" key={li}>{ln.split(" ").map((w) => <span className="mw" key={n++} style={{ ["--l" as string]: 0 }}>{w}&nbsp;</span>)}</span>
+            <span className="ml" key={li}>{ln.split(" ").map((w) => <span key={n}><span className="mw" key={n++} style={{ ["--l" as string]: 0 }}>{w}</span>{" "}</span>)}</span>
           ))}
         </h2>
         <p className="mani-tail">{TAIL}</p>
