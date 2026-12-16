@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
+    "prebuild": "pnpm --filter @zivon/shared build",
     "build": "next build",
     "lint": "echo ok",
     "test": "echo ok"
