@@ -31,7 +31,10 @@ export function Landing() {
     });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
-    document.querySelectorAll(".reveal, .pin, .zr-foot, .finale, .coach-fig").forEach((n) => io.observe(n));
+    document.querySelectorAll(".reveal, .zr-foot, .finale, .coach-fig").forEach((n) => io.observe(n));
+    // The services section is thousands of pixels tall, so "20% visible" would never happen: open it the moment its top edge nears the screen.
+    const pinIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); pinIo.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -10% 0px" });
+    document.querySelectorAll(".pin").forEach((n) => pinIo.observe(n));
     // which section is on screen (for the nav underline), and whether the hero has gone (for the header wordmark)
     const ids = ["top", ...NAV.map((n) => n.id)];
     let raf = 0;
@@ -42,7 +45,7 @@ export function Landing() {
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
     addEventListener("scroll", on, { passive: true }); tick();
-    return () => { off = true; clearTimeout(t1); io.disconnect(); removeEventListener("scroll", on); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
+    return () => { off = true; clearTimeout(t1); io.disconnect(); pinIo.disconnect(); removeEventListener("scroll", on); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
   }, []);
 
   const go = (id: string) => (e: React.MouseEvent) => {
