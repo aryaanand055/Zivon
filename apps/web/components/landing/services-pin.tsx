@@ -66,7 +66,7 @@ export function ServicesPin() {
     <section id="services" className="pin" ref={sec} aria-labelledby="h-services">
       <div className="pin-stick">
         <div className="pin-head">
-          <h2 id="h-services">Ten ways to move.</h2>
+          <h2 id="h-services">Services that we offer.</h2>
           <span className="pin-count" aria-live="polite"><b>{String(idx + 1).padStart(2, "0")}</b> / {SERVICES.length}</span>
         </div>
         <ul className="pin-track" ref={track} aria-label="Our services">

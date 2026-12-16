@@ -36,25 +36,29 @@ html:has(.zr) { background: #0b0807; }
 
 /* hero: the letters are a window onto footage (a moving gold and maroon texture until the studio film arrives) */
 .zr-hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px var(--pad) 48px; }
-.reel { position: relative; z-index: 0; margin: 0; text-align: center; font: 900 min(30vw, 56svh)/.95 "Playfair Display", var(--f-serif); letter-spacing: -.025em;
-  animation: rise 1.3s var(--ease) both; }
-/* A high-contrast display serif in satin gold with a deep maroon extrusion, and a thin hand-drawn swash that draws itself under the letters. */
-.reel span { position: relative; display: inline-block; z-index: 1;
+.reel { position: relative; z-index: 0; margin: 0; display: flex; justify-content: center; font: 900 min(30vw, 56svh)/.95 "Playfair Display", var(--f-serif); letter-spacing: -.025em; }
+/* Each letter lands on its own: a high-contrast serif in satin gold with a deep maroon extrusion; a thin swash draws itself under the word afterwards. */
+.reel .ch { position: relative; display: inline-block; z-index: 1; }
+.js .reel .ch { opacity: 0; }
+.js .zr.ready .reel .ch { animation: letter 1.15s var(--ease) calc(var(--i) * .17s + .15s) both; }
+@keyframes letter { from { opacity: 0; transform: translateY(.42em) rotate(-5deg) scale(.88); filter: blur(16px); } 60% { filter: blur(0); } to { opacity: 1; transform: none; filter: none; } }
+.reel .ch b { position: relative; display: inline-block; z-index: 1; font-weight: 900;
   background: linear-gradient(180deg, #fff1c4 0%, #f0cf7e 24%, #c9963b 50%, #8c5a1e 72%, #d9a84c 90%, #f6dc98 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 0 rgba(255,236,170,.35)) drop-shadow(0 18px 28px rgba(0,0,0,.55)); }
-.reel span::after { content: "Zivon"; position: absolute; inset: 0; z-index: 1; color: transparent;
-  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.7) 50%, transparent 62%) 0 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; animation: sheen 6s ease-in-out 2.4s infinite; }
-.reel::before { content: attr(data-text); position: absolute; left: 0; right: 0; top: 0; z-index: 0; color: #4a0f19; transform: translate(.02em, .035em); text-shadow: .01em .016em 0 #38090f, .02em .032em 0 #2a070b, .03em .048em 0 #1d0508; }
-.reel .swash { position: absolute; z-index: 2; left: 6%; right: 4%; bottom: 8%; width: 90%; height: 26%; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
-.reel .swash path { fill: none; stroke: #f6dc98; stroke-width: 3.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: draw 2.2s var(--ease) .9s forwards; }
+.reel .ch b::after { content: attr(data-c); position: absolute; inset: 0; z-index: 1; color: transparent;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.7) 50%, transparent 62%) 0 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; animation: sheen 6s ease-in-out calc(3s + var(--i) * .12s) infinite; }
+.reel .ch::before { content: attr(data-c); position: absolute; left: 0; top: 0; z-index: 0; color: #4a0f19; transform: translate(.02em, .035em); text-shadow: .01em .016em 0 #38090f, .02em .032em 0 #2a070b, .03em .048em 0 #1d0508; }
+.reel .swash { position: absolute; z-index: 2; left: 8%; width: 84%; bottom: 8%; height: 26%; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+.reel .swash path { fill: none; stroke: #f6dc98; stroke-width: 3.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 2400; stroke-dashoffset: 2400; }
+.js .zr.ready .reel .swash path { animation: draw 2.2s var(--ease) 1.2s forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes sheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -80% 0; } }
-@supports (animation-timeline: scroll()) { .reel span { animation: deepen linear both; animation-timeline: scroll(root); animation-range: 0 90svh; } }
+@supports (animation-timeline: scroll()) { .reel { animation: deepen linear both; animation-timeline: scroll(root); animation-range: 0 90svh; } }
 @keyframes deepen { to { transform: translateY(-6svh) scale(.94); letter-spacing: -.01em; } }
 @keyframes pan { 0% { background-position: 0% 30%; } 50% { background-position: 70% 60%; } 100% { background-position: 100% 20%; } }
 @keyframes rise { from { opacity: 0; transform: translateY(50px) scale(.96); } }
-.hero-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 28px; animation: rise 1.2s var(--ease) 1s both; }
+.hero-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 28px; }
 .tag { margin: 0; font: italic 400 clamp(26px, 3.2vw, 48px)/1.1 var(--f-serif); }
 .tag em { color: var(--gold); }
 .cue { font: 500 12px/1 var(--f-text); letter-spacing: .3em; text-transform: uppercase; color: var(--mute) !important; text-decoration: none; padding-bottom: 36px; position: relative; }
@@ -217,3 +221,20 @@ html:has(.zr) { scroll-behavior: smooth; }
 
 /* Footer: the brand name at the top, signed in big script. */
 .foot-brand { margin: 0 0 clamp(34px, 5vw, 64px); text-align: center; font: 400 clamp(64px, 13vw, 190px)/1 var(--f-sign); color: #f0cf7e; text-shadow: 0 6px 30px rgba(0,0,0,.45); white-space: nowrap; overflow: hidden; }
+
+/* Intro order: the title first, then everything else fades in once the letters have landed. */
+.zr-nav, .hero-foot, .ribbons, .zr-logo, .quick { transition: opacity 1.2s var(--ease); }
+.js .zr:not(.go) .zr-nav, .js .zr:not(.go) .hero-foot, .js .zr:not(.go) .ribbons, .js .zr:not(.go) .zr-logo, .js .zr:not(.go) .quick { opacity: 0; pointer-events: none; }
+.js .zr:not(.go) .hero-foot { transform: translateY(18px); } .hero-foot { transition: opacity 1.2s var(--ease), transform 1.2s var(--ease); }
+html.js:has(.zr:not(.go)) { overflow: hidden; }
+
+/* The home screen melts into the darker sections below instead of ending on a hard edge. */
+.zr-hero { position: relative; }
+.zr-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 42svh; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(3,2,2,0) 0%, rgba(3,2,2,.2) 40%, rgba(3,2,2,.62) 100%); }
+.zr-hero .hero-foot, .zr-hero .reel { position: relative; z-index: 3; }
+.zr-hero .reel { z-index: 0; }
+
+/* Less empty scrolling between the last section and the footer. */
+.finale { height: 175svh; }
+#visit { padding-bottom: clamp(30px, 5svh, 60px); }
+.faq { margin-bottom: 0; }

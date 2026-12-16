@@ -18,9 +18,16 @@ export function Landing() {
   const [app, setApp] = useState<string | null>(null);
   const [active, setActive] = useState("");
   const [past, setPast] = useState(false);
+  const [ready, setReady] = useState(false), [go0, setGo0] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.add("js");
+    // The title only appears once its font is in (so it never flashes in a fallback face); the rest of the page follows after the letters land.
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let t1 = 0, off = false;
+    Promise.race([Promise.all([document.fonts.load('900 1em "Playfair Display"'), document.fonts.load('400 1em "Pinyon Script"')]), new Promise((r) => setTimeout(r, 3000))]).then(() => {
+      if (off) return; setReady(true); t1 = window.setTimeout(() => setGo0(true), reduce ? 0 : 2300);
+    });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
@@ -34,7 +41,7 @@ export function Landing() {
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
     addEventListener("scroll", on, { passive: true }); tick();
-    return () => { io.disconnect(); removeEventListener("scroll", on); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
+    return () => { off = true; clearTimeout(t1); io.disconnect(); removeEventListener("scroll", on); cancelAnimationFrame(raf); document.documentElement.classList.remove("js"); };
   }, []);
 
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -43,7 +50,7 @@ export function Landing() {
   };
 
   return (
-    <div className={"zr" + (past ? " past" : "")}>
+    <div className={"zr" + (past ? " past" : "") + (ready ? " ready" : "") + (go0 ? " go" : "")}>
       <a className="skip" href="#content">Skip to content</a>
       <RibbonsGL />
       <Cursor />
@@ -58,7 +65,8 @@ export function Landing() {
 
       <main id="content">
         <section id="top" className="zr-hero" data-rk="0" aria-labelledby="h-top">
-          <h1 id="h-top" className="reel" aria-label="Zivon" data-text="Zivon"><span>Zivon</span>
+          <h1 id="h-top" className="reel" aria-label="Zivon">
+            {"Zivon".split("").map((c, i) => <span key={i} className="ch" data-c={c} style={{ ["--i" as string]: i }} aria-hidden="true"><b data-c={c}>{c}</b></span>)}
             <svg className="swash" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><path d="M14 214 C 190 150, 330 250, 520 178 S 840 60, 986 96 C 1010 104, 1004 132, 972 128" /></svg></h1>
           <div className="hero-foot">
             <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>

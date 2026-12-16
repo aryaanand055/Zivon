@@ -46,8 +46,11 @@ export const RATING = { score: "4.8", count: 395 };
 export const REVIEWS: { name: string; when?: string; text: string }[] = [
   { name: "Hari K.", when: "4 months ago", text: "I’ve had a great experience at Zivon Fitness. The gym is always clean and hygienic, creating a comfortable environment to work out. The premium-quality equipment is well maintained, and there’s a great variety for both strength and cardio training. The overall atmosphere is motivating, Highly recommended for anyone looking for a premium fitness experience!" },
   { name: "Karthikeyan D.", when: "4 months ago", text: "I’ve had a great experience at Zivon Fitness Studio. The gym has a clean, welcoming environment with well-maintained equipment, making every workout enjoyable." },
-  { name: "A Zivon member", text: "A good place to workout with neat environment and ambience." },
-  { name: "A Zivon member", text: "Very good service from the trainers. It is probably the best gym in the locality." },
+  { name: "Damien B.", when: "4 months ago", text: "My stress relieve place after a long day at work. Quality gym equipments surrounded by profesional coaches. The best place to plan your next transformation (if you listen to the coach of course)." },
+  { name: "Ragulan E.", when: "4 months ago", text: "Best gym in the Kalapatti localty. The gym is well equipped. Highly recommended if u want a good transformation in a short span of time. The owner of the gym is very welcoming and friendly." },
+  { name: "Vinod A.", when: "4 months ago", text: "The best environment to workout i have encountered in the locality. This place is a boon for me to get back to my norm self. The trainers are very encouraging and they push us to the exact right limits of what our body could really do." },
+  { name: "Aaditya", when: "8 months ago", text: "I joined Zivon Fitness Centre with a goal to completely transform myself and the results speak for themselves. The trainers here played a major role in my journey. The environment is energetic and pushes you to be better every day." },
+  { name: "Hari Priya", text: "Great gym with a friendly and motivating atmosphere. Prasath Master provides excellent guidance and training for both beginners and regular gym-goers. He is supportive, approachable, and helps everyone train with proper technique. Highly recommended!" },
   { name: "A Zivon member", text: "I experience a serene atmosphere every day during my workout visits." },
 ];
 
