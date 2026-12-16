@@ -35,8 +35,8 @@ function Scene({ onFail }: { onFail: () => void }) {
       r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
       el.appendChild(r.domElement);
       const scene = new THREE.Scene();
-      const pm = new THREE.PMREMGenerator(r); const env = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environment = env; (scene as any).environmentIntensity = 0.55;
-      const key = new THREE.DirectionalLight(0xfff0d0, 3.2); key.position.set(-700, 260, 260); scene.add(key);
+      const pm = new THREE.PMREMGenerator(r); const env = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environment = env; (scene as any).environmentIntensity = 0.35;
+      const key = new THREE.DirectionalLight(0xfff0d0, 4.6); key.position.set(-700, 260, 260); scene.add(key);
       const rim = new THREE.DirectionalLight(0xffc27a, 0.9); rim.position.set(700, -200, 300); scene.add(rim);
       const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -3000, 3000); cam.position.z = 1000;
 
@@ -47,9 +47,9 @@ function Scene({ onFail }: { onFail: () => void }) {
       vid.src = "/media/satin.mp4"; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto"; vid.crossOrigin = "anonymous";
       const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace; vtex.wrapS = vtex.wrapT = THREE.MirroredRepeatWrapping;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {});
-      for (const m of [gold]) { m.map = vtex; m.color.set(0xffe8c0); m.metalness = 0; m.roughness = 0.72; m.clearcoat = 0; m.sheen = 0.9; m.sheenColor = new THREE.Color(0xffc870); m.sheenRoughness = 0.55; m.needsUpdate = true; }
+      for (const m of [gold]) { m.map = vtex; m.color.set(0xe6c78e); m.metalness = 0; m.roughness = 0.95; m.clearcoat = 0; m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffd98a); m.sheenRoughness = 0.7; m.specularIntensity = 0.18; m.envMapIntensity = 0.55; m.needsUpdate = true; }
       const mats = [gold, white, gold.clone()];
-      mats[2].map = vtex; white.roughness = 0.7; white.sheen = 0.6;
+      mats[2].map = vtex; white.roughness = 0.92; white.sheen = 0.3; white.specularIntensity = 0.18; white.envMapIntensity = 0.55;
       const meshes = [0, 1, 2].map((i) => {
         const g = new THREE.BufferGeometry(), n = (M + 1) * (C + 1);
         g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -73,6 +73,8 @@ function Scene({ onFail }: { onFail: () => void }) {
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
       };
 
+      // Each ribbon lives on its own depth layer, so one always passes cleanly in front of or behind another and they never cut through each other.
+      const ZOFF = [-420, 0, 420];
       const MOT = [
         { th0: 0.1, thA: 1.0, thF: 0.17, thP: 0.4, cxA: 0.3, cxF: 0.11, cxP: 1.1, cyA: 0.3, cyF: 0.09, cyP: 2.3, sA: 0.12, scr: 0.8 },
         { th0: 2.44, thA: 0.85, thF: 0.13, thP: 2.1, cxA: 0.28, cxF: 0.1, cxP: 3.0, cyA: 0.3, cyF: 0.14, cyP: 0.7, sA: 0.1, scr: -0.9 },
@@ -90,11 +92,12 @@ function Scene({ onFail }: { onFail: () => void }) {
           // longer than the screen so it enters and leaves beyond the edges. Everything is a sum of slow sines, so the curves stay smooth.
           const m = MOT[ri], D = Math.hypot(w, h), th = m.th0 + m.thA * Math.sin(tm * m.thF + m.thP + y * 0.0007 * m.scr), dx = Math.cos(th), dy = Math.sin(th);
           const cx = w * (0.5 + m.cxA * Math.sin(tm * m.cxF + m.cxP + y * 0.0005 * m.scr)), cy = h * (0.5 + m.cyA * Math.sin(tm * m.cyF + m.cyP - y * 0.0006 * m.scr)), amp = m.sA * Math.min(w, h);
+          const late = ri === 2 ? 1 - ease(clamp01((y - (anchors[1] ?? 0) * 0.55) / (h * 1.1))) : 0;
           const tgp = LOGO[ri].map((q): Pt => [lx + q[0] * kw, ly + q[1] * kw]), SL = bezierSamples(tgp, M);
           const S: Pt[] = [];
           for (let i = 0; i <= M; i++) {
             const sv = lerp(-1, 1, i / M), off = amp * (Math.sin(sv * 2.3 + m.thP + tm * 0.32) + 0.45 * Math.sin(sv * 4.7 + m.cxP - tm * 0.24));
-            const fx = cx + dx * sv * D * 0.8 - dy * off, fy = cy + dy * sv * D * 0.8 + dx * off;
+            const sh = (sv + late * 2.1) * D * 0.8, fx = cx + dx * sh - dy * off, fy = cy + dy * sh + dx * off;
             S.push([lerp(fx, SL[i][0], L), lerp(fy, SL[i][1], L)]);
           }
           const wf = WIDTH[ri].flow * (ri === 1 ? 2.4 : 1.5) * Math.min(1, w / 900 + 0.35);
@@ -102,7 +105,7 @@ function Scene({ onFail }: { onFail: () => void }) {
           for (let i = 0; i <= M; i++) {
             const u = i / M, p = S[i], q = S[Math.min(M, i + 1)], o = S[Math.max(0, i - 1)];
             T.set(q[0] - o[0], -(q[1] - o[1]), 0).normalize();
-            const phi = PHASE[ri] + u * TURNS[ri] * 0.6 * Math.PI * 2 + twistAcc * SPEED[ri] * wob;
+            const phi = 1.1 * Math.sin(PHASE[ri] + u * TURNS[ri] * 0.6 * Math.PI * 2 + twistAcc * SPEED[ri] * wob);
             const cs = Math.cos(phi) * (1 - L) + L, sn = Math.sin(phi) * (1 - L);
             Wv.set(-T.y * cs, T.x * cs, sn).normalize();            // width direction, twisted about the tangent
             Nv.crossVectors(T, Wv).normalize();                        // surface normal
@@ -113,7 +116,7 @@ function Scene({ onFail }: { onFail: () => void }) {
               const c = j / C - 0.5, cup = c * c * wid * 0.55 * (1 - L * 0.7);
               const pl = (1 - L) * wid * (0.1 * Math.sin(c * 9 + u * 11 + PHASE[ri] + tm * 0.5) + 0.025 * Math.sin(c * 15 - u * 9 + tm * 0.6)) * (1 - Math.abs(Math.sin(phi)) * 0.5);
               const o2 = rip + cup + pl;
-              pos.setXYZ(i * (C + 1) + j, p[0] + Wv.x * wid * c + Nv.x * o2, -p[1] + Wv.y * wid * c + Nv.y * o2, Wv.z * wid * c + Nv.z * o2);
+              pos.setXYZ(i * (C + 1) + j, p[0] + Wv.x * wid * c + Nv.x * o2, -p[1] + Wv.y * wid * c + Nv.y * o2, Wv.z * wid * c + Nv.z * o2 + ZOFF[ri] * (1 - L));
             }
           }
           pos.needsUpdate = true; meshes[ri].geometry.computeVertexNormals();
