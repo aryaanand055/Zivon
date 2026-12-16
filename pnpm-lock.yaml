@@ -180,6 +180,9 @@ importers:
       '@fontsource/pinyon-script':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/unbounded':
         specifier: ^5.3.1
         version: 5.3.1
@@ -793,6 +796,9 @@ packages:
 
   '@fontsource/pinyon-script@5.3.1':
     resolution: {integrity: sha512-lvUyvf5/mXGIUbzA2qxtnXT2o8scyLDXfpP0Fa3mbLQE0/qwg13KZSW+A2rwMWjSXNOXGbfkfJmMcwpCXuWX1g==}
+
+  '@fontsource/playfair-display@5.3.1':
+    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
 
   '@fontsource/unbounded@5.3.1':
     resolution: {integrity: sha512-X1xvgcIEPHZ3CdsDlp/s7F8LNNg6IzuIuGKqd8QU6MHcrD9J2+AL3kcb/KO8M+4mS4aS9fEnKrEGWDt4sSK0Ew==}
@@ -5541,6 +5547,8 @@ snapshots:
   '@fontsource/instrument-serif@5.3.1': {}
 
   '@fontsource/pinyon-script@5.3.1': {}
+
+  '@fontsource/playfair-display@5.3.1': {}
 
   '@fontsource/unbounded@5.3.1': {}
 

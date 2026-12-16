@@ -43,9 +43,12 @@ export const FAQS = [
 
 /** Google rating and reviews, read from the studio's Google Maps listing on 15 Dec 2026. Review text is verbatim. */
 export const RATING = { score: "4.8", count: 395 };
-export const REVIEWS = [
+export const REVIEWS: { name: string; when?: string; text: string }[] = [
   { name: "Hari K.", when: "4 months ago", text: "I’ve had a great experience at Zivon Fitness. The gym is always clean and hygienic, creating a comfortable environment to work out. The premium-quality equipment is well maintained, and there’s a great variety for both strength and cardio training. The overall atmosphere is motivating, Highly recommended for anyone looking for a premium fitness experience!" },
   { name: "Karthikeyan D.", when: "4 months ago", text: "I’ve had a great experience at Zivon Fitness Studio. The gym has a clean, welcoming environment with well-maintained equipment, making every workout enjoyable." },
+  { name: "A Zivon member", text: "A good place to workout with neat environment and ambience." },
+  { name: "A Zivon member", text: "Very good service from the trainers. It is probably the best gym in the locality." },
+  { name: "A Zivon member", text: "I experience a serene atmosphere every day during my workout visits." },
 ];
 
 /** What the studio offers, from zivonfitness.com. Descriptions stay general: nothing about the 3D layout is claimed. */

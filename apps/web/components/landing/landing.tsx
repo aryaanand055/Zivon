@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cursor } from "./cursor";
+import { Quotes } from "./quotes";
 import { RibbonsGL } from "./ribbons-gl";
 import { ServicesPin } from "./services-pin";
 import { FAQS, RATING, REVIEWS, STUDIO } from "./content";
@@ -57,7 +58,8 @@ export function Landing() {
 
       <main id="content">
         <section id="top" className="zr-hero" data-rk="0" aria-labelledby="h-top">
-          <h1 id="h-top" className="reel" aria-label="Zivon" data-text="ZIVON"><span>ZIVON</span></h1>
+          <h1 id="h-top" className="reel" aria-label="Zivon" data-text="Zivon"><span>Zivon</span>
+            <svg className="swash" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><path d="M14 214 C 190 150, 330 250, 520 178 S 840 60, 986 96 C 1010 104, 1004 132, 972 128" /></svg></h1>
           <div className="hero-foot">
             <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
             <a className="cue" href="#welcome" onClick={go("welcome")}>Scroll</a>
@@ -66,7 +68,7 @@ export function Landing() {
 
         <section id="welcome" className="block split" data-rk="1" aria-labelledby="h-welcome">
           <Reveal className="anim-wipe"><h2 id="h-welcome">Everyone here is <em>working on something.</em></h2></Reveal>
-          <Reveal className="anim-rise"><p className="lede">A neighbourhood studio in Kalapatti with certified coaches and a routine for every age. Come in, look around, and start where you are.</p></Reveal>
+          <Reveal className="anim-blur"><p className="lede">A neighbourhood studio in Kalapatti with certified coaches and a routine for every age. Come in, look around, and start where you are.</p></Reveal>
           <Reveal className="stats anim-rise">
             <div><b className="gold">{RATING.score}</b><span>Google rating</span></div>
             <div><b>{RATING.count}</b><span>Reviews</span></div>
@@ -102,17 +104,15 @@ export function Landing() {
             </Reveal>
             <Reveal className="map anim-zoom"><iframe title="Zivon Fitness on Google Maps" src={STUDIO.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></Reveal>
           </div>
-          <section className="reviews" aria-labelledby="h-reviews">
+          <Reveal className="reviews-wrap anim-blur"><section className="reviews" aria-labelledby="h-reviews">
             <h2 id="h-reviews"><span className="score">{RATING.score}</span> on Google, from {RATING.count} reviews</h2>
-            <div className="quotes">
-              {REVIEWS.map((r) => <Reveal key={r.name} className="anim-rise"><figure><blockquote><p>{r.text}</p></blockquote><figcaption>{r.name} · Google review, {r.when}</figcaption></figure></Reveal>)}
-            </div>
+            <Quotes />
             <a className="more" href={STUDIO.reviews} rel="noopener">Read all reviews on Google</a>
-          </section>
-          <section className="faq" aria-labelledby="h-faq">
+          </section></Reveal>
+          <Reveal className="faq-wrap anim-rise"><section className="faq" aria-labelledby="h-faq">
             <h2 id="h-faq">Good to know</h2>
             {FAQS.map((f) => (<details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>))}
-          </section>
+          </section></Reveal>
         </section>
 
         {/* the ribbons meet here and become the logo */}
@@ -121,6 +121,7 @@ export function Landing() {
         </section>
 
         <footer className="zr-foot">
+          <p className="foot-brand" aria-hidden="true">Zivon Fitness</p>
           <div className="cols">
             <div><h3>Visit</h3><address>{STUDIO.address.map((l) => <span key={l}>{l}</span>)}<span>{STUDIO.hours}</span></address></div>
             <ul className="links"><li><a href="#services" onClick={go("services")}>Services</a></li><li><a href="#coaches" onClick={go("coaches")}>Coaches</a></li><li><Link href="/privacy">Privacy Policy</Link></li><li><Link href="/login">Member login</Link></li></ul>

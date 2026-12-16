@@ -47,7 +47,12 @@ function Scene({ onFail }: { onFail: () => void }) {
       vid.src = "/media/satin.mp4"; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto"; vid.crossOrigin = "anonymous";
       const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace; vtex.wrapS = vtex.wrapT = THREE.MirroredRepeatWrapping;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {});
-      for (const m of [gold]) { m.map = vtex; m.color.set(0xe6c78e); m.metalness = 0; m.roughness = 0.95; m.clearcoat = 0; m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffd98a); m.sheenRoughness = 0.7; m.specularIntensity = 0.18; m.envMapIntensity = 0.55; m.needsUpdate = true; }
+      for (const m of [gold]) { m.map = vtex; m.color.set(0xd9bd88); m.metalness = 0; m.roughness = 0.95; m.clearcoat = 0; m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffd98a); m.sheenRoughness = 0.7; m.specularIntensity = 0.18; m.envMapIntensity = 0.55; m.needsUpdate = true; }
+      // Fine woven grain, so the cloth has a surface instead of a smooth plastic sheen.
+      const wv = document.createElement("canvas"); wv.width = wv.height = 128; const wx = wv.getContext("2d")!;
+      for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const v = ((x / 2 + y / 2) % 2 ? 170 : 90) + Math.random() * 50; wx.fillStyle = `rgb(${v},${v},${v})`; wx.fillRect(x, y, 2, 2); }
+      const weave = new THREE.CanvasTexture(wv); weave.wrapS = weave.wrapT = THREE.RepeatWrapping; weave.repeat.set(26, 120);
+      for (const m of [gold, white]) { m.bumpMap = weave; m.bumpScale = 1.6; m.vertexColors = true; m.needsUpdate = true; }
       const mats = [gold, white, gold.clone()];
       mats[2].map = vtex; white.roughness = 0.92; white.sheen = 0.3; white.specularIntensity = 0.18; white.envMapIntensity = 0.55;
       const meshes = [0, 1, 2].map((i) => {
@@ -57,6 +62,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         const uv = new Float32Array(n * 2);
         for (let a = 0; a <= M; a++) for (let b = 0; b <= C; b++) { const q = a * (C + 1) + b; uv[q * 2] = b / C; uv[q * 2 + 1] = (a / M) * 1.6 + i * 0.37; }
         g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
         const idx: number[] = [];
         for (let a = 0; a < M; a++) for (let b = 0; b < C; b++) { const i0 = a * (C + 1) + b, i1 = i0 + 1, i2 = i0 + C + 1, i3 = i2 + 1; idx.push(i0, i2, i1, i1, i2, i3); }
         g.setIndex(idx);
@@ -85,7 +91,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         const nA = anchors.length - 1; if (nA < 1) return;
         const y = scrollY; let k = 0; while (k < nA - 1 && y >= anchors[k + 1]) k++;
         const t = ease(clamp01((y - anchors[k]) / Math.max(1, anchors[k + 1] - anchors[k])));
-        const logoT = k === nA - 1 ? t : 0, L = ease(clamp01(logoT / 0.8)), F = ease(clamp01((logoT - 0.62) / 0.38));
+        const logoT = k === nA - 1 ? t : 0, L = ease(clamp01(logoT / 0.55)), F = ease(clamp01((logoT - 0.42) / 0.3));
         const kw = Math.min(w * 0.56, h * 0.5 * LW / LH, 560) / LW, lx = w / 2 - (LW / 2) * kw, ly = h * 0.55 - (LH / 2) * kw, wob = reduce ? 0 : 1, tm = time * 0.001;
         [0, 1, 2].forEach((ri) => {
           // Each ribbon drifts, turns and ripples on its own slow loop (plus a nudge from scroll), independent of the others; the line is always
@@ -101,7 +107,7 @@ function Scene({ onFail }: { onFail: () => void }) {
             S.push([lerp(fx, SL[i][0], L), lerp(fy, SL[i][1], L)]);
           }
           const wf = WIDTH[ri].flow * (ri === 1 ? 2.4 : 1.5) * Math.min(1, w / 900 + 0.35);
-          const pos = (meshes[ri].geometry.getAttribute("position") as any);
+          const pos = (meshes[ri].geometry.getAttribute("position") as any), col = (meshes[ri].geometry.getAttribute("color") as any);
           for (let i = 0; i <= M; i++) {
             const u = i / M, p = S[i], q = S[Math.min(M, i + 1)], o = S[Math.max(0, i - 1)];
             T.set(q[0] - o[0], -(q[1] - o[1]), 0).normalize();
@@ -116,10 +122,12 @@ function Scene({ onFail }: { onFail: () => void }) {
               const c = j / C - 0.5, cup = c * c * wid * 0.55 * (1 - L * 0.7);
               const pl = (1 - L) * wid * (0.1 * Math.sin(c * 9 + u * 11 + PHASE[ri] + tm * 0.5) + 0.025 * Math.sin(c * 15 - u * 9 + tm * 0.6)) * (1 - Math.abs(Math.sin(phi)) * 0.5);
               const o2 = rip + cup + pl;
+              const sh = Math.min(1, Math.max(0.5, 0.8 + 3.2 * (rip + pl) / Math.max(1, wid)) * (1 - 0.22 * Math.pow(Math.abs(c) * 2, 3) * (1 - L)) * (1 - 0.1 * Math.abs(Math.sin(phi)) * (1 - L)));
+              col.setXYZ(i * (C + 1) + j, sh, sh * 0.97, sh * 0.93);
               pos.setXYZ(i * (C + 1) + j, p[0] + Wv.x * wid * c + Nv.x * o2, -p[1] + Wv.y * wid * c + Nv.y * o2, Wv.z * wid * c + Nv.z * o2 + ZOFF[ri] * (1 - L));
             }
           }
-          pos.needsUpdate = true; meshes[ri].geometry.computeVertexNormals();
+          pos.needsUpdate = true; col.needsUpdate = true; meshes[ri].geometry.computeVertexNormals();
           mats[ri].opacity = 1 - F;
         });
         r.render(scene, cam);

@@ -1,6 +1,8 @@
 import "@fontsource/big-shoulders-display/700";
 import "@fontsource/big-shoulders-display/900";
 import "@fontsource/pinyon-script/400";
+import "@fontsource/playfair-display/800.css";
+import "@fontsource/playfair-display/900.css";
 import "@fontsource-variable/fraunces/full.css";
 import "@fontsource/anton/400";
 import "@fontsource-variable/inter-tight";

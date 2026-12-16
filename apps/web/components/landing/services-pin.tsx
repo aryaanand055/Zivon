@@ -21,27 +21,45 @@ export function ServicesPin() {
   useEffect(() => {
     const s = sec.current, t = track.current; if (!s || !t) return;
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
-    let dist = 0, top = 0, raf = 0, last = -1;
+    const cards = Array.from(t.children) as HTMLElement[], n = cards.length, g = () => parseFloat(getComputedStyle(t).columnGap) || 20;
+    let dist = 0, top = 0, raf = 0, last = -1, bw = 280, aw = 520, vw = 1200;
+    const hold = () => innerHeight * 0.55;           // the last card stays centred for a moment before the page moves on
     const measure = () => {
-      if (mq.matches) { s.style.height = ""; t.style.transform = ""; return; }
-      const vw = document.documentElement.clientWidth, pad = parseFloat(getComputedStyle(t).paddingLeft) || 0;
-      dist = Math.max(0, t.scrollWidth - vw + pad * 0.4);
-      s.style.height = innerHeight + dist + "px";
+      if (mq.matches) { s.style.height = ""; t.style.transform = ""; cards.forEach((c) => { c.style.width = ""; c.classList.add("on"); }); return; }
+      vw = document.documentElement.clientWidth;
+      bw = vw < 760 ? vw * 0.66 : Math.min(Math.max(250, vw * 0.22), 330); aw = Math.min(bw * 2.05, vw * (vw < 760 ? 0.84 : 0.56));
+      dist = (n - 1) * Math.max(340, innerHeight * 0.62);
+      s.style.height = innerHeight + dist + hold() + "px";
       top = s.getBoundingClientRect().top + scrollY;
       paint();
     };
+    const sm = (x: number) => x * x * (3 - 2 * x);
+    // Layout is driven by one number, f: which card sits in the middle (fractional while scrolling). Cards near f widen, the rest stay narrow.
     const paint = () => {
       raf = 0; if (mq.matches) return;
-      const p = dist ? Math.max(0, Math.min(1, (scrollY - top) / dist)) : 0;
-      t.style.transform = `translate3d(${(-p * dist).toFixed(1)}px,0,0)`;
+      const p = dist ? Math.max(0, Math.min(1, (scrollY - top) / dist)) : 0, f = p * (n - 1), gap = g();
+      const w: number[] = [];
+      for (let i = 0; i < n; i++) { const b = sm(Math.max(0, 1 - Math.abs(f - i))); w.push(bw + (aw - bw) * b); cards[i].style.width = w[i].toFixed(1) + "px"; cards[i].style.setProperty("--b", b.toFixed(3)); cards[i].classList.toggle("on", b > 0.55); }
+      let x = 0; const c: number[] = [];
+      for (let i = 0; i < n; i++) { c.push(x + w[i] / 2); x += w[i] + gap; }
+      const lo = Math.floor(f), hi = Math.min(n - 1, lo + 1), cc = c[lo] + (c[hi] - c[lo]) * (f - lo);
+      t.style.transform = `translate3d(${(vw / 2 - cc).toFixed(1)}px,0,0)`;
       if (bar.current) bar.current.style.transform = `scaleX(${p.toFixed(3)})`;
-      const i = Math.min(SERVICES.length - 1, Math.round(p * (SERVICES.length - 1)));
-      if (i !== last) { last = i; setIdx(i); }
+      const i = Math.round(f); if (i !== last) { last = i; setIdx(i); }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    // Sideways input (trackpad swipe, shift+wheel, arrow keys, touch swipe) also moves the section along.
+    const inView = () => { const r = s.getBoundingClientRect(); return r.top <= 1 && r.bottom >= innerHeight - 1; };
+    const wheel = (e: WheelEvent) => { if (mq.matches || !inView()) return; const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; if (Math.abs(dx) > Math.abs(e.shiftKey ? 0 : e.deltaY) && Math.abs(dx) > 0) { e.preventDefault(); scrollBy({ top: dx, behavior: "instant" as ScrollBehavior }); } };
+    const key = (e: KeyboardEvent) => { if (mq.matches || !inView() || (e.target as HTMLElement)?.closest?.("input, textarea")) return; if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); scrollBy({ top: (e.key === "ArrowRight" ? 1 : -1) * Math.max(340, innerHeight * 0.62), behavior: "smooth" }); } };
+    let tx = 0, ty = 0, dir = "";
+    const ts = (e: TouchEvent) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; dir = ""; };
+    const tm = (e: TouchEvent) => { if (mq.matches || !inView()) return; const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty; if (!dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dir = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (dir === "x") { e.preventDefault(); scrollBy({ top: -dx * 1.4, behavior: "instant" as ScrollBehavior }); tx = e.touches[0].clientX; } };
     document.fonts?.ready.then(measure); measure();
     addEventListener("scroll", on, { passive: true }); addEventListener("resize", measure); mq.addEventListener("change", measure);
-        return () => { removeEventListener("scroll", on); removeEventListener("resize", measure); mq.removeEventListener("change", measure); cancelAnimationFrame(raf); };
+    s.addEventListener("wheel", wheel, { passive: false }); addEventListener("keydown", key);
+    s.addEventListener("touchstart", ts, { passive: true }); s.addEventListener("touchmove", tm, { passive: false });
+    return () => { removeEventListener("scroll", on); removeEventListener("resize", measure); mq.removeEventListener("change", measure); s.removeEventListener("wheel", wheel); removeEventListener("keydown", key); s.removeEventListener("touchstart", ts); s.removeEventListener("touchmove", tm); cancelAnimationFrame(raf); };
   }, []);
 
   return (
