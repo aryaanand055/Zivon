@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Cursor } from "./cursor";
 import { Quotes } from "./quotes";
 import { RibbonsGL } from "./ribbons-gl";
+import { Manifesto } from "./manifesto";
 import { ServicesPin } from "./services-pin";
-import { FAQS, RATING, REVIEWS, STUDIO } from "./content";
+import { FAQS, RATING, REVIEWS, SERVICES, STUDIO } from "./content";
 import { me, home } from "../../lib/api";
 
 function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -74,16 +75,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="welcome" className="block split" data-rk="1" aria-labelledby="h-welcome">
-          <Reveal className="anim-wipe"><h2 id="h-welcome">Everyone here is <em>working on something.</em></h2></Reveal>
-          <Reveal className="anim-blur"><p className="lede">A neighbourhood studio in Kalapatti with certified coaches and a routine for every age. Come in, look around, and start where you are.</p></Reveal>
-          <Reveal className="stats anim-rise">
-            <div><b className="gold">{RATING.score}</b><span>Google rating</span></div>
-            <div><b>{RATING.count}</b><span>Reviews</span></div>
-            <div><b>10</b><span>Ways to train</span></div>
-            <div><b>5:30</b><span>Doors open, am</span></div>
-          </Reveal>
-        </section>
+        <Manifesto stats={[{ v: String(RATING.score), l: "Google rating", gold: true }, { v: String(RATING.count), l: "Reviews" }, { v: String(SERVICES.length), l: "Services" }, { v: "5:30", l: "Doors open, am" }]} />
 
         <div data-rk="2" className="rk" aria-hidden="true" />
         <ServicesPin />
