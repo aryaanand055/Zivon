@@ -30,7 +30,7 @@ export function Landing() {
     });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
-    document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
+    document.querySelectorAll(".reveal, .pin, .zr-foot, .finale, .coach-fig").forEach((n) => io.observe(n));
     // which section is on screen (for the nav underline), and whether the hero has gone (for the header wordmark)
     const ids = ["top", ...NAV.map((n) => n.id)];
     let raf = 0;
@@ -52,7 +52,8 @@ export function Landing() {
   return (
     <div className={"zr" + (past ? " past" : "") + (ready ? " ready" : "") + (go0 ? " go" : "")}>
       <a className="skip" href="#content">Skip to content</a>
-      <RibbonsGL />
+      <RibbonsGL layer="back" />
+      <RibbonsGL layer="front" />
       <Cursor />
 
       <header className="zr-nav">
@@ -66,8 +67,7 @@ export function Landing() {
       <main id="content">
         <section id="top" className="zr-hero" data-rk="0" aria-labelledby="h-top">
           <h1 id="h-top" className="reel" aria-label="Zivon">
-            {"Zivon".split("").map((c, i) => <span key={i} className="ch" data-c={c} style={{ ["--i" as string]: i }} aria-hidden="true"><b data-c={c}>{c}</b></span>)}
-            <svg className="swash" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><path d="M14 214 C 190 150, 330 250, 520 178 S 840 60, 986 96 C 1010 104, 1004 132, 972 128" /></svg></h1>
+            {"Zivon".split("").map((c, i) => <span key={i} className="ch" data-c={c} style={{ ["--i" as string]: i }} aria-hidden="true"><b data-c={c}>{c}</b></span>)}</h1>
           <div className="hero-foot">
             <p className="tag">Don&rsquo;t wish for it. <em>Work for it.</em></p>
             <a className="cue" href="#welcome" onClick={go("welcome")}>Scroll</a>
@@ -89,11 +89,13 @@ export function Landing() {
         <ServicesPin />
 
         <section id="coaches" className="block coaches" data-rk="3" aria-labelledby="h-coaches">
-          <Reveal className="photo anim-zoom"><div className="slot">Photo: Krish coaching on the floor</div></Reveal>
+          <div className="coach-fig" aria-hidden="false">
+            <span className="coach-word" aria-hidden="true">CERTIFIED</span>
+            <img className="coach-img" src="/coaches.webp" alt="Two Zivon coaches, one with a kettlebell and one in a lunge" width="979" height="1100" loading="lazy" />
+          </div>
           <Reveal className="anim-slide">
-            <p className="script">Coaches who care</p>
-            <h2 id="h-coaches">Your success is <em>our</em> goal.</h2>
-            <p className="lede">Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
+            <h2 id="h-coaches">Every coach here is <em>certified.</em></h2>
+            <p className="lede">Your success is our goal. Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
             <p className="who"><b>Krish</b> leads the studio and runs online sessions for a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> · <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
           </Reveal>
         </section>

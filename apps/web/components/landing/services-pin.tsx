@@ -71,7 +71,7 @@ export function ServicesPin() {
         </div>
         <ul className="pin-track" ref={track} aria-label="Our services">
           {SERVICES.map((s) => (
-            <li key={s.n} className="svc" tabIndex={0}>
+            <li key={s.n} className="svc" tabIndex={0} style={{ ["--n" as string]: SERVICES.indexOf(s) }}>
               <div className="svc-ph" aria-hidden="true">
                 {pics[`/services/${slug(s.name)}.jpg`] && <img src={`/services/${slug(s.name)}.jpg`} alt="" decoding="async" />}
                 <span className="svc-n">{s.n}</span>

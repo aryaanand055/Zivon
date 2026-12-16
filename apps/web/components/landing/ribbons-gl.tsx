@@ -10,18 +10,20 @@ import { Ribbons, FLOW, LOGO, WIDTH, TURNS, PHASE, SPEED, LW, LH, bezierSamples,
  */
 const M = 170, C = 16; // rows along, columns across
 
-export function RibbonsGL() {
+export function RibbonsGL({ layer = "back" }: { layer?: "back" | "front" }) {
   const [mode, setMode] = useState<"gl" | "2d" | null>(null);
   useEffect(() => {
     try { const c = document.createElement("canvas"); setMode(c.getContext("webgl2") || c.getContext("webgl") ? "gl" : "2d"); } catch { setMode("2d"); }
     if ((navigator as any).connection?.saveData) setMode("2d");
   }, []);
   if (mode === null) return null;
-  return mode === "gl" ? <Scene onFail={() => setMode("2d")} /> : <Ribbons />;
+  return mode === "gl" ? <Scene layer={layer} onFail={() => setMode("2d")} /> : layer === "back" ? <Ribbons /> : null;
 }
 
-function Scene({ onFail }: { onFail: () => void }) {
+function Scene({ onFail, layer }: { onFail: () => void; layer: "back" | "front" }) {
   const host = useRef<HTMLDivElement>(null), img = useRef<HTMLImageElement>(null);
+  // Two canvases share the three ribbons: one sits behind the title, the other in front of it.
+  const MINE = layer === "back" ? [0] : [1, 2];
 
   useEffect(() => {
     let dead = false, raf = 0, cleanup = () => {};
@@ -66,7 +68,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         const idx: number[] = [];
         for (let a = 0; a < M; a++) for (let b = 0; b < C; b++) { const i0 = a * (C + 1) + b, i1 = i0 + 1, i2 = i0 + C + 1, i3 = i2 + 1; idx.push(i0, i2, i1, i1, i2, i3); }
         g.setIndex(idx);
-        const m = new THREE.Mesh(g, mats[i]); m.frustumCulled = false; m.renderOrder = [0, 2, 1][i]; scene.add(m); return m;
+        const m = new THREE.Mesh(g, mats[i]); m.frustumCulled = false; m.renderOrder = [0, 2, 1][i]; if (MINE.includes(i)) scene.add(m); return m;
       });
 
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -77,6 +79,7 @@ function Scene({ onFail }: { onFail: () => void }) {
         anchors = Array.from(document.querySelectorAll<HTMLElement>("[data-rk]")).map((a) => {
           const rr = a.getBoundingClientRect(), top = rr.top + scrollY; return a.dataset.rk === "end" ? top + rr.height - h : top - h * 0.35;
         }).map((v, i, arr) => Math.max(v, i ? arr[i - 1] + 1 : 0)); anchors[0] = 0;
+        const e = anchors.length - 1; if (e > 1) anchors[e - 1] = Math.min(anchors[e] - 1, Math.max(anchors[e - 1], anchors[e] - h * 0.8));
       };
 
       // Each ribbon lives on its own depth layer, so one always passes cleanly in front of or behind another and they never cut through each other.
@@ -91,9 +94,10 @@ function Scene({ onFail }: { onFail: () => void }) {
         const nA = anchors.length - 1; if (nA < 1) return;
         const y = scrollY; let k = 0; while (k < nA - 1 && y >= anchors[k + 1]) k++;
         const t = ease(clamp01((y - anchors[k]) / Math.max(1, anchors[k + 1] - anchors[k])));
-        const logoT = k === nA - 1 ? t : 0, L = ease(clamp01(logoT / 0.55)), F = ease(clamp01((logoT - 0.42) / 0.3));
+        const logoT = k === nA - 1 ? t : 0, L = ease(clamp01(logoT / 0.78)), F = ease(clamp01((logoT - 0.74) / 0.26));
         const kw = Math.min(w * 0.56, h * 0.5 * LW / LH, 560) / LW, lx = w / 2 - (LW / 2) * kw, ly = h * 0.55 - (LH / 2) * kw, wob = reduce ? 0 : 1, tm = time * 0.001;
         [0, 1, 2].forEach((ri) => {
+          if (!MINE.includes(ri)) return;
           // Each ribbon drifts, turns and ripples on its own slow loop (plus a nudge from scroll), independent of the others; the line is always
           // longer than the screen so it enters and leaves beyond the edges. Everything is a sum of slow sines, so the curves stay smooth.
           const m = MOT[ri], D = Math.hypot(w, h), th = m.th0 + m.thA * Math.sin(tm * m.thF + m.thP + y * 0.0007 * m.scr), dx = Math.cos(th), dy = Math.sin(th);
@@ -152,7 +156,7 @@ function Scene({ onFail }: { onFail: () => void }) {
   }, [onFail]);
 
   return (<>
-    <div ref={host} className="ribbons gl" aria-hidden="true" />
-    <img ref={img} className="zr-logo" src="/zivon-logo.png" alt="" aria-hidden="true" style={{ opacity: 0 }} />
+    <div ref={host} className={"ribbons gl " + layer} aria-hidden="true" />
+    {layer === "back" && <img ref={img} className="zr-logo" src="/zivon-logo.png" alt="" aria-hidden="true" style={{ opacity: 0 }} />}
   </>);
 }
