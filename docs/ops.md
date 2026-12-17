@@ -22,3 +22,8 @@
 2. Start the database and API at boot (Docker Desktop "start on login" with `restart: unless-stopped`, or a Windows service/Task Scheduler task running `pnpm --filter @zivon/api start`).
 3. Drill: with the UPS connected, pull the wall plug, confirm the PC stays up and scans still arrive, then wait for shutdown and restore power. The site and device scans should return without anyone touching the PC. The device keeps scans while the server is down and sends them when it returns, so nothing is lost; the API stores each scan once.
 Not yet tested on the real studio PC, UPS or device.
+
+## Cloud deployment: scanner relay
+The API runs on Render (HTTPS only) but the eSSL device speaks plain HTTP. Run `ops/essl-relay.mjs` on the studio PC
+(`UPSTREAM=https://<render-url> RELAY_PORT=4000 node ops/essl-relay.mjs`; Node 20+), stop the local API first so port 4000 is free,
+and keep the device pointed at the PC's address. If the cloud is down the relay returns 503 and the device keeps its scans.
