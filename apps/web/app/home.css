@@ -334,3 +334,14 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
   -webkit-background-clip: text; background-clip: text; opacity: var(--gi, 0); }
 .reel:not(.filled) .ch::after { visibility: hidden; }
 .svc { contain: layout paint; } /* not on the track: paint containment would clip the cards that sit off its box */
+
+/* Coach stage: two slots; a figure rises in from below and leaves by fading out to its side. */
+.coach-stage { position: relative; z-index: 1; width: 100%; height: min(78svh, 620px); }
+.cf { position: absolute; bottom: 0; height: calc(100% * var(--s, 1)); width: auto; max-width: 62%; object-fit: contain; object-position: bottom;
+  opacity: 0; transform: translate(-50%, 60px); transition: opacity .8s var(--ease), transform .9s var(--ease); }
+.cf[data-slot="0"] { left: 30%; } .cf[data-slot="1"] { left: 70%; }
+.cf.off { transition: none; }
+.cf.in { opacity: 1; transform: translate(-50%, 0); }
+.cf.out[data-slot="0"] { opacity: 0; transform: translate(calc(-50% - 70px), 0); }
+.cf.out[data-slot="1"] { opacity: 0; transform: translate(calc(-50% + 70px), 0); }
+@media (max-width: 760px) { .coach-stage { height: min(56svh, 460px); } .cf { max-width: 58%; } }

@@ -5,6 +5,7 @@ import { Cursor } from "./cursor";
 import { Quotes } from "./quotes";
 import { RibbonsGL } from "./ribbons-gl";
 import { Manifesto } from "./manifesto";
+import { CoachStage } from "./coach-stage";
 import { startFill } from "./title-fill";
 import { startGlare } from "./title-glare";
 import { ServicesPin } from "./services-pin";
@@ -97,7 +98,7 @@ export function Landing() {
         <section id="coaches" className="block coaches" data-rk="3" aria-labelledby="h-coaches">
           <div className="coach-fig" aria-hidden="false">
             <span className="coach-word" aria-hidden="true">CERTIFIED</span>
-            <img className="coach-img" src="/coaches.webp" alt="Two Zivon coaches, one with a kettlebell and one in a lunge" width="979" height="1100" loading="lazy" />
+            <CoachStage />
           </div>
           <Reveal className="anim-slide">
             <h2 id="h-coaches">We care for you</h2>
