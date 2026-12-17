@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: zivon-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @zivon/shared build && pnpm --filter @zivon/display build && pnpm --filter @zivon/api build
+    startCommand: cd apps/api && npx prisma migrate deploy && node dist/main.js
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: "10000"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
