@@ -89,7 +89,7 @@ export function Landing() {
           </div>
         </section>
 
-        <Manifesto stats={[{ v: String(RATING.score), l: "Google rating", gold: true }, { v: String(RATING.count), l: "Reviews" }, { v: String(SERVICES.length), l: "Services" }, { v: "5:30", l: "Doors open, am" }]} />
+        <Manifesto stats={[{ v: String(RATING.score), l: "Google rating", gold: true }, { v: "15+", l: "Services" }, { v: "5:30", l: "Doors open, am" }]} />
 
         <div data-rk="2" className="rk" aria-hidden="true" />
         <ServicesPin />
@@ -100,8 +100,8 @@ export function Landing() {
             <img className="coach-img" src="/coaches.webp" alt="Two Zivon coaches, one with a kettlebell and one in a lunge" width="979" height="1100" loading="lazy" />
           </div>
           <Reveal className="anim-slide">
-            <h2 id="h-coaches">Every coach here is certified</h2>
-            <p className="lede">Your success is our goal. Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
+            <h2 id="h-coaches">We care for you</h2>
+            <p className="lede">Every coach here is certified, and your success is our goal. Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
             <p className="who"><b>Krish</b> leads the studio and runs online sessions for a following of thousands. <a href={STUDIO.instagram} rel="noopener">Instagram</a> and <a href={STUDIO.youtube} rel="noopener">YouTube</a></p>
           </Reveal>
         </section>

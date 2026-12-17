@@ -2,9 +2,9 @@
 import { useEffect, useRef } from "react";
 
 const LINES = [
-  "Not a gym that sells you a number.",
-  "A quiet room where people",
-  "get steadily, visibly stronger.",
+  "We just don't count reps for you.",
+  "We give you a place",
+  "you want to come back to.",
 ];
 const TAIL = "Start where you are.";
 
