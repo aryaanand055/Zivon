@@ -82,7 +82,7 @@ export function Landing() {
 
       <main id="content">
         <section id="top" className="zr-hero" data-rk="0" aria-labelledby="h-top">
-          <h1 id="h-top" className="reel" aria-label="Zivon">
+          <h1 id="h-top" className="reel" aria-label="Zivon Fitness, gym and fitness studio in Kalapatti, Coimbatore">
             {"Zivon".split("").map((c, i) => <span key={i} className="ch" data-c={c} style={{ ["--i" as string]: i }} aria-hidden="true"><b data-c={c}>{c}</b></span>)}</h1>
           <div className="hero-meta"><span>Kalapatti, Coimbatore</span><p className="tag">Don&rsquo;t wish for it. Work for it.</p><span>Open daily from 5:30 am</span></div>
           <div className="hero-foot">

@@ -3,7 +3,8 @@ import "../landing.css";
 import { STUDIO } from "../../components/landing/content";
 
 export const metadata = {
-  title: "Privacy policy · Zivon Fitness",
+  title: { absolute: "Privacy policy | Zivon Fitness" },
+  robots: { index: true, follow: true },
   description: "What Zivon Fitness collects about members and visitors, why, and how to ask us to change or remove it.",
   alternates: { canonical: "/privacy" },
 };

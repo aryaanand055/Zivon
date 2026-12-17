@@ -76,7 +76,7 @@ export function ServicesPin() {
           {SERVICES.map((s) => (
             <li key={s.n} className="svc" tabIndex={0} style={{ ["--n" as string]: SERVICES.indexOf(s) }}>
               <div className="svc-ph" aria-hidden="true">
-                {pics[`/services/${slug(s.name)}.jpg`] && <img src={`/services/${slug(s.name)}.jpg`} alt="" decoding="async" />}
+                {pics[`/services/${slug(s.name)}.jpg`] && <img src={`/services/${slug(s.name)}.jpg`} alt={`${s.name} at Zivon Fitness`} decoding="async" loading="lazy" />}
               </div>
               <span className="svc-n">{s.n}</span>
                 <div className="svc-body"><h3>{s.name}</h3><p>{s.text}</p></div>
