@@ -333,4 +333,4 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, -60%), rgba(255, 249, 230, .95) 0, rgba(255, 238, 196, .4) 28%, transparent 58%);
   -webkit-background-clip: text; background-clip: text; opacity: var(--gi, 0); }
 .reel:not(.filled) .ch::after { visibility: hidden; }
-.pin-track, .svc { contain: layout paint; }
+.svc { contain: layout paint; } /* not on the track: paint containment would clip the cards that sit off its box */

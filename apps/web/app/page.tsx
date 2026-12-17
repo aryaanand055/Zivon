@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
   title: "Zivon Fitness · Gym, personal training and classes in Kalapatti, Coimbatore",
-  description: "Zivon Fitness in Kalapatti, Coimbatore: cardio, strength training, personal training, cross training, yoga, Zumba and kids fitness. Open daily, 5:30 am to 12 noon and 4 to 9 pm.",
+  description: "Zivon Fitness in Kalapatti, Coimbatore: strength training, cardio, personal training, yoga, Zumba, CrossFit and online sessions. Open daily, 5:30 am to 12 noon and 4 to 9 pm.",
   openGraph: { title: "Zivon Fitness · Don't wish for it. Work for it.", description: "A calm, well-lit gym and fitness studio in Kalapatti, Coimbatore.", type: "website", locale: "en_IN", siteName: "Zivon Fitness", images: [{ url: "/og.png", width: 1200, height: 630, alt: "The Zivon Fitness gym floor, black and gold, with members training" }] },
   twitter: { card: "summary_large_image", title: "Zivon Fitness · Don't wish for it. Work for it.", description: "Gym, personal training and classes in Kalapatti, Coimbatore.", images: ["/og.png"] },
 };
