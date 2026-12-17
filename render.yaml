@@ -5,7 +5,7 @@ services:
     region: singapore
     plan: free
     branch: main
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @zivon/shared build && pnpm --filter @zivon/display build && pnpm --filter @zivon/api build
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @zivon/shared build && pnpm --filter @zivon/display build && pnpm --filter @zivon/api build
     startCommand: cd apps/api && npx prisma migrate deploy && node dist/main.js
     healthCheckPath: /api/health/ready
     envVars:
