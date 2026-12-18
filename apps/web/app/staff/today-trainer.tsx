@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, errText } from "../../lib/api";
+import { TableSkel } from "../../components/skeleton";
 
 interface Client { subscriptionId: string; personId: string; name: string; memberCode: string | null; packageName: string; status: string; endDate: string | null; sessionsTotal: number | null; sessionsUsed: number; sessionsLeft: number | null }
 
@@ -19,7 +20,7 @@ export default function TrainerToday() {
       <span><Link href="/staff/members/new"><button>Register client</button></Link></span></div>
     {msg && <p className="ok">{msg}</p>}{error && <p className="err">{error}</p>}
     <section className="card">
-      {!rows ? <p className="mute">Loading…</p> : rows.length === 0 ? <p className="empty">No clients assigned to you yet. Pick yourself as the trainer when you sell a training package.</p> : (
+      {!rows ? <TableSkel cols={5} rows={5} /> : rows.length === 0 ? <p className="empty">No clients assigned to you yet. Pick yourself as the trainer when you sell a training package.</p> : (
         <table><thead><tr><th>Client</th><th>Package</th><th>Sessions left</th><th>Ends</th><th /></tr></thead><tbody>
           {rows.map((c) => (<tr key={c.subscriptionId}>
             <td><Link href={`/staff/members/${c.personId}`}>{c.name}</Link><div className="mute">{c.memberCode}</div></td>

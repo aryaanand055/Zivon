@@ -4,6 +4,8 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
 import { useUser } from "../../../../lib/user-context";
+import { fmtDate } from "../../../../lib/member";
+import { Bar, PageSkel } from "../../../../components/skeleton";
 
 interface Person { id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
@@ -12,12 +14,36 @@ interface Pkg { id: string; name: string; pricePaise: number; requiresTrainer: b
 interface Detail extends Sub { sessionsUsed: number; sessionUses: { id: string; usedOn: string; source: string }[]; trainerId: string | null; events: { id: string; action: string; reason: string | null; at: string }[];
   payments?: { id: string; amountPaise: number; method: string; status: string; reference: string | null; receivedAt: string; invoice: { invoiceNumber: string } | null; refunds: { amountPaise: number }[] }[] }
 
+const LIVE = ["active", "pending", "scheduled", "paused"];
+
+function progress(s: Sub) {
+  if (!s.endDate) return null;
+  const a = new Date(s.startDate).getTime(), b = new Date(s.endDate).getTime(), n = Date.now();
+  return b <= a ? 100 : Math.max(0, Math.min(100, Math.round(((n - a) / (b - a)) * 100)));
+}
+
+/** Biometric (device) ID: shown as text, edited only when asked. */
+function BiometricId({ person, canEdit, onSaved }: { person: Person; canEdit: boolean; onSaved: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState(person.member.deviceUserId ?? "");
+  const [err, setErr] = useState("");
+  const save = async () => {
+    setErr("");
+    try { await api(`/people/${person.id}`, "PATCH", { deviceUserId: v.trim() || null }); setEdit(false); onSaved(); } catch (e) { setErr(errText(e)); }
+  };
+  if (!edit) return (<span className="bio">{person.member.deviceUserId ?? <span className="mute">Not set</span>}
+    {canEdit && <button type="button" className="link" onClick={() => { setV(person.member.deviceUserId ?? ""); setEdit(true); }}>{person.member.deviceUserId ? "Change" : "Set"}</button>}</span>);
+  return (<span><span className="bio"><input autoFocus aria-label="Biometric ID on the entrance device" inputMode="numeric" maxLength={20} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") setEdit(false); }} />
+    <button type="button" className="small" onClick={save}>Save</button><button type="button" className="link" onClick={() => setEdit(false)}>Cancel</button></span>
+    {err && <span className="err" style={{ display: "block", fontSize: 13 }}>{err}</span>}</span>);
+}
+
 export default function Profile() {
   const { id } = useParams<{ id: string }>();
   const isAdmin = useUser().role === "ADMIN";
   const [p, setP] = useState<Person | null>(null);
   const [err, setErr] = useState("");
-  const [subs, setSubs] = useState<Sub[]>([]);
+  const [subs, setSubs] = useState<Sub[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState("");
@@ -26,45 +52,64 @@ export default function Profile() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
   if (err) return <div className="card"><h1>Member</h1><p className="err">{err}</p></div>;
-  if (!p) return <p className="mute">Loading…</p>;
+  if (!p || !subs) return (<div role="status" aria-label="Loading"><Bar w={120} h={12} /><div style={{ margin: "14px 0 22px" }}><Bar w={320} h={44} /></div>
+    <div className="sk-figs"><div><Bar w={90} h={10} /><Bar w={120} h={18} mt={8} /></div><div><Bar w={90} h={10} /><Bar w={120} h={18} mt={8} /></div><div><Bar w={90} h={10} /><Bar w={120} h={18} mt={8} /></div></div>
+    <PageSkel blocks={1} rows={3} cols={4} /></div>);
 
   const setStatus = async (status: string) => {
     const reason = window.prompt(`Reason to set this member ${status}?`); if (!reason) return;
     try { await api(`/people/${id}/status`, "POST", { status, reason }); await load(); } catch (e) { setNote(errText(e)); }
   };
+  const current = subs.filter((s) => LIVE.includes(s.status));
+  const past = subs.filter((s) => !LIVE.includes(s.status));
+  const sel = open ? subs.find((s) => s.id === open) : null;
   return (<>
-    <div className="card">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
-      <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")}>{p.status}</span></h1>
-      <p>{p.member.memberCode} · {p.phone}{p.email ? ` · ${p.email}` : ""}</p>
-      <p className="mute">Device user ID: {p.member.deviceUserId ?? "not set"} · Biometric consent: {p.member.biometricConsentAt ? p.member.biometricConsentAt.slice(0, 10) : "none"}
-        {p.member.guardianName ? ` · Guardian: ${p.member.guardianName} (${p.member.guardianContact})` : ""}</p>
-      <p>Balance due: <strong>{money(p.balanceDuePaise)}</strong></p>
-      {isAdmin && <p>
-        {p.status === "active" && <><button className="ghost" onClick={() => setStatus("suspended")}>Suspend</button>{" "}<button className="ghost" onClick={() => setStatus("archived")}>Archive</button>{" "}</>}
-        {p.status !== "active" && <><button className="ghost" onClick={() => setStatus("active")}>{p.status === "archived" ? "Restore" : "Unsuspend"}</button>{" "}</>}
-        <button className="ghost" onClick={async () => { if (!confirm("Reset to the default password and sign them out?")) return;
-          try { const r = await api<{ defaultPassword: string }>(`/people/${id}/reset-password`, "POST"); setNote(`Password reset. New default password: ${r.defaultPassword}`); } catch (e) { setNote(errText(e)); } }}>Reset password</button></p>}
-      {note && <p className="ok">{note}</p>}
+    <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
+    <div className="pf-head">
+      <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")} style={{ verticalAlign: "middle" }}>{p.status}</span></h1>
+      {isAdmin && <div className="pf-tools">
+        {p.status === "active" && <><button className="link" onClick={() => setStatus("suspended")}>Suspend</button><button className="link" onClick={() => setStatus("archived")}>Archive</button></>}
+        {p.status !== "active" && <button className="link" onClick={() => setStatus("active")}>{p.status === "archived" ? "Restore" : "Unsuspend"}</button>}
+        <button className="link" onClick={async () => { if (!confirm("Reset to the default password and sign them out?")) return;
+          try { const r = await api<{ defaultPassword: string }>(`/people/${id}/reset-password`, "POST"); setNote(`Password reset. New default password: ${r.defaultPassword}`); } catch (e) { setNote(errText(e)); } }}>Reset password</button>
+      </div>}
     </div>
+    <dl className="pf-facts">
+      <div><dt>Member ID</dt><dd>{p.member.memberCode}</dd></div>
+      <div><dt>Phone</dt><dd>{p.phone}</dd></div>
+      {p.email && <div><dt>Email</dt><dd style={{ fontFamily: "var(--body)" }}>{p.email}</dd></div>}
+      <div><dt>Biometric ID</dt><dd><BiometricId person={p} canEdit={isAdmin} onSaved={load} /></dd></div>
+      {p.balanceDuePaise > 0 && <div><dt>Balance due</dt><dd className="due">{money(p.balanceDuePaise)}</dd></div>}
+      {p.member.guardianName && <div><dt>Guardian</dt><dd style={{ fontFamily: "var(--body)" }}>{p.member.guardianName} ({p.member.guardianContact})</dd></div>}
+      {p.member.biometricConsentAt && <div><dt>Biometric consent</dt><dd>{p.member.biometricConsentAt.slice(0, 10)}</dd></div>}
+    </dl>
+    {note && <p className="ok">{note}</p>}
 
-    {isAdmin && <RewardsCard personId={id} />}
+    <div className="sec-head first"><h2>Memberships</h2>
+      {!adding && p.status !== "archived" && <button onClick={() => setAdding(true)}>New membership</button>}</div>
+    {adding && <NewMembership personId={id} onDone={() => { setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
+    {current.length === 0 ? <p className="empty">No active membership. {p.status !== "archived" ? "Add one with the button above." : ""}</p> : (
+      <div className="ms-grid">{current.map((s) => { const pr = progress(s); return (
+        <article key={s.id} className={"ms" + (open === s.id ? " sel" : "")}>
+          <h3>{s.packageName} <span className={"pill" + (s.status === "active" ? "" : " flag")} style={{ verticalAlign: "middle", fontSize: 11.5 }}>{s.status}</span></h3>
+          <div className="when">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}</div>
+          {pr !== null && <div className="meter" aria-hidden="true"><i style={{ width: pr + "%" }} /></div>}
+          <div className="row2"><span>{s.sessionsTotal != null ? `${s.sessionsTotal} sessions` : pr !== null ? `${100 - pr}% of the term left` : ""}</span>
+            <span>{s.isComplimentary ? "Complimentary" : money(s.priceFinalPaise)}{s.balanceDuePaise > 0 && <> · <span className="due">{money(s.balanceDuePaise)} due</span></>}</span></div>
+          <div className="foot"><span className="mute">{s.trainer ? `Trainer ${s.trainer.fullName}` : ""}</span>
+            <button className="small ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : s.balanceDuePaise > 0 ? "Pay or manage" : "Manage"}</button></div>
+        </article>); })}</div>)}
+    {sel && <div className="reveal" style={{ marginTop: 22 }}><SubscriptionPanel key={sel.id} id={sel.id} isAdmin={isAdmin} onChange={load} /></div>}
+
+    {past.length > 0 && (<details className="fold" style={{ marginTop: 34 }}><summary>Past memberships<small>{past.length}</small></summary><div className="in">
+      <table className="hist"><thead><tr><th>Package</th><th>Dates</th><th className="amt">Price</th><th>Status</th><th /></tr></thead><tbody>
+        {past.map((s) => (<tr key={s.id}><td>{s.packageName}</td><td className="num">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}</td>
+          <td className="amt">{s.isComplimentary ? "Free" : money(s.priceFinalPaise)}</td><td><span className="pill off">{s.status}</span></td>
+          <td><button className="link" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : "Open"}</button></td></tr>))}
+      </tbody></table></div></details>)}
+
     <Measurements personId={id} />
-
-    <div className="card">
-      <h2>Memberships</h2>
-      {!adding && p.status !== "archived" && <p><button onClick={() => setAdding(true)}>New membership</button></p>}
-      {adding && <NewMembership personId={id} onDone={() => { setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
-      <table><thead><tr><th>Package</th><th>Dates</th><th>Price</th><th>Balance</th><th>Status</th><th /></tr></thead><tbody>
-        {subs.map((s) => (<tr key={s.id}><td>{s.packageName}{s.trainer ? <div className="mute">Trainer: {s.trainer.fullName}</div> : null}</td>
-          <td>{s.startDate.slice(0, 10)}{s.endDate ? ` to ${s.endDate.slice(0, 10)}` : ""}{s.sessionsTotal != null ? <div className="mute">{s.sessionsTotal} sessions</div> : null}</td>
-          <td>{s.isComplimentary ? "Free" : money(s.priceFinalPaise)}</td><td>{money(s.balanceDuePaise)}</td>
-          <td><span className={"pill" + (["active", "scheduled"].includes(s.status) ? "" : " off")}>{s.status}</span></td>
-          <td><button className="ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : "Open"}</button></td></tr>))}
-      </tbody></table>
-      {subs.length === 0 && <p className="mute">No memberships yet.</p>}
-    </div>
-    {open && <SubscriptionPanel key={open} id={open} isAdmin={isAdmin} onChange={load} />}
+    {isAdmin && <RewardsCard personId={id} />}
   </>);
 }
 
@@ -96,7 +141,7 @@ function NewMembership({ personId, onDone, onCancel }: { personId: string; onDon
       onDone();
     } catch (e) { setError(errText(e)); }
   }
-  return (<div style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+  return (<div className="panel-box reveal">
     <label className="check"><input type="checkbox" checked={f.custom} onChange={set("custom")} />Custom package (one-off duration or sessions)</label>
     {!f.custom ? (<><label>Package</label><select value={f.packageId} onChange={set("packageId")}><option value="">Choose…</option>
       {pkgs.map((x) => <option key={x.id} value={x.id}>{x.name} ({money(x.pricePaise)})</option>)}</select></>)
@@ -131,7 +176,7 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
     if (adj.action.endsWith("sessions")) return { ...base, count: Number(adj.value) };
     return base;
   };
-  return (<div className="card">
+  return (<div className="panel-box">
     <h2>{d.packageName} <span className="pill">{d.status}</span></h2>
     <p>Price {money(d.priceFinalPaise)} · paid {money(d.paidPaise)} · balance due <strong>{money(d.balanceDuePaise)}</strong></p>
     {d.sessionsTotal != null && (<p>Sessions: <strong>{d.sessionsTotal - d.sessionsUsed} left</strong> of {d.sessionsTotal}
@@ -167,6 +212,7 @@ const M_FIELDS: [string, string][] = [["weightKg", "Weight (kg)"], ["bodyFatPct"
 function Measurements({ personId }: { personId: string }) {
   const [rows, setRows] = useState<any[] | null>(null);
   const [denied, setDenied] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const load = useCallback(() => api(`/people/${personId}/measurements`).then((r) => setRows(r.items)).catch(() => setDenied(true)), [personId]);
@@ -178,33 +224,35 @@ function Measurements({ personId }: { personId: string }) {
     for (const [k, v] of Object.entries(form)) if (v.trim() !== "") body[k] = Number(v);
     try { await api(`/people/${personId}/measurements`, "POST", body); setForm({}); load(); } catch (e) { setErr(errText(e)); }
   };
-  return (<div className="card">
-    <h2>Body measurements</h2>
-    <div className="row">{M_FIELDS.map(([k, l]) => (<div key={k}><label htmlFor={"m-" + k}>{l}</label><input id={"m-" + k} type="number" step="0.1" min="0" value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></div>))}</div>
-    <p><button onClick={save} disabled={Object.values(form).every((v) => !v?.trim())}>Save measurements</button></p>
-    {err && <p className="err">{err}</p>}
-    {rows && rows.length > 0 && (<table><thead><tr><th>Date</th><th>Measurements</th></tr></thead><tbody>
-      {[...rows].reverse().map((r) => (<tr key={r.id}><td>{r.measuredOn}</td><td>{M_FIELDS.filter(([k]) => r[k] != null).map(([k, l]) => `${l.split(" (")[0]} ${r[k]}`).join(" · ")}</td></tr>))}</tbody></table>)}
-  </div>);
+  return (<details className="fold"><summary>Body measurements{rows && rows.length > 0 && <small>{rows.length} on record</small>}</summary><div className="in">
+    {!adding ? <p><button className="ghost small" onClick={() => setAdding(true)}>Add measurements</button></p> : (<div className="panel-box reveal">
+      <div className="row">{M_FIELDS.map(([k, l]) => (<div key={k}><label htmlFor={"m-" + k}>{l}</label><input id={"m-" + k} type="number" step="0.1" min="0" value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></div>))}</div>
+      <p style={{ display: "flex", gap: 10 }}><button onClick={async () => { await save(); setAdding(false); }} disabled={Object.values(form).every((v) => !v?.trim())}>Save measurements</button><button className="ghost" onClick={() => setAdding(false)}>Cancel</button></p>
+      {err && <p className="err">{err}</p>}</div>)}
+    {rows && rows.length > 0 ? (<table><thead><tr><th>Date</th><th>Measurements</th></tr></thead><tbody>
+      {[...rows].reverse().map((r) => (<tr key={r.id}><td className="num">{r.measuredOn}</td><td>{M_FIELDS.filter(([k]) => r[k] != null).map(([k, l]) => `${l.split(" (")[0]} ${r[k]}`).join(" · ")}</td></tr>))}</tbody></table>) : <p className="empty">Nothing recorded yet.</p>}
+  </div></details>);
 }
 
 /** Balance, level and manual adjustments (admins only). Every change is logged with its reason. */
 function RewardsCard({ personId }: { personId: string }) {
   const [r, setR] = useState<any>(null);
+  const [adj, setAdj] = useState(false);
   const [f, setF] = useState({ kind: "coin", amount: "", reason: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const load = useCallback(() => api(`/rewards/member/${personId}`).then(setR).catch(() => {}), [personId]);
   useEffect(() => { load(); }, [load]);
   if (!r) return null;
   const apply = async () => { setErr(""); setMsg(""); try { setR(await api("/rewards/manual", "POST", { personId, kind: f.kind, amount: Math.round(+f.amount), reason: f.reason })); setF({ ...f, amount: "", reason: "" }); setMsg("Saved"); } catch (e) { setErr(errText(e)); } };
-  return (<div className="card">
-    <h2>Rewards</h2>
-    <p>Level <strong>{r.level}</strong> · {r.xp} XP · <strong>{r.coins}</strong> coins · streak {r.streak.current} {r.streak.current === 1 ? "week" : "weeks"} (best {r.streak.longest}) · {r.visitTotal} rewarded visits</p>
-    <div className="row"><div><label>Adjust</label><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="coin">Coins</option><option value="xp">XP</option></select></div>
-      <div><label>Amount (negative takes away)</label><input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div></div>
-    <label>Reason (required, the member sees it)</label><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
-    <p><button onClick={apply} disabled={!f.amount || Number(f.amount) === 0 || f.reason.trim().length < 3}>Apply</button></p>
-    {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
-    {r.recent.length > 0 && (<table><tbody>{r.recent.slice(0, 8).map((l: any) => (<tr key={l.id}><td>{l.at.slice(0, 10)}</td><td>{l.reason}</td><td className="num">{l.amount > 0 ? "+" : ""}{l.amount} {l.kind === "xp" ? "XP" : "coins"}</td></tr>))}</tbody></table>)}
-  </div>);
+  return (<details className="fold"><summary>Rewards<small>Level {r.level} · {r.xp} XP · {r.coins} coins</small></summary><div className="in">
+    <p className="num">Streak {r.streak.current} {r.streak.current === 1 ? "week" : "weeks"} (best {r.streak.longest}) · {r.visitTotal} rewarded visits</p>
+    {!adj ? <p><button className="ghost small" onClick={() => setAdj(true)}>Adjust coins or XP</button></p> : (<div className="panel-box reveal">
+      <div className="row"><div><label>Adjust</label><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="coin">Coins</option><option value="xp">XP</option></select></div>
+        <div><label>Amount (negative takes away)</label><input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div></div>
+      <label>Reason (required, the member sees it)</label><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+      <p style={{ display: "flex", gap: 10 }}><button onClick={apply} disabled={!f.amount || Number(f.amount) === 0 || f.reason.trim().length < 3}>Apply</button><button className="ghost" onClick={() => setAdj(false)}>Cancel</button></p>
+      {err && <p className="err">{err}</p>}</div>)}
+    {msg && <p className="ok">{msg}</p>}
+    {r.recent.length > 0 && (<table><tbody>{r.recent.slice(0, 8).map((l: any) => (<tr key={l.id}><td className="num">{l.at.slice(0, 10)}</td><td>{l.reason}</td><td className="amt">{l.amount > 0 ? "+" : ""}{l.amount} {l.kind === "xp" ? "XP" : "coins"}</td></tr>))}</tbody></table>)}
+  </div></details>);
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, errText } from "../../../lib/api";
+import { PageSkel, TableSkel } from "../../../components/skeleton";
 
 interface Step { at: number; xp: number; coins: number }
 interface Rule { code: string; label: string; xp: number; coins: number; config: any }
@@ -34,8 +35,8 @@ function RuleCard({ rule, onSaved }: { rule: Rule; onSaved: () => void }) {
 }
 
 export default function RewardsSettings() {
-  const [rules, setRules] = useState<Rule[]>([]);
-  const [ach, setAch] = useState<Ach[]>([]);
+  const [rules, setRules] = useState<Rule[] | null>(null);
+  const [ach, setAch] = useState<Ach[] | null>(null);
   const [n, setN] = useState({ name: "", description: "", ruleType: "visits", threshold: "10" });
   const [err, setErr] = useState("");
   const load = () => Promise.all([api("/rewards/rules"), api("/rewards/achievements")]).then(([r, a]) => { setRules(r); setAch(a); }).catch((e) => setErr(errText(e)));
@@ -46,11 +47,11 @@ export default function RewardsSettings() {
     <div className="page-head"><h1>Rewards settings</h1></div>
     <p className="mute">Only the first check-in of a day earns anything, and only with an active membership. Weeks run Monday to Sunday; level L needs 50 × L × (L − 1) XP in total. Changes apply from now on and never rewrite what members already earned.</p>
     {err && <p className="err">{err}</p>}
-    {rules.map((r) => <RuleCard key={r.code + JSON.stringify(r.config) + r.xp + r.coins} rule={r} onSaved={load} />)}
+    {rules === null ? <PageSkel blocks={2} rows={3} cols={4} /> : rules.map((r) => <RuleCard key={r.code + JSON.stringify(r.config) + r.xp + r.coins} rule={r} onSaved={load} />)}
     <div className="card">
       <h2>Achievements</h2>
       <table><thead><tr><th>Name</th><th>Earned by</th><th /></tr></thead><tbody>
-        {ach.map((a) => (<tr key={a.id}><td><strong>{a.name}</strong><div className="mute">{a.description}</div></td>
+        {(ach ?? []).map((a) => (<tr key={a.id}><td><strong>{a.name}</strong><div className="mute">{a.description}</div></td>
           <td>{a.threshold} {TYPES.find((t) => t[0] === a.ruleType)?.[1].toLowerCase()}</td>
           <td><button className="ghost small" onClick={() => patch(a.id, { active: !a.active })}>{a.active ? "Turn off" : "Turn on"}</button></td></tr>))}</tbody></table>
       <h3 style={{ marginTop: 20 }}>New achievement</h3>

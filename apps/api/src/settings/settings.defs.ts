@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GST_DEFAULT_BP } from "@zivon/shared";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
-const day = z.object({ open: hhmm, close: hhmm }).nullable(); // null = closed all day
+const day = z.object({ open: hhmm, close: hhmm, breakFrom: hhmm.optional(), breakTo: hhmm.optional() }).nullable(); // null = closed all day; break = closed in the middle of the day
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const openingHours = z.object(Object.fromEntries(DAYS.map((d) => [d, day])) as Record<(typeof DAYS)[number], typeof day>);
 
@@ -11,11 +11,10 @@ export const SETTINGS = {
   studio_name: { schema: z.string().min(1).max(100), default: "Zivon Fitness Studio" },
   studio_phone: { schema: z.string().max(30), default: "+91 98944 99999" },
   studio_address: { schema: z.string().max(300), default: "" },
-  // Real hours are 5:30 am to 12 noon and 4 pm to 9 pm daily. One open/close pair per day cannot express the midday break,
-  // so scans are allowed from 05:30 to 21:00 and the break is not flagged.
+  // Real hours: 5:30 am to 12 noon and 4 pm to 9 pm daily. Closed from 12:00 to 16:00.
   opening_hours: {
     schema: openingHours,
-    default: Object.fromEntries(DAYS.map((d) => [d, { open: "05:30", close: "21:00" }])),
+    default: Object.fromEntries(DAYS.map((d) => [d, { open: "05:30", close: "21:00", breakFrom: "12:00", breakTo: "16:00" }])),
   },
   capacity: { schema: z.number().int().min(0).max(10000), default: 40 }, // informational only
   max_session_minutes: { schema: z.number().int().min(30).max(720), default: 150 }, // auto-close

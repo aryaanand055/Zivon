@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { api, errText } from "../../../lib/api";
 import { fmtDate } from "../../../lib/member";
+import { PageSkel, TableSkel } from "../../../components/skeleton";
 
 interface A { id: string; title: string; body: string; publishFrom: string; publishTo: string | null }
 const live = (a: A) => new Date(a.publishFrom) <= new Date() && (!a.publishTo || new Date(a.publishTo) > new Date());
 
 export default function Announcements() {
-  const [list, setList] = useState<A[]>([]);
+  const [list, setList] = useState<A[] | null>(null);
   const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const load = () => api("/announcements").then(setList).catch((e) => setErr(errText(e)));
@@ -26,7 +27,7 @@ export default function Announcements() {
     <div className="floor-grid">
       <div className="card">
         <h2>All announcements</h2>
-        {list.length === 0 ? <p className="empty">No announcements yet.</p> : (
+        {list === null ? <TableSkel cols={3} rows={4} /> : list.length === 0 ? <p className="empty">No announcements yet.</p> : (
           <table><thead><tr><th>Title</th><th>Shown</th><th /></tr></thead><tbody>
             {list.map((a) => (<tr key={a.id}><td><strong>{a.title}</strong><div className="mute">{a.body}</div></td>
               <td>{fmtDate(a.publishFrom)}{a.publishTo ? ` to ${fmtDate(a.publishTo)}` : ""}<div><span className={"pill" + (live(a) ? "" : " off")}>{live(a) ? "Live" : new Date(a.publishFrom) > new Date() ? "Scheduled" : "Ended"}</span></div></td>

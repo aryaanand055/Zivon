@@ -31,11 +31,15 @@ export const ruleSchema = z.object({ ruleType: z.enum(PACKAGE_RULE_TYPES as [str
 export class PackagesService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  list(onlyActive: boolean, includeCustom = false) {
-    return this.prisma.package.findMany({
+  async list(onlyActive: boolean, includeCustom = false) {
+    const rows = await this.prisma.package.findMany({
       where: { ...(onlyActive ? { status: "active" as const } : {}), ...(onlyActive || !includeCustom ? { isCustom: false } : {}) },
       orderBy: [{ status: "asc" }, { pricePaise: "asc" }],
     });
+    // How many people are on each package right now (a running membership).
+    const counts = await this.prisma.subscription.groupBy({ by: ["packageId"], where: { status: "active" }, _count: { _all: true } });
+    const by = new Map(counts.map((c) => [c.packageId, c._count._all]));
+    return rows.map((p) => ({ ...p, enrolled: by.get(p.id) ?? 0 }));
   }
 
   async get(id: string) {

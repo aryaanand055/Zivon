@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, errText, FLAG_TEXT, timeOf } from "../../../lib/api";
+import { PageSkel, TableSkel } from "../../../components/skeleton";
 
 interface Sess { id: string; checkInAt: string; checkOutAt: string | null; status: string; source: string; closeSource: string | null; flags: string[]; isFirstOfDay: boolean; reviewedAt: string | null;
   person: { id: string; fullName: string; member: { memberCode: string } | null; staff: { role: string } | null } }
@@ -11,7 +12,7 @@ const toIso = (date: string, time: string) => new Date(`${date}T${time}:00+05:30
 export default function Attendance() {
   const [tab, setTab] = useState<"member" | "staff">("member");
   const [date, setDate] = useState(istToday());
-  const [rows, setRows] = useState<Sess[]>([]);
+  const [rows, setRows] = useState<Sess[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [form, setForm] = useState({ reason: "", out: "" });
   const [impact, setImpact] = useState<{ sessionsReturned: { package: string }[]; rewardEligible: boolean } | null>(null);
@@ -19,7 +20,7 @@ export default function Attendance() {
   const [hits, setHits] = useState<{ id: string; fullName: string; memberCode: string }[]>([]);
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
   const load = useCallback(() => api<Sess[]>(`/attendance/sessions?date=${date}&kind=${tab}`).then(setRows).catch((e) => setError(errText(e))), [date, tab]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { setRows(null); load(); }, [load]);
   useEffect(() => { if (add.q.length < 2) return setHits([]); const t = setTimeout(() => api<any[]>(`/people?q=${encodeURIComponent(add.q)}`).then(setHits), 250); return () => clearTimeout(t); }, [add.q]);
 
   const run = async (fn: () => Promise<unknown>, ok: string) => { setError(""); setMsg(""); try { await fn(); setMsg(ok); setOpen(null); setImpact(null); await load(); } catch (e) { setError(errText(e)); } };
@@ -45,7 +46,7 @@ export default function Attendance() {
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "member"} onClick={() => setTab("member")}>Members</button>
         <button role="tab" aria-selected={tab === "staff"} onClick={() => setTab("staff")}>Staff</button></div>
-      {rows.length === 0 ? <p className="empty">No {tab === "member" ? "member visits" : "staff attendance"} on this day.</p> : (
+      {rows === null ? <TableSkel cols={5} rows={7} /> : rows.length === 0 ? <p className="empty">No {tab === "member" ? "member visits" : "staff attendance"} on this day.</p> : (
         <table><thead><tr><th>Name</th><th>In</th><th>Out</th><th>Notes</th><th /></tr></thead><tbody>
           {rows.map((s) => (<Fragment key={s.id}>
             <tr style={s.status === "voided" ? { opacity: 0.5 } : undefined}>

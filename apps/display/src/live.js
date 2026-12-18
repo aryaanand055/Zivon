@@ -10,7 +10,7 @@ const base=`/api/display/${encodeURIComponent(token)}`;
 const POLL_MS=20000;
 
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const hud=document.getElementById('hud'),note=document.getElementById('note');
+const hud=document.getElementById('hud'),note=document.getElementById('note'),banner=document.getElementById('welcome');
 const stage=createStage({outline:q.get('outline')!=='0',dpr:+q.get('dpr')||1});
 const {gym}=stage;
 
@@ -79,6 +79,12 @@ setInterval(ui,500);ui();
 let last=performance.now();
 (function loop(now){
  gym.update(Math.min(0.05,(now-last)/1000));last=now;
- const names=[];for(const [id,v] of known){const text=[v.name,v.label].filter(Boolean).join(' · ');if(text)names.push({id,text,cls:'name'})}
+ const hid=gym.hl&&gym.hl.w>0.15?gym.hl.id:null;
+ const names=[];for(const [id,v] of known){const text=[v.name,v.label].filter(Boolean).join(' · ');if(text)names.push({id,text,cls:id===hid?'name hero':'name'})}
+ // Big welcome banner while the camera is on the newcomer
+ const hv=hid?known.get(hid):null;
+ if(hv){const who=hv.name||(hv.role==='staff'?(hv.label||'Team'):'Welcome');const line=hv.name?'Welcome in':(hv.role==='staff'?'On the floor':'Welcome');
+  if(banner.dataset.id!==hid){banner.dataset.id=hid;banner.innerHTML='<span>'+esc(line)+'</span><b>'+esc(who)+'</b>'+(hv.notice==='front_desk'?'<em>Please see the front desk</em>':'');banner.classList.remove('on');void banner.offsetWidth}
+  banner.classList.add('on')}else{banner.classList.remove('on');delete banner.dataset.id}
  stage.render(names);
  requestAnimationFrame(loop)})(last);

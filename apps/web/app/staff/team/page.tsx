@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errText, timeOf } from "../../../lib/api";
 import { useUser } from "../../../lib/user-context";
 import { fmtDay, fmtDate, mins } from "../../../lib/member";
+import { PageSkel, TableSkel } from "../../../components/skeleton";
 
 interface S { id: string; fullName: string; phone: string; email: string | null; role: "admin" | "trainer"; active: boolean; deviceUserId: string | null; lastLoginAt: string | null; clients: number }
 interface Att { from: string; to: string; summary: { personId: string; name: string; role: string | null; daysPresent: number; visits: number; totalMinutes: number; autoClosed: number }[];
@@ -14,7 +15,7 @@ const daysAgo = (n: number) => new Date(Date.now() + 330 * 60_000 - n * 86400_00
 export default function Team() {
   const me = useUser();
   const [tab, setTab] = useState<"people" | "attendance">("people");
-  const [list, setList] = useState<S[]>([]);
+  const [list, setList] = useState<S[] | null>(null);
   const [form, setForm] = useState(blank); const [adding, setAdding] = useState(false);
   const [edit, setEdit] = useState<S | null>(null); const [ed, setEd] = useState(blank);
   const [deact, setDeact] = useState<{ id: string; reason: string } | null>(null);
@@ -63,7 +64,7 @@ export default function Team() {
       {edit && <section className="card edge-court"><h2>Edit {edit.fullName}</h2>{fields(ed, setEd, false)}
         {ed.role !== edit.role && <p className="err">Changing the role logs them out so it takes effect at once.</p>}
         <div style={{ display: "flex", gap: 8 }}><button onClick={save}>Save</button><button className="ghost" onClick={() => setEdit(null)}>Cancel</button></div></section>}
-      <div className="card scroll-x"><table><thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Device ID</th><th className="r">Clients</th><th>Last login</th><th /></tr></thead><tbody>
+      <div className="card scroll-x">{list === null ? <TableSkel cols={6} rows={6} /> : <table><thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Device ID</th><th className="r">Clients</th><th>Last login</th><th /></tr></thead><tbody>
         {list.map((s) => (<tr key={s.id}>
           <td><strong>{s.fullName}</strong>{s.id === me.id && <span className="mute"> (you)</span>}{!s.active && <> <span className="pill off">Deactivated</span></>}</td>
           <td><span className={"pill" + (s.role === "admin" ? "" : " flag")}>{s.role === "admin" ? "Admin" : "Trainer"}</span></td>
@@ -78,16 +79,16 @@ export default function Team() {
               <button className="ghost small" onClick={() => reset(s)}>Reset password</button>{" "}
               {s.active ? s.id !== me.id && <button className="ghost small" onClick={() => setDeact({ id: s.id, reason: "" })}>Deactivate</button> : <button className="ghost small" onClick={() => setActive(s.id, true)}>Reactivate</button>}</>)}
           </td></tr>))}
-      </tbody></table></div>
+      </tbody></table>}</div>
     </>)}
 
     {tab === "attendance" && (<>
       <div className="toolbar">
         <div><label htmlFor="f">From</label><input id="f" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></div>
         <div><label htmlFor="t">To</label><input id="t" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></div>
-        <div><label htmlFor="w">Person</label><select id="w" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{list.map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></div>
+        <div><label htmlFor="w">Person</label><select id="w" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{(list ?? []).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></div>
       </div>
-      {att && <>
+      {!att ? <TableSkel cols={5} rows={5} /> : <>
         <div className="card scroll-x"><h2>Summary</h2>
           {att.summary.length === 0 ? <p className="empty">No staff visits in this period.</p> : (
             <table><thead><tr><th>Name</th><th className="r">Days present</th><th className="r">Visits</th><th className="r">Time on site</th><th className="r">Auto-closed</th></tr></thead><tbody>

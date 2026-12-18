@@ -98,9 +98,10 @@ export class AttendanceService {
       const flags: string[] = [];
       let notice: "no_membership" | "suspended" | null = null;
       if (!isStaff) {
-        const hours = (cfg.opening_hours as Record<string, { open: string; close: string } | null>)[istParts(raw.scannedAt).weekday];
+        const hours = (cfg.opening_hours as Record<string, { open: string; close: string; breakFrom?: string; breakTo?: string } | null>)[istParts(raw.scannedAt).weekday];
         const m = istParts(raw.scannedAt).minutes;
-        if (!hours || m < toMin(hours.open) || m > toMin(hours.close)) flags.push("off_hours");
+        const onBreak = !!hours?.breakFrom && !!hours?.breakTo && m >= toMin(hours.breakFrom) && m < toMin(hours.breakTo);
+        if (!hours || m < toMin(hours.open) || m > toMin(hours.close) || onBreak) flags.push("off_hours");
         if (holidays.has(isoDate(day))) flags.push("holiday");
         if (person.status === "suspended") { flags.push("suspended"); notice = "suspended"; }
         else if (person.status === "archived") { flags.push("archived"); notice = "suspended"; }

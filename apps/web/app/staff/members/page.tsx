@@ -2,30 +2,30 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "../../../lib/api";
-import { useUser } from "../../../lib/user-context";
+import { TableSkel } from "../../../components/skeleton";
 
 interface Row { id: string; fullName: string; memberCode: string; phone: string; status: string; email?: string }
 
 export default function Members() {
-  const user = useUser();
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => {
-    const t = setTimeout(() => api<Row[]>(`/people?q=${encodeURIComponent(q)}`).then(setRows).catch(() => setRows([])), 250);
+    setRows(null);
+    const t = setTimeout(() => api<Row[]>(`/people?q=${encodeURIComponent(q)}`).then(setRows).catch(() => setRows([])), q ? 250 : 0);
     return () => clearTimeout(t);
   }, [q]);
   return (
-    <div className="card">
-      <h1>Members</h1>
-      <div className="row"><input placeholder="Search name, phone, email or member ID" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div><Link href="/staff/members/new"><button>Register client</button></Link></div></div>
-      <table style={{ marginTop: 12 }}><thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Status</th></tr></thead><tbody>
-        {rows.map((r) => (<tr key={r.id}>
-          <td>{r.memberCode}</td>
-          <td>{user.role === "ADMIN" ? <Link href={`/staff/members/${r.id}`}>{r.fullName}</Link> : <Link href={`/staff/members/${r.id}`}>{r.fullName}</Link>}</td>
-          <td>{r.phone}</td><td><span className={"pill" + (r.status === "active" ? "" : " off")}>{r.status}</span></td></tr>))}
-      </tbody></table>
-      {rows.length === 0 && <p className="mute">No members found.</p>}
-    </div>
+    <>
+      <div className="page-head"><h1>Members</h1><Link href="/staff/members/new"><button>Register client</button></Link></div>
+      <div className="filters"><div><label htmlFor="mq">Find a member</label><input id="mq" placeholder="Name, phone, email or member ID" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
+      {rows === null ? <TableSkel cols={4} rows={9} /> : (<>
+        <table><thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Status</th></tr></thead><tbody>
+          {rows.map((r) => (<tr key={r.id}>
+            <td className="inv">{r.memberCode}</td>
+            <td><Link href={`/staff/members/${r.id}`}>{r.fullName}</Link></td>
+            <td className="num">{r.phone}</td><td><span className={"pill" + (r.status === "active" ? "" : " off")}>{r.status}</span></td></tr>))}
+        </tbody></table>
+        {rows.length === 0 && <p className="empty">No members found.</p>}</>)}
+    </>
   );
 }

@@ -74,11 +74,18 @@ export class Gym{
   }
   for(let i=this.fx.length-1;i>=0;i--){const f=this.fx[i];f.t+=dt;f.e.update(f.t);if(f.t>f.e.dur){this.scene.remove(f.e.group);this.fx.splice(i,1)}}
   for(let i=this.notices.length-1;i>=0;i--){this.notices[i].ttl-=dt;if(this.notices[i].ttl<=0)this.notices.splice(i,1)}
-  this.social(dt);this.camera(dt)}
+  this.arrival(dt);this.social(dt);this.camera(dt)}
+ // Arrival spotlight: the newest person who is still coming in gets the camera; it eases off once they are inside.
+ arrival(dt){let who=null;for(const p of this.people.values())if(p.state==='enter'&&(!who||p.t<who.t))who=p;
+  const h=this.hl||(this.hl={w:0,x:0,z:0,id:null,p:null});
+  if(who){if(h.id!==who.id){h.id=who.id;h.p=who;if(h.w<0.05){h.x=who.pos.x;h.z=who.pos.z}}h.hold=1.2}else if(h.hold>0){h.hold-=dt}
+  const on=!!who||h.hold>0;const a=1-Math.exp(-dt*(on?1.7:0.9));h.w+=((on?1:0)-h.w)*a;
+  const tp=who||h.p;if(tp){const k=1-Math.exp(-dt*3);h.x+=(tp.pos.x-h.x)*k;h.z+=(tp.pos.z-h.z)*k}
+  if(h.w<0.01&&!on){h.w=0;h.id=null;h.p=null}}
  fxCheck(p){for(const f of p.fxList){if(!f.done&&p.t>=f.at){f.done=true;const pt=f.where==='to'?p.P.to:p.P.from;this.fxAt(pt.x,pt.z,f.kind)}}}
  social(dt){this.socialT-=dt;if(this.socialT>0)return;this.socialT=this.R(3,6);const L=[...this.people.values()].filter(p=>p.state==='do'&&p.role!=='staff'&&p.spot&&!['squat','press','run','cycle','punch','sit'].includes(p.anim));
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.floor!==b.floor||a.pos.distanceTo(b.pos)>2.6)continue;if(this.rnd()<0.5){const y=angTo(b.pos.x-a.pos.x,b.pos.z-a.pos.z);for(const [p,yy] of [[a,y],[b,y+PI]]){p.state='social';p.faceYaw=yy;p.socialAnim=this.pick(['highfive','wave','clap']);p.socialT=2.4;this.ex(p,EXPR.social)}return}}}
- camera(dt){let target=this.focus;const c=this.counts();if(target==='auto'){this.autoT+=dt;const cyc=16;target=(c.floor2>0&&(this.autoT%cyc)>9)?1:0}const tx=target*FLOOR_GAP;this.camX+=(tx-this.camX)*(1-Math.exp(-dt*2.2));this.camZoom=(this.camZoom??VIEW[0].zoom);this.camZoom+=(VIEW[target].zoom-this.camZoom)*(1-Math.exp(-dt*2.2));this.camFloor=target}
+ camera(dt){let target=this.focus;const c=this.counts();if(this.hl&&this.hl.w>0.02&&this.hl.p&&this.hl.p.floor===0)target=0;else if(target==='auto'){this.autoT+=dt;const cyc=16;target=(c.floor2>0&&(this.autoT%cyc)>9)?1:0}const tx=target*FLOOR_GAP;this.camX+=(tx-this.camX)*(1-Math.exp(-dt*2.2));this.camZoom=(this.camZoom??VIEW[0].zoom);this.camZoom+=(VIEW[target].zoom-this.camZoom)*(1-Math.exp(-dt*2.2));this.camFloor=target}
  labels(){const L=[];for(const p of this.people.values()){if(p.role==='staff'&&p.c.visible&&p.state!=='exit'||(p.role==='staff'&&p.state==='exit'&&p.c.visible))L.push({x:p.c.position.x,y:p.tagY,z:p.c.position.z,text:p.tag||'STAFF',cls:'staff'})}
   for(const n of this.notices)L.push({x:n.x,y:n.y,z:n.z,text:n.text,cls:'notice'});return L}
 }

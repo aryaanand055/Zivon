@@ -4,11 +4,13 @@ import { useEffect, useRef } from "react";
 export const PREVIEW_ANIMS = [["idle", "Stand"], ["wave", "Wave"], ["flex", "Flex"], ["dance", "Dance"], ["jump", "Jump"], ["celebrate", "Celebrate"]] as const;
 
 /** A live 3D preview of a character, built by the same generator the entrance screen uses. */
-export function CharacterPreview({ look, anim = "idle", height = 340 }: { look: Record<string, unknown>; anim?: string; height?: number }) {
+export type PlaySpec = { kind: "entrance" | "exit"; id: string } | null;
+
+export function CharacterPreview({ look, anim = "idle", height = 340, play = null }: { look: Record<string, unknown>; anim?: string; height?: number; play?: PlaySpec }) {
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setLook(l: Record<string, unknown>): void; setAnim(a: string): void } | null>(null);
-  const pending = useRef({ look, anim });
-  pending.current = { look, anim };
+  const api = useRef<{ setLook(l: Record<string, unknown>): void; setAnim(a: string): void; setPlay(p: PlaySpec): void } | null>(null);
+  const pending = useRef({ look, anim, play });
+  pending.current = { look, anim, play };
 
   useEffect(() => {
     let dead = false, raf = 0, cleanup = () => {};
@@ -32,7 +34,12 @@ export function CharacterPreview({ look, anim = "idle", height = 340 }: { look: 
       let ch: any = null, name = pending.current.anim, yaw = 0.5, drag = false, lastX = 0, t = 0;
       const build = (l: Record<string, unknown>) => { if (ch) scene.remove(ch); ch = Z.buildCharacter(l, { outline: true }); scene.add(ch); };
       build(pending.current.look);
-      api.current = { setLook: build, setAnim: (a) => { name = a; t = 0; } };
+      let playing: PlaySpec = pending.current.play;
+      const mk = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+      const setCam = () => { if (playing) { cam.position.set(0, 1.5, 8.4); cam.lookAt(0, 0.9, 0); } else { cam.position.set(0, 1.35, 5.2); cam.lookAt(0, 0.95, 0); } };
+      setCam();
+      api.current = { setLook: build, setAnim: (a) => { name = a; t = 0; },
+        setPlay: (p) => { playing = p; t = 0; setCam(); if (!p && ch) { ch.position.set(0, 0, 0); ch.scale.set(1, 1, 1); ch.visible = true; } } };
       const down = (e: PointerEvent) => { drag = true; lastX = e.clientX; r.domElement.setPointerCapture(e.pointerId); };
       const move = (e: PointerEvent) => { if (drag) { yaw += (e.clientX - lastX) * 0.01; lastX = e.clientX; } };
       const up = () => { drag = false; };
@@ -45,7 +52,11 @@ export function CharacterPreview({ look, anim = "idle", height = 340 }: { look: 
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         if (!visible || document.hidden) { raf = requestAnimationFrame(loop); return; }
         t += dt;
-        if (ch) { ch.rotation.y = yaw; const anims = Z.ANIMS as Record<string, (j: unknown, t: number, b: number) => void>; const fn = anims[name] ?? anims.idle; fn(ch.userData.J, t, ch.userData.baseY); }
+        if (ch && playing) {
+          const spec = ((playing.kind === "entrance" ? Z.ENTRANCES : Z.EXITS) as Record<string, { dur(P: unknown): number; fn(c: unknown, t: number, P: unknown): void }>)[playing.id];
+          const P = playing.kind === "entrance" ? { from: mk(-2.8, 0, 1.0), to: mk(0, 0, 0), face: 0.5 } : { from: mk(0, 0, 0), to: mk(2.8, 0, -1.0), face: 0.5 };
+          if (spec) { const total = spec.dur(P) + 0.9; if (t > total) t = 0; spec.fn(ch, t, P); }
+        } else if (ch) { ch.rotation.y = yaw; const anims = Z.ANIMS as Record<string, (j: unknown, t: number, b: number) => void>; const fn = anims[name] ?? anims.idle; fn(ch.userData.J, t, ch.userData.baseY); }
         r.render(scene, cam); raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
@@ -58,5 +69,6 @@ export function CharacterPreview({ look, anim = "idle", height = 340 }: { look: 
 
   useEffect(() => { api.current?.setLook(look); }, [look]);
   useEffect(() => { api.current?.setAnim(anim); }, [anim]);
+  useEffect(() => { api.current?.setPlay(play); }, [play?.kind, play?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={host} style={{ width: "100%", height }} aria-label="Your character, drag to turn" role="img" />;
 }

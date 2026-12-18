@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../lib/api";
+import { PageSkel, TableSkel } from "../../../components/skeleton";
 
 interface Variant { id: string; sku: string; label: string; pricePaise: number; coinPrice: number | null; stock: number; lowStockAt: number; active: boolean }
 interface Product { id: string; name: string; description: string | null; active: boolean; variants: Variant[] }
@@ -12,10 +13,10 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "nume
 
 export default function MerchAdmin() {
   const [tab, setTab] = useState<"orders" | "stock" | "sale">("orders");
-  const [products, setProducts] = useState<Product[]>([]); const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]); const [orders, setOrders] = useState<Order[]>([]); const [ready, setReady] = useState(false);
   const [show, setShow] = useState<"open" | "all">("open");
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
-  const load = useCallback(() => Promise.all([api("/merch/products"), api("/merch/orders")]).then(([p, o]) => { setProducts(p); setOrders(o); }).catch((e) => setErr(errText(e))), []);
+  const load = useCallback(() => Promise.all([api("/merch/products"), api("/merch/orders")]).then(([p, o]) => { setProducts(p); setOrders(o); setReady(true); }).catch((e) => setErr(errText(e))), []);
   useEffect(() => { load(); }, [load]);
   const run = async (fn: () => Promise<unknown>, ok: string) => { setErr(""); setMsg(""); try { await fn(); setMsg(ok); await load(); return true; } catch (e) { setErr(errText(e)); return false; } };
   const low = products.flatMap((p) => p.variants.filter((v) => v.active && v.stock <= v.lowStockAt).map((v) => ({ p, v })));
@@ -28,9 +29,9 @@ export default function MerchAdmin() {
     <div className="tabs" role="tablist">
       {([["orders", "Orders"], ["sale", "Record sale"], ["stock", "Products & stock"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
     </div>
-    {tab === "orders" && <Orders orders={show === "open" ? openOrders : orders} show={show} setShow={setShow} run={run} />}
+    {!ready ? <TableSkel cols={6} rows={6} /> : <>{tab === "orders" && <Orders orders={show === "open" ? openOrders : orders} show={show} setShow={setShow} run={run} />}
     {tab === "sale" && <Sale products={products} run={run} />}
-    {tab === "stock" && <Stock products={products} run={run} />}
+    {tab === "stock" && <Stock products={products} run={run} />}</>}
   </>);
 }
 

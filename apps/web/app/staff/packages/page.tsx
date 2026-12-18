@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api, rupees } from "../../../lib/api";
+import { TableSkel } from "../../../components/skeleton";
 import { useUser } from "../../../lib/user-context";
 
 interface Pkg { id: string; name: string; category: string; pricePaise: number; durationDays: number | null; sessionCount: number | null;
   consumesSessionOnVisit: boolean; requiresTrainer: boolean; gstRateBp: number | null; benefits: string | null; status: "active" | "archived";
+  enrolled?: number;
   rules?: { id: string; ruleType: string; otherPackage: { id: string; name: string } }[]; }
 const RULES = ["coexists", "requires", "excludes", "replaces", "after_expiry"];
 const blank = { name: "", category: "gym", price: "", durationDays: "", sessionCount: "", consumesSessionOnVisit: false, requiresTrainer: false, gstPct: "", benefits: "" };
@@ -12,7 +14,7 @@ const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export default function Packages() {
   const isAdmin = useUser().role === "ADMIN";
-  const [list, setList] = useState<Pkg[]>([]);
+  const [list, setList] = useState<Pkg[] | null>(null);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(blank);
   const [detail, setDetail] = useState<Pkg | null>(null);
@@ -41,19 +43,20 @@ export default function Packages() {
 
   return (<>
     <div className="card">
-      <h1>Packages</h1>
-      {isAdmin && <p><button onClick={() => { setEditing("new"); setForm(blank); setDetail(null); setError(""); }}>New package</button></p>}
-      <table><thead><tr><th>Name</th><th>Price (incl. GST)</th><th>Terms</th><th>Status</th><th /></tr></thead><tbody>
+      <div className="page-head" style={{ marginBottom: 20 }}><h1>Packages</h1>
+      {isAdmin && <span><button onClick={() => { setEditing("new"); setForm(blank); setDetail(null); setError(""); }}>New package</button></span>}</div>
+      {list === null ? <TableSkel cols={5} rows={7} /> : <table><thead><tr><th>Name</th><th className="amt">Price (incl. GST)</th><th>Terms</th><th className="amt">Enrolled now</th><th>Status</th><th /></tr></thead><tbody>
         {list.map((p) => (<tr key={p.id}>
           <td>{p.name}<div className="mute">{p.category}{p.requiresTrainer ? " · trainer" : ""}</div></td>
-          <td>{rupees(p.pricePaise)}</td>
+          <td className="amt">{rupees(p.pricePaise)}</td>
           <td>{[p.durationDays && `${p.durationDays} days`, p.sessionCount && `${p.sessionCount} sessions${p.consumesSessionOnVisit ? " (per visit)" : ""}`].filter(Boolean).join(" + ")}</td>
+          <td className="amt"><span className="enrolled"><b>{p.enrolled ?? 0}</b><span>{(p.enrolled ?? 0) === 1 ? "person" : "people"}</span></span></td>
           <td><span className={"pill" + (p.status === "active" ? "" : " off")}>{p.status}</span></td>
-          <td>{isAdmin && <><button className="ghost" onClick={() => edit(p)}>Edit</button>{" "}
-            <button className="ghost" onClick={() => setStatus(p, p.status === "active" ? "archived" : "active")}>{p.status === "active" ? "Archive" : "Restore"}</button></>}</td>
+          <td>{isAdmin && <div className="acts"><button className="link" onClick={() => edit(p)}>Edit</button>
+            <button className="link" onClick={() => setStatus(p, p.status === "active" ? "archived" : "active")}>{p.status === "active" ? "Archive" : "Restore"}</button></div>}</td>
         </tr>))}
-      </tbody></table>
-      {list.length === 0 && <p className="mute">No packages yet.</p>}
+      </tbody></table>}
+      {list && list.length === 0 && <p className="mute">No packages yet.</p>}
     </div>
 
     {isAdmin && editing && (<form className="card" onSubmit={save}>
@@ -81,7 +84,7 @@ export default function Packages() {
         <div className="row">
           <select value={rule.ruleType} onChange={(e) => setRule({ ...rule, ruleType: e.target.value })}>{RULES.map((r) => <option key={r} value={r}>{r.replace("_", " ")}</option>)}</select>
           <select value={rule.otherPackageId} onChange={(e) => setRule({ ...rule, otherPackageId: e.target.value })}>
-            <option value="">Choose package…</option>{list.filter((p) => p.id !== detail.id && p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <option value="">Choose package…</option>{(list ?? []).filter((p) => p.id !== detail.id && p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </div>
         <p><button type="button" className="ghost" disabled={!rule.otherPackageId} onClick={() => guard(async () => {
           await api(`/packages/${detail.id}/rules`, "POST", rule); setDetail(await api(`/packages/${detail.id}`)); })}>Add rule</button></p>

@@ -13,6 +13,11 @@ export function createStage({outline=true,dpr=1,seed=3}={}){
  scene.add(new THREE.HemisphereLight(0xfff0dc,0x2a2118,0.55));
  const dl=new THREE.DirectionalLight(0xffe4bd,2.6);dl.castShadow=true;dl.shadow.mapSize.set(3072,3072);const sc=dl.shadow.camera;sc.left=-34;sc.right=34;sc.top=28;sc.bottom=-28;sc.near=1;sc.far=90;dl.shadow.bias=-0.0004;dl.shadow.normalBias=0.03;scene.add(dl,dl.target);
  for(const [fx,fz] of [[-9,-6],[9,-6],[-9,4],[9,4],[50,0],[78,0]]){const pl=new THREE.PointLight(0xffd9a0,48,26,1.5);pl.position.set(fx,3.2,fz);scene.add(pl)}
+ // Arrival spotlight: a warm light and a gold ring that follow the person being welcomed.
+ const hlLight=new THREE.SpotLight(0xffe2a8,0,30,0.5,0.55,1.2);hlLight.position.set(0,12,0);scene.add(hlLight,hlLight.target);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(0.75,0.95,64),new THREE.MeshBasicMaterial({color:0xe8cd83,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+ ring.rotation.x=-Math.PI/2;ring.position.y=0.04;scene.add(ring);
+ const ring2=ring.clone();ring2.material=ring.material.clone();scene.add(ring2);
  const cam=createGymCamera();
  const gym=new Gym(scene,{seed,outline});
  let asp=innerWidth/innerHeight;
@@ -28,6 +33,10 @@ export function createStage({outline=true,dpr=1,seed=3}={}){
    el.className='l '+l.cls;el.textContent=l.text;el.style.display='block';el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px'})}
  function render(extra=[]){
   updateGymCamera(cam,gym,asp);
+  const h=gym.hl,w=h?h.w:0;
+  hlLight.intensity=w*420;hlLight.position.set(h?h.x+1:0,13,h?h.z+1.5:0);hlLight.target.position.set(h?h.x:0,0,h?h.z:0);hlLight.target.updateMatrixWorld();
+  ring.visible=ring2.visible=w>0.01;
+  if(h&&w>0.01){const tt=gym.t||0;for(const [m,off] of [[ring,0],[ring2,0.5]]){const ph=((tt*0.55)+off)%1;m.position.set(h.x,0.04,h.z);m.scale.setScalar(0.9+ph*1.6);m.material.opacity=w*0.7*(1-ph)}}
   dl.position.set(gym.camX+9,22,12);dl.target.position.set(gym.camX,0,0);dl.target.updateMatrixWorld();
   r.render(scene,cam);labels(extra)}
  return {gym,scene,render,THREE};

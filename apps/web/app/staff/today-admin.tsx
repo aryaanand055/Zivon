@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, FLAG_TEXT, money, timeOf } from "../../lib/api";
+import { PageSkel } from "../../components/skeleton";
 
 interface Row { id: string; checkInAt: string; flags: string[]; person: { id: string; fullName: string; member: { memberCode: string } | null } }
 interface Dash {
@@ -24,7 +25,7 @@ export default function AdminToday() {
   }, []);
   useEffect(() => { load(); const t = setInterval(load, 15_000); return () => clearInterval(t); }, [load]);
   if (error && !d) return <p className="err">{error}</p>;
-  if (!d || !live) return <p className="mute">Loading…</p>;
+  if (!d || !live) return <PageSkel figures={3} blocks={2} rows={5} cols={3} />;
 
   const review = async (id: string) => { try { await api(`/attendance/sessions/${id}/review`, "POST", {}); load(); } catch (e) { setError(errText(e)); } };
   return (<>

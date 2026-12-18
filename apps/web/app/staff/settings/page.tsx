@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../../lib/api";
+import { api, errText } from "../../../lib/api";
+import { PageSkel } from "../../../components/skeleton";
 import { useUser } from "../../../lib/user-context";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-type Hours = Record<string, { open: string; close: string } | null>;
+type Hours = Record<string, { open: string; close: string; breakFrom?: string; breakTo?: string } | null>;
+interface RInfo { key: string; title: string }
 interface Holiday { id: string; date: string; name: string }
 
 export default function Settings() {
@@ -16,14 +18,24 @@ export default function Settings() {
   const [devices, setDevices] = useState<{ id: string; serialNumber: string; name: string; active: boolean; lastSeenAt: string | null }[]>([]);
   const [screenToken, setScreenToken] = useState("");
   const [dev, setDev] = useState({ serialNumber: "", name: "Entrance" });
-  const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); if (isAdmin) { setDevices(await api("/devices")); setScreenToken((await api("/display/link")).token); } }, [isAdmin]);
+  const [infos, setInfos] = useState<RInfo[]>([]);
+  const [rmsg, setRmsg] = useState("");
+  const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); if (isAdmin) { setDevices(await api("/devices")); setScreenToken((await api("/display/link")).token); setInfos(await api("/reports")); } }, [isAdmin]);
   useEffect(() => { load(); }, [load]);
   const guard = async (fn: () => Promise<unknown>, ok = "") => { setError(""); setMsg(""); try { await fn(); setMsg(ok); } catch (e) { setError(e instanceof Error ? e.message : "Failed"); } };
-  if (!s) return <p className="mute">Loading…</p>;
+  if (!s) return <PageSkel blocks={3} rows={5} cols={2} />;
   const set = (k: string, v: unknown) => setS({ ...s, [k]: v });
   const hours = s.opening_hours as Hours;
-  const setDay = (d: string, v: { open: string; close: string } | null) => set("opening_hours", { ...hours, [d]: v });
+  const setDay = (d: string, v: Hours[string]) => set("opening_hours", { ...hours, [d]: v });
 
+  const saveReports = async (patch: Record<string, unknown>) => {
+    setRmsg("");
+    try { setS(await api("/settings", "PUT", patch)); setRmsg("Saved."); } catch (e) { setError(errText(e)); }
+  };
+  const sendNow = async (c: "weekly" | "monthly") => {
+    setRmsg("");
+    try { const r = await api(`/reports/send-now/${c}`, "POST"); setRmsg(r.queued ? `Queued for ${r.queued} admin${r.queued > 1 ? "s" : ""} (${r.period.from} to ${r.period.to}).` : "No admin has an email address, so nothing was queued."); } catch (e) { setError(errText(e)); }
+  };
   const save = (e: React.FormEvent) => { e.preventDefault(); guard(async () => {
     const { studio_name, studio_phone, studio_address, opening_hours, capacity, max_session_minutes, scan_cooldown_seconds, device_utc_offset_minutes, gst_rate_default_bp, gstin, sac_code, merch_hsn } = s;
     setS(await api("/settings", "PUT", { studio_name, studio_phone, studio_address, opening_hours, capacity: +capacity, max_session_minutes: +max_session_minutes,
@@ -46,11 +58,19 @@ export default function Settings() {
           <input type="number" value={s.gst_rate_default_bp} disabled={!isAdmin} onChange={(e) => set("gst_rate_default_bp", e.target.value)} /></div>
       </div>
       <h2 style={{ marginTop: 20 }}>Opening hours</h2>
-      {DAYS.map((d) => (<div key={d} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 6 }}>
-        <strong style={{ width: 40 }}>{d}</strong>
-        <label className="check" style={{ margin: 0 }}><input type="checkbox" disabled={!isAdmin} checked={!!hours[d]} onChange={(e) => setDay(d, e.target.checked ? { open: "06:00", close: "22:00" } : null)} />Open</label>
-        {hours[d] && <><input style={{ width: 116, minWidth: 0 }} type="time" disabled={!isAdmin} value={hours[d]!.open} onChange={(e) => setDay(d, { ...hours[d]!, open: e.target.value })} />
-          to <input style={{ width: 116, minWidth: 0 }} type="time" disabled={!isAdmin} value={hours[d]!.close} onChange={(e) => setDay(d, { ...hours[d]!, close: e.target.value })} /></>}
+      <p className="mute">Closed between the two sessions on days where a break is set. Scans in the break are flagged for review.</p>
+      {DAYS.map((d) => (<div key={d} className="hours-row">
+        <strong style={{ textTransform: "capitalize" }}>{d}</strong>
+        <label className="check" style={{ margin: 0 }}><input type="checkbox" disabled={!isAdmin} checked={!!hours[d]} onChange={(e) => setDay(d, e.target.checked ? { open: "05:30", close: "21:00", breakFrom: "12:00", breakTo: "16:00" } : null)} />Open</label>
+        {hours[d] && <div className="times">
+          <input type="time" aria-label={`${d} opens`} disabled={!isAdmin} value={hours[d]!.open} onChange={(e) => setDay(d, { ...hours[d]!, open: e.target.value })} />
+          <span>to</span>
+          <input type="time" aria-label={`${d} closes`} disabled={!isAdmin} value={hours[d]!.close} onChange={(e) => setDay(d, { ...hours[d]!, close: e.target.value })} />
+          <span style={{ marginLeft: 14 }}>closed</span>
+          <input type="time" aria-label={`${d} break starts`} disabled={!isAdmin} value={hours[d]!.breakFrom ?? ""} onChange={(e) => setDay(d, { ...hours[d]!, breakFrom: e.target.value || undefined, breakTo: e.target.value ? hours[d]!.breakTo ?? "16:00" : undefined })} />
+          <span>to</span>
+          <input type="time" aria-label={`${d} break ends`} disabled={!isAdmin} value={hours[d]!.breakTo ?? ""} onChange={(e) => setDay(d, { ...hours[d]!, breakTo: e.target.value || undefined, breakFrom: e.target.value ? hours[d]!.breakFrom ?? "12:00" : undefined })} />
+        </div>}
       </div>))}
       {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
       {isAdmin && <p><button>Save settings</button></p>}
@@ -77,6 +97,23 @@ export default function Settings() {
       <div className="row"><div><label>Serial number</label><input value={dev.serialNumber} onChange={(e) => setDev({ ...dev, serialNumber: e.target.value })} /></div>
         <div><label>Name</label><input value={dev.name} onChange={(e) => setDev({ ...dev, name: e.target.value })} /></div></div>
       <p><button className="ghost" disabled={dev.serialNumber.length < 3} onClick={() => guard(async () => { await api("/devices", "POST", dev); setDev({ serialNumber: "", name: "Entrance" }); await load(); })}>Add device</button></p>
+    </div>)}
+
+    {isAdmin && (<div className="card">
+      <h2>Email reports to admins</h2>
+      <p className="mute">Sent after 7 AM: weekly on Monday for the week just ended, monthly on the 1st for the month just ended. Each email carries an Excel and a PDF file. Only active admins receive them.</p>
+      <label className="check"><input type="checkbox" checked={!!s.report_weekly_email} onChange={(e) => saveReports({ report_weekly_email: e.target.checked })} />Weekly report</label>
+      <label className="check"><input type="checkbox" checked={!!s.report_monthly_email} onChange={(e) => saveReports({ report_monthly_email: e.target.checked })} />Monthly report</label>
+      <label style={{ marginTop: 22 }}>Reports in the email</label>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0 22px" }}>
+        {infos.map((i) => <label key={i.key} className="check" style={{ textTransform: "none", letterSpacing: 0, fontSize: 14.5, color: "var(--fg)", fontWeight: 500 }}><input type="checkbox" checked={(s.report_scheduled_keys as string[]).includes(i.key)}
+          onChange={(e) => saveReports({ report_scheduled_keys: e.target.checked ? [...s.report_scheduled_keys, i.key] : (s.report_scheduled_keys as string[]).filter((k) => k !== i.key) })} />{i.title}</label>)}
+      </div>
+      <p style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
+        <button type="button" className="ghost small" onClick={() => sendNow("weekly")}>Send last week's now</button>
+        <button type="button" className="ghost small" onClick={() => sendNow("monthly")}>Send last month's now</button></p>
+      {rmsg && <p className="ok">{rmsg}</p>}
+      <p className="mute">Emails wait in the outbox until the email provider is set up.</p>
     </div>)}
 
     <div className="card">
