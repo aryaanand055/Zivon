@@ -27,7 +27,7 @@ export default function Members() {
             <td className="inv">{r.memberCode}</td>
             <td className="nm"><Link href={`/staff/members/${r.id}`} onClick={(e) => e.stopPropagation()}>{r.fullName}</Link></td>
             <td className="num">{r.phone}</td>
-            <td>{r.active.length ? r.active.map((c) => <span key={c} className="code on">{c}</span>) : <span className="code off">Expired</span>}</td></tr>))}
+            <td>{r.active?.length ? r.active.map((c) => <span key={c} className="code on">{c}</span>) : <span className="code off">Expired</span>}</td></tr>))}
         </tbody></table>
         {rows.length === 0 && <p className="empty">No members found.</p>}</>)}
     </>

@@ -47,8 +47,8 @@ export default function AdminToday() {
             <div><div className="headcount num">{d ? d.occupancy : <Bar w={72} h={64} />}</div><div className="headcount-label">members inside now</div></div>
             <div className="mute" style={{ paddingBottom: 4 }}>{d ? <>{d.todaysVisitors} visited today{d.staffInside ? ` · ${d.staffInside} staff on the floor` : ""}</> : <Bar w={190} />}</div>
           </div>
-          {d && <p className="mute" style={{ margin: "14px 0 0", fontSize: 12 }}>Visits, last 7 days</p>}
-          {d && <div className="wk" aria-label="Visits in the last 7 days">{(() => { const max = Math.max(1, ...d.visits7.map((v) => v.count));
+          {d && d.visits7 && <p className="mute" style={{ margin: "14px 0 0", fontSize: 12 }}>Visits, last 7 days</p>}
+          {d && d.visits7 && <div className="wk" aria-label="Visits in the last 7 days">{(() => { const max = Math.max(1, ...d.visits7.map((v) => v.count));
             return d.visits7.map((v, i) => (<div key={v.day} className={"wk-col" + (i === 6 ? " today" : "")} title={`${v.count} visits`}>
               <b className="num">{v.count}</b><i style={{ height: `${Math.max(4, (v.count / max) * 56)}px` }} />
               <span>{new Date(v.day).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" })}</span></div>)); })()}</div>}
@@ -62,8 +62,8 @@ export default function AdminToday() {
 
         <section className="card" aria-labelledby="soon-h">
           <h2 id="soon-h">Ending soon</h2>
-          {!d ? <ListSkel /> : d.endingSoon.length === 0 ? <p className="empty">No memberships end in the next 7 days.</p> : (
-            <ul className="roster">{d.endingSoon.map((e) => { const left = Math.max(0, Math.round((new Date(e.endDate).getTime() - Date.now()) / 86400_000));
+          {!d ? <ListSkel /> : (d.endingSoon ?? []).length === 0 ? <p className="empty">No memberships end in the next 7 days.</p> : (
+            <ul className="roster">{(d.endingSoon ?? []).map((e) => { const left = Math.max(0, Math.round((new Date(e.endDate).getTime() - Date.now()) / 86400_000));
               return (<li key={e.subscriptionId}>
                 <span className="name"><Link href={`/staff/members/${e.personId}`}>{e.name}</Link></span>
                 <span className="code">{e.code ?? e.packageName}</span>
