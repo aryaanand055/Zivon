@@ -674,3 +674,32 @@ td > .code:first-child:not(.on):not(.off) { margin-right: 8px; }
 .wk-col span { font-size: 11px; color: var(--mute); }
 .flagchip { font-size: 13px; color: var(--brick); border-bottom: 1px solid currentColor; text-decoration: none; }
 .seeall { font-size: 13px; color: var(--link); text-decoration: none; border-bottom: 1px solid transparent; } .seeall:hover { border-bottom-color: currentColor; }
+
+/* Corner fan menu: hidden but for a quarter-circle in the bottom-left corner. */
+.shell { padding-left: 0; }
+.side, .menu-tab { display: none !important; }
+.scrim { display: block; z-index: 38; transition: opacity .3s; }
+.fan { position: fixed; z-index: 40; left: 0; bottom: 0; width: 84px; height: 84px; }
+.fan.open { width: 0; height: 0; }
+.fan .hub { position: absolute; left: -62px; bottom: -62px; width: 124px; height: 124px; padding: 0; border-radius: 50%; background: #14120e; border: 1.5px solid var(--gold); color: var(--gold); display: block; transition: transform .35s var(--ease), background .2s; }
+.fan .hub::before, .fan .hub::after { display: none; }
+.fan .hub span { position: absolute; left: 70px; top: 28px; font: 500 12px/1 var(--body); letter-spacing: .02em; }
+.fan:hover .hub, .fan.open .hub { transform: scale(1.12); background: #1c1a16; }
+.fan .fnode { position: absolute; left: 26px; bottom: 26px; transform: translate(0, 0) scale(.5); transform-origin: left bottom; opacity: 0; pointer-events: none;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .25s; transition-delay: 0s; }
+.fan.open .fnode { transform: translate(var(--x), calc(var(--y) * -1)) scale(1); opacity: 1; pointer-events: auto; transition-delay: calc(var(--k) * 45ms); }
+.fan .cat { --b-bg: #14120e; --b-fg: #e9e2d2; --b-line: #4a4333; --b-wipe: transparent; --b-wipe-fg: var(--gold); display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 3px; font: 500 12px/1 var(--body); white-space: nowrap; }
+.fan .cat::before { display: none; }
+.fan .cat:hover, .fan .fnode.hot .cat { background: #2a2518; border-color: var(--gold); color: var(--gold); }
+.fan .fnode.here .cat::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); margin-left: 2px; }
+.fan .pages { position: absolute; left: 100%; bottom: 0; display: flex; gap: 2px; padding-left: 6px; pointer-events: none; }
+.fan .fnode.hot .pages { pointer-events: auto; }
+.fan .pages a { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; background: #1c1a16; color: #e9e2d2; font-size: 12px; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent;
+  opacity: 0; transform: translateX(-12px); transition: opacity .22s, transform .3s var(--ease), color .15s, border-color .15s; }
+.fan .fnode.hot .pages a { opacity: 1; transform: none; transition-delay: calc(var(--j) * 35ms); }
+.fan .pages a:hover { color: var(--gold); border-bottom-color: var(--gold); }
+.fan .pages a[aria-current="page"] { color: var(--gold); border-bottom-color: var(--gold); }
+.fan .who .av { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); color: #14120e; font-size: 11px; }
+@media (max-width: 899px) { .fan .pages { left: 0; bottom: 100%; flex-direction: column; padding: 0 0 4px; } .fan .pages a { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fan .fnode, .fan .pages a { transition: none !important; } }
+.fan .cat svg, .fan .pages svg { flex: none; }
