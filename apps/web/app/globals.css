@@ -836,3 +836,37 @@ button.gold { --b-bg: var(--gold); --b-fg: #1c1a16; --b-wipe: #7a5c1c; --b-wipe-
 .skel-bars { display: flex; align-items: flex-end; gap: 3px; width: 100%; min-width: 280px; }
 .skel-bars .skel { flex: 1; min-height: 0; border-radius: 2px 2px 0 0; animation-duration: 1.8s; }
 @media (prefers-reduced-motion: reduce) { .skel-dial circle, .skel-fill { animation: none; } }
+
+/* Inputs: tiles to pick, steppers to count, hang tags for name and price. */
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.tiles button { border: 1px solid var(--line-strong); background: var(--paper-solid, #fffdf6); color: var(--fg); border-radius: 12px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 400; transition: transform .2s var(--ease2, ease), background .2s, border-color .2s, color .2s; box-shadow: none; background-image: none; }
+.tiles button:hover:not(.on):not(:disabled) { border-color: var(--accent); background: var(--accent-wash); }
+.tiles button.on { background: #7a5c1c; color: #fff; border-color: #7a5c1c; transform: translateY(-2px); }
+.tiles button:disabled { opacity: .5; }
+.stp { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--paper-solid, #fffdf6); max-width: 100%; margin-top: 4px; }
+.stp button { width: 34px; height: 34px; border: 0; background: none; background-image: none; box-shadow: none; color: #7a5c1c; font-size: 18px; line-height: 1; padding: 0; border-radius: 50%; }
+.stp button:hover:not(:disabled) { background: var(--accent-wash); }
+.stp button:disabled { opacity: .35; }
+.stp input { width: 4.2em; min-width: 0; text-align: center; border: 0; box-shadow: none; padding: 6px 0; font-family: var(--figure, inherit); font-size: 16px; font-weight: 500; background: transparent; font-variant-numeric: lining-nums tabular-nums; }
+.stp input:focus { box-shadow: none; }
+.stp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(201,162,75,.16); }
+.stp i { font-style: normal; color: var(--mute); padding-left: 4px; }
+.ptag { position: relative; display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; border: 1.5px dashed #7a5c1c; border-radius: 12px; padding: 14px 18px 14px 22px; margin: 12px 0 4px; background: var(--paper-solid, #fffdf6); transition: box-shadow .2s, border-color .2s; }
+.ptag::before { content: ""; position: absolute; left: -6px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; border: 1.5px solid #7a5c1c; background: var(--bg, #f5f0e4); }
+.ptag:focus-within { border-style: solid; border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent-wash); }
+.ptag label { margin: 0 0 2px; font-size: 11.5px; }
+.ptag input { border: 0; box-shadow: none; padding: 2px 0; }
+.ptag input:focus { box-shadow: none; }
+.pt-n { flex: 1 1 220px; } .pt-n input { font: 500 22px/1.2 var(--display, Georgia, serif); width: 100%; }
+.pt-p span { display: flex; align-items: baseline; gap: 2px; } .pt-p i { font: 500 22px var(--display, Georgia, serif); color: #7a5c1c; font-style: normal; }
+.pt-p input { width: 6ch; text-align: right; font: 500 22px/1.2 var(--figure, Georgia, serif); color: #7a5c1c; }
+.pt-x { flex: 1 1 100%; }
+/* A select with many options stays a select, but looks like a tile. */
+select { border: 1px solid var(--line-strong); border-radius: 12px; padding: 8px 30px 8px 12px; background-color: var(--paper-solid, #fffdf6); }
+select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(201,162,75,.16); }
+/* A tick box becomes a tile you press. */
+label.check { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 8px 14px; margin: 8px 8px 0 0; cursor: pointer; transition: background .2s, border-color .2s, color .2s; background: var(--paper-solid, #fffdf6); }
+label.check:has(input:checked) { background: #7a5c1c; border-color: #7a5c1c; color: #fff; }
+label.check input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+label.check:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.check:has(input:disabled) { opacity: .55; }

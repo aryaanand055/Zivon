@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, errText } from "../../../lib/api";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
+import { Pick, Stepper } from "../../../components/inputs";
 
 interface Step { at: number; xp: number; coins: number }
 interface Rule { code: string; label: string; xp: number; coins: number; config: any }
@@ -57,8 +58,8 @@ export default function RewardsSettings() {
       <h3 style={{ marginTop: 20 }}>New achievement</h3>
       <div className="row"><div><label htmlFor="an">Name</label><input id="an" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /></div>
         <div><label htmlFor="ad">Description</label><input id="ad" value={n.description} onChange={(e) => setN({ ...n, description: e.target.value })} /></div>
-        <div><label htmlFor="at">Earned by</label><select id="at" value={n.ruleType} onChange={(e) => setN({ ...n, ruleType: e.target.value })}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-        <div><label htmlFor="ath">Number needed</label><input id="ath" type="number" min={1} value={n.threshold} onChange={(e) => setN({ ...n, threshold: e.target.value })} /></div></div>
+        <div><label htmlFor="at">Earned by</label><Pick id="at" value={n.ruleType} onChange={(e) => setN({ ...n, ruleType: e.target.value })}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Pick></div>
+        <div><label htmlFor="ath">Number needed</label><Stepper id="ath"  min={1} value={n.threshold} onChange={(e) => setN({ ...n, threshold: e.target.value })} /></div></div>
       <p><button onClick={add} disabled={n.name.trim().length < 2 || n.description.trim().length < 2}>Add achievement</button></p>
     </div>
   </>);

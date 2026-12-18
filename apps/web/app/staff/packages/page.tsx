@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, rupees } from "../../../lib/api";
 import { TableSkel } from "../../../components/skeleton";
 import { useUser } from "../../../lib/user-context";
+import { Pick, PriceTag, Stepper } from "../../../components/inputs";
 
 interface Pkg { id: string; name: string; category: string; pricePaise: number; durationDays: number | null; sessionCount: number | null;
   consumesSessionOnVisit: boolean; requiresTrainer: boolean; gstRateBp: number | null; benefits: string | null; status: "active" | "archived";
@@ -62,14 +63,13 @@ export default function Packages() {
     {isAdmin && editing && (<form className="card" onSubmit={save}>
       <h2>{editing === "new" ? "New package" : "Edit package"}</h2>
       <p className="mute">Edits never change memberships that were already sold.</p>
+      <PriceTag nameLabel="Package name" name={form.name} onName={(v) => setForm({ ...form, name: v })} price={form.price} onPrice={(v) => setForm({ ...form, price: v })} required />
       <div className="row">
-        <div><label>Name</label><input value={form.name} onChange={f("name")} required /></div>
         <div><label>Short code</label><input value={form.code} onChange={f("code")} maxLength={12} style={{ width: "8em", textTransform: "uppercase" }} placeholder="e.g. G3+3" /></div>
         <div><label>Category (label)</label><input value={form.category} onChange={f("category")} /></div>
-        <div><label>Price in ₹, GST included</label><input type="number" min="0" step="0.01" value={form.price} onChange={f("price")} required /></div>
-        <div><label>GST % override (blank = studio default)</label><input type="number" min="0" max="28" step="0.01" value={form.gstPct} onChange={f("gstPct")} /></div>
-        <div><label>Duration in days</label><input type="number" min="1" value={form.durationDays} onChange={f("durationDays")} /></div>
-        <div><label>Session count</label><input type="number" min="1" value={form.sessionCount} onChange={f("sessionCount")} /></div>
+        <div><label>GST % override (blank = studio default)</label><Stepper min="0" max="28" step="0.5" value={form.gstPct} onChange={f("gstPct")} /></div>
+        <div><label>Duration in days</label><Stepper  min="1" value={form.durationDays} onChange={f("durationDays")} /></div>
+        <div><label>Session count</label><Stepper  min="1" value={form.sessionCount} onChange={f("sessionCount")} /></div>
       </div>
       <p className="mute">Set a duration, a session count, or both.</p>
       <label className="check"><input type="checkbox" checked={form.consumesSessionOnVisit} onChange={f("consumesSessionOnVisit")} />Each gym visit uses one session</label>
@@ -83,7 +83,7 @@ export default function Packages() {
         {detail.rules?.map((r) => (<p key={r.id}>{r.ruleType.replace("_", " ")} → <strong>{r.otherPackage.name}</strong>{" "}
           <button type="button" className="ghost" onClick={() => guard(async () => { await api(`/packages/${detail.id}/rules/${r.id}`, "DELETE"); setDetail(await api(`/packages/${detail.id}`)); })}>Remove</button></p>))}
         <div className="row">
-          <select value={rule.ruleType} onChange={(e) => setRule({ ...rule, ruleType: e.target.value })}>{RULES.map((r) => <option key={r} value={r}>{r.replace("_", " ")}</option>)}</select>
+          <Pick value={rule.ruleType} onChange={(e) => setRule({ ...rule, ruleType: e.target.value })}>{RULES.map((r) => <option key={r} value={r}>{r.replace("_", " ")}</option>)}</Pick>
           <select value={rule.otherPackageId} onChange={(e) => setRule({ ...rule, otherPackageId: e.target.value })}>
             <option value="">Choose package…</option>{(list ?? []).filter((p) => p.id !== detail.id && p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </div>

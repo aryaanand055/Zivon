@@ -6,6 +6,7 @@ import { hex, TYPE_LABEL, TYPE_ORDER } from "../../../lib/member";
 import { CharacterPreview } from "../../../components/character-preview";
 import { TilesSkel } from "../../../components/skeleton";
 import { thumb } from "../../../lib/thumbs";
+import { Pick, Stepper } from "../../../components/inputs";
 
 interface Item { id: string; type: string; name: string; description: string | null; payload: Record<string, any>; coinPrice: number; minLevel: number | null; stockLimit: number | null; sold: number; gating: { type: string; value: number } | null; isDefault: boolean; active: boolean }
 const blank = { type: "title", name: "", description: "", coinPrice: "100", minLevel: "", stockLimit: "", gateType: "", gateValue: "", payload: { text: "" } as Record<string, any> };
@@ -84,14 +85,14 @@ export default function StoreAdmin() {
     {showForm && <div className="card reveal">
       <h2>{editing ? "Edit item" : "New item"}</h2>
       <div className="row">
-        <div><label htmlFor="it">Kind</label><select id="it" value={f.type} disabled={!!editing} onChange={(e) => setType(e.target.value)}>{TYPE_ORDER.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}</select></div>
+        <div><label htmlFor="it">Kind</label><Pick id="it" value={f.type} disabled={!!editing} onChange={(e) => setType(e.target.value)}>{TYPE_ORDER.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}</Pick></div>
         <div><label htmlFor="in">Name</label><input id="in" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-        <div><label htmlFor="ip">Price in coins (0 = free, earned by conditions)</label><input id="ip" type="number" min={0} value={f.coinPrice} onChange={(e) => setF({ ...f, coinPrice: e.target.value })} /></div>
-        <div><label htmlFor="il">Minimum level (optional)</label><input id="il" type="number" min={1} value={f.minLevel} onChange={(e) => setF({ ...f, minLevel: e.target.value })} /></div>
-        <div><label htmlFor="is">Limited stock (optional)</label><input id="is" type="number" min={1} value={f.stockLimit} onChange={(e) => setF({ ...f, stockLimit: e.target.value })} /></div>
+        <div><label htmlFor="ip">Price in coins (0 = free, earned by conditions)</label><Stepper id="ip"  min={0} value={f.coinPrice} onChange={(e) => setF({ ...f, coinPrice: e.target.value })} /></div>
+        <div><label htmlFor="il">Minimum level (optional)</label><Stepper id="il"  min={1} value={f.minLevel} onChange={(e) => setF({ ...f, minLevel: e.target.value })} /></div>
+        <div><label htmlFor="is">Limited stock (optional)</label><Stepper id="is"  min={1} value={f.stockLimit} onChange={(e) => setF({ ...f, stockLimit: e.target.value })} /></div>
         <div><label htmlFor="id">Description (optional)</label><input id="id" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
-        <div><label htmlFor="gt">Condition (optional)</label><select id="gt" value={f.gateType} onChange={(e) => setF({ ...f, gateType: e.target.value })}><option value="">None</option><option value="visits">Total visits</option><option value="streak_weeks">Best streak, in weeks</option><option value="level">Level</option></select></div>
-        <div><label htmlFor="gv">Condition number</label><input id="gv" type="number" min={1} value={f.gateValue} disabled={!f.gateType} onChange={(e) => setF({ ...f, gateValue: e.target.value })} /></div>
+        <div><label htmlFor="gt">Condition (optional)</label><Pick id="gt" value={f.gateType} onChange={(e) => setF({ ...f, gateType: e.target.value })}><option value="">None</option><option value="visits">Total visits</option><option value="streak_weeks">Best streak, in weeks</option><option value="level">Level</option></Pick></div>
+        <div><label htmlFor="gv">Condition number</label><Stepper id="gv"  min={1} value={f.gateValue} disabled={!f.gateType} onChange={(e) => setF({ ...f, gateValue: e.target.value })} /></div>
       </div>
       <h3 style={{ marginTop: 18 }}>What it gives</h3>
       <div className="row">

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errText } from "../../../lib/api";
 import { fmtDate } from "../../../lib/member";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
+import { Pick, Stepper } from "../../../components/inputs";
 
 interface C { id: string; name: string; description: string | null; metric: string; target: number; startDate: string; endDate: string; rewardXp: number; rewardCoins: number; state: string; settled: boolean; participants: number; locked: boolean }
 interface Detail extends C { board: { personId: string; name: string; memberCode: string | null; value: number; rewarded: boolean }[] }
@@ -39,13 +40,13 @@ export default function Challenges() {
       {editingLocked && <p className="mute">This challenge has started. Its rules are locked; only the name and description can change.</p>}
       <div className="row">
         <div><label htmlFor="cn">Name</label><input id="cn" value={f.name} onChange={set("name")} maxLength={80} /></div>
-        <div><label htmlFor="cm">Counts</label><select id="cm" value={f.metric} onChange={set("metric")} disabled={editingLocked}><option value="visits">Visit days</option><option value="xp">XP earned</option></select></div>
-        <div><label htmlFor="ct">Target to complete</label><input id="ct" type="number" min={1} value={f.target} onChange={set("target")} disabled={editingLocked} /></div>
+        <div><label htmlFor="cm">Counts</label><Pick id="cm" value={f.metric} onChange={set("metric")} disabled={editingLocked}><option value="visits">Visit days</option><option value="xp">XP earned</option></Pick></div>
+        <div><label htmlFor="ct">Target to complete</label><Stepper id="ct"  min={1} value={f.target} onChange={set("target")} disabled={editingLocked} /></div>
         <div />
         <div><label htmlFor="cs">Starts</label><input id="cs" type="date" value={f.startDate} min={today()} onChange={set("startDate")} disabled={editingLocked} /></div>
         <div><label htmlFor="ce">Ends</label><input id="ce" type="date" value={f.endDate} min={f.startDate} onChange={set("endDate")} disabled={editingLocked} /></div>
-        <div><label htmlFor="cx">Reward XP</label><input id="cx" type="number" min={0} value={f.rewardXp} onChange={set("rewardXp")} disabled={editingLocked} /></div>
-        <div><label htmlFor="cc">Reward coins</label><input id="cc" type="number" min={0} value={f.rewardCoins} onChange={set("rewardCoins")} disabled={editingLocked} /></div>
+        <div><label htmlFor="cx">Reward XP</label><Stepper id="cx"  min={0} value={f.rewardXp} onChange={set("rewardXp")} disabled={editingLocked} /></div>
+        <div><label htmlFor="cc">Reward coins</label><Stepper id="cc"  min={0} value={f.rewardCoins} onChange={set("rewardCoins")} disabled={editingLocked} /></div>
       </div>
       <label htmlFor="cd">Description (shown to members)</label><textarea id="cd" rows={2} value={f.description} onChange={set("description")} />
       <p className="mute">Rules lock on the start date. Everyone who reaches the target by the end date gets the reward once, automatically.</p>

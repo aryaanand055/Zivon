@@ -6,6 +6,7 @@ import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
 import { useUser } from "../../../../lib/user-context";
 import { fmtDate } from "../../../../lib/member";
 import { Bar, NumSkel } from "../../../../components/skeleton";
+import { Pick, Stepper } from "../../../../components/inputs";
 
 interface Person { createdAt?: string; id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
@@ -157,12 +158,12 @@ function NewMembership({ personId, onDone, onCancel }: { personId: string; onDon
     {!f.custom ? (<><label>Package</label><select value={f.packageId} onChange={set("packageId")}><option value="">Choose…</option>
       {pkgs.map((x) => <option key={x.id} value={x.id}>{x.name} ({money(x.pricePaise)})</option>)}</select></>)
       : (<div className="row"><div><label>Name</label><input value={f.name} onChange={set("name")} /></div><div><label>Price ₹ (GST included)</label><input type="number" value={f.price} onChange={set("price")} /></div>
-        <div><label>Days</label><input type="number" value={f.days} onChange={set("days")} /></div><div><label>Sessions</label><input type="number" value={f.sessions} onChange={set("sessions")} /></div></div>)}
+        <div><label>Days</label><Stepper  value={f.days} onChange={set("days")} /></div><div><label>Sessions</label><Stepper  value={f.sessions} onChange={set("sessions")} /></div></div>)}
     {(pkg?.requiresTrainer || f.trainerId) && <><label>Trainer</label><select value={f.trainerId} onChange={set("trainerId")}><option value="">Choose…</option>{trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select></>}
     {!pkg?.requiresTrainer && !f.custom && <p className="mute" />}
     <div className="row"><div><label>Start date (blank = today)</label><input type="date" value={f.startDate} onChange={set("startDate")} /></div>
-      <div><label>Discount</label><select value={f.dtype} onChange={set("dtype")}><option value="">None</option><option value="percent">Percent off</option><option value="fixed">Amount off (₹)</option><option value="price">Set final price (₹)</option></select></div></div>
-    {f.dtype && <><label>{f.dtype === "percent" ? "Percent" : "Rupees"}</label><input type="number" value={f.dvalue} onChange={set("dvalue")} /></>}
+      <div><label>Discount</label><Pick value={f.dtype} onChange={set("dtype")}><option value="">None</option><option value="percent">Percent off</option><option value="fixed">Amount off (₹)</option><option value="price">Set final price (₹)</option></Pick></div></div>
+    {f.dtype && <><label>{f.dtype === "percent" ? "Percent" : "Rupees"}</label><Stepper  value={f.dvalue} onChange={set("dvalue")} /></>}
     {isAdmin && <label className="check"><input type="checkbox" checked={f.free} onChange={set("free")} />Complimentary (free)</label>}
     {check.errors.map((m) => <p key={m} className="err">{m}</p>)}{check.warnings.map((m) => <p key={m} className="mute">{m}</p>)}
     <p>{f.dtype || f.free ? <>Original {money(original)} → final <strong>{money(final)}</strong></> : <>Price <strong>{money(original)}</strong></>} (GST included). Activates when at least half is paid.</p>
@@ -195,7 +196,7 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
       {d.sessionUses.length > 0 && <span className="mute"> · used on {d.sessionUses.map((u) => `${u.usedOn.slice(5, 10)}${u.source === "manual" ? " (by staff)" : ""}`).join(", ")}</span>}</p>)}
     {d.balanceDuePaise > 0 && d.status !== "cancelled" && (<div className="row">
       <div><label>Amount ₹</label><input type="number" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
-      <div><label>Method</label><select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m}>{m}</option>)}</select></div>
+      <div><label>Method</label><Pick value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m}>{m}</option>)}</Pick></div>
       <div><label>Reference</label><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} /></div>
       <div style={{ alignSelf: "end" }}><button onClick={() => run(async () => { const r = await api<any>("/payments", "POST", { subscriptionId: id, amountPaise: rupeesToPaise(pay.amount), method: pay.method, reference: pay.reference || undefined });
         if (r.gstinMissing) setMsg("Payment recorded. Set the studio GSTIN in Settings so invoices show it."); }, "Payment recorded, invoice issued")}>Record payment</button></div></div>)}
@@ -205,9 +206,9 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
         {x.status === "recorded" && !x.refunds.length && <button className="ghost" onClick={() => { const r = window.prompt("Reason to void this payment?"); if (r) run(() => api(`/payments/${x.id}/void`, "POST", { reason: r }), "Payment voided"); }}>Void</button>}{" "}
         {x.status === "recorded" && <button className="ghost" onClick={() => { const a = window.prompt("Refund amount in ₹ (this cancels the membership)?", String(x.amountPaise / 100)); if (!a) return; const r = window.prompt("Reason?"); if (r) run(() => api(`/payments/${x.id}/refund`, "POST", { amountPaise: rupeesToPaise(a), reason: r }), "Refund recorded, membership cancelled"); }}>Refund</button>}</td></tr>))}</tbody></table></>)}
     {isAdmin && (<><h2 style={{ marginTop: 16 }}>Adjust membership</h2><div className="row">
-      <div><label>Action</label><select value={adj.action} onChange={(e) => setAdj({ ...adj, action: e.target.value })}>
-        {[["extend", "Extend by days"], ["set_end", "Set end date"], ["add_sessions", "Add sessions"], ["deduct_sessions", "Remove sessions"], ["pause", "Pause"], ["resume", "Resume"], ["cancel", "Cancel"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-      {["extend", "add_sessions", "deduct_sessions"].includes(adj.action) && <div><label>Number</label><input type="number" value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
+      <div><label>Action</label><Pick value={adj.action} onChange={(e) => setAdj({ ...adj, action: e.target.value })}>
+        {[["extend", "Extend by days"], ["set_end", "Set end date"], ["add_sessions", "Add sessions"], ["deduct_sessions", "Remove sessions"], ["pause", "Pause"], ["resume", "Resume"], ["cancel", "Cancel"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Pick></div>
+      {["extend", "add_sessions", "deduct_sessions"].includes(adj.action) && <div><label>Number</label><Stepper  value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
       {adj.action === "set_end" && <div><label>Date</label><input type="date" value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
       <div><label>Reason (required)</label><input value={adj.reason} onChange={(e) => setAdj({ ...adj, reason: e.target.value })} /></div></div>
       <p><button className={adj.action === "cancel" ? "danger" : "ghost"} disabled={adj.reason.length < 3} onClick={() => run(() => api(`/subscriptions/${id}/adjust`, "POST", body()), "Done")}>Apply</button></p></>)}
@@ -258,7 +259,7 @@ function RewardsCard({ personId }: { personId: string }) {
   return (<details className="fold"><summary>Rewards<small>Level {r.level} · {r.xp} XP · {r.coins} coins</small></summary><div className="in">
     <p className="num">Streak {r.streak.current} {r.streak.current === 1 ? "week" : "weeks"} (best {r.streak.longest}) · {r.visitTotal} rewarded visits</p>
     {!adj ? <p><button className="ghost small" onClick={() => setAdj(true)}>Adjust coins or XP</button></p> : (<div className="panel-box reveal">
-      <div className="row"><div><label>Adjust</label><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="coin">Coins</option><option value="xp">XP</option></select></div>
+      <div className="row"><div><label>Adjust</label><Pick value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="coin">Coins</option><option value="xp">XP</option></Pick></div>
         <div><label>Amount (negative takes away)</label><input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div></div>
       <label>Reason (required, the member sees it)</label><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
       <p style={{ display: "flex", gap: 10 }}><button onClick={apply} disabled={!f.amount || Number(f.amount) === 0 || f.reason.trim().length < 3}>Apply</button><button className="ghost" onClick={() => setAdj(false)}>Cancel</button></p>

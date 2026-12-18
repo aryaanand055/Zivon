@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../lib/api";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
+import { Pick, PriceTag, Stepper } from "../../../components/inputs";
 
 interface Variant { id: string; sku: string; label: string; pricePaise: number; coinPrice: number | null; stock: number; lowStockAt: number; active: boolean }
 interface Product { id: string; name: string; description: string | null; active: boolean; variants: Variant[] }
@@ -40,7 +41,7 @@ type Run = (fn: () => Promise<unknown>, ok: string) => Promise<boolean>;
 function Orders({ orders, show, setShow, run }: { orders: Order[]; show: string; setShow: (s: "open" | "all") => void; run: Run }) {
   const [cancel, setCancel] = useState<{ id: string; reason: string } | null>(null);
   return (<div className="card">
-    <div className="page-head"><h2>Orders queue</h2><select aria-label="Which orders" value={show} onChange={(e) => setShow(e.target.value as "open" | "all")}><option value="open">Open orders</option><option value="all">All orders</option></select></div>
+    <div className="page-head"><h2>Orders queue</h2><Pick aria-label="Which orders" value={show} onChange={(e) => setShow(e.target.value as "open" | "all")}><option value="open">Open orders</option><option value="all">All orders</option></Pick></div>
     {orders.length === 0 ? <p className="empty">Nothing here.</p> : (
       <table><thead><tr><th>Order</th><th>Member</th><th>Items</th><th>Paid with</th><th>Status</th><th /></tr></thead><tbody>
         {orders.map((o) => (<tr key={o.id}>
@@ -91,7 +92,7 @@ function Sale({ products, run }: { products: Product[]; run: Run }) {
           <td><input aria-label={`Quantity of ${p.name} ${v.label}`} type="number" min={0} max={v.stock} style={{ width: 70 }} disabled={v.stock === 0} value={cart[v.id] ?? ""} onChange={(e) => set(v.id, Math.min(+e.target.value, v.stock))} /></td></tr>))}
       </tbody></table>)}
     <div className="row" style={{ marginTop: 14 }}>
-      <div><label htmlFor="pm">Paid by</label><select id="pm" value={method} onChange={(e) => setMethod(e.target.value)}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m} value={m}>{m.toUpperCase() === "UPI" ? "UPI" : m[0].toUpperCase() + m.slice(1)}</option>)}</select></div>
+      <div><label htmlFor="pm">Paid by</label><Pick id="pm" value={method} onChange={(e) => setMethod(e.target.value)}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m} value={m}>{m.toUpperCase() === "UPI" ? "UPI" : m[0].toUpperCase() + m.slice(1)}</option>)}</Pick></div>
       <div><label htmlFor="rf">Reference (optional)</label><input id="rf" value={ref} onChange={(e) => setRef(e.target.value)} /></div>
     </div>
     <p style={{ display: "flex", gap: 14, alignItems: "center" }}><button disabled={!who || lines.length === 0} onClick={submit}>Record sale</button><strong className="num">Total {money(total)}</strong><span className="mute">GST included</span></p>
@@ -110,15 +111,14 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
   return (<>
     <div className="card">
       <h2>{addTo ? "Add a size or colour" : "New product"}</h2>
+      <PriceTag nameId="pn" priceId="vp" nameLabel={addTo ? "Size or colour" : "Product name"} name={addTo ? f.label : f.name} onName={(v) => setF(addTo ? { ...f, label: v } : { ...f, name: v })} price={f.price} onPrice={(v) => setF({ ...f, price: v })} />
       <div className="row">
-        {!addTo && <><div><label htmlFor="pn">Product name</label><input id="pn" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-          <div><label htmlFor="pd">Description (optional)</label><input id="pd" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div></>}
+        {!addTo && <><div><label htmlFor="pd">Description (optional)</label><input id="pd" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div></>}
         <div><label htmlFor="vs">SKU</label><input id="vs" value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} /></div>
-        <div><label htmlFor="vl">Size / colour</label><input id="vl" placeholder="M / Black" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></div>
-        <div><label htmlFor="vp">Price in rupees (GST included)</label><input id="vp" type="number" min={0} step="0.01" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></div>
-        <div><label htmlFor="vc">Coin price (blank = desk only)</label><input id="vc" type="number" min={1} value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value })} /></div>
-        <div><label htmlFor="vk">Opening stock</label><input id="vk" type="number" min={0} value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} /></div>
-        <div><label htmlFor="vw">Warn when stock is at or under</label><input id="vw" type="number" min={0} value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></div>
+        {!addTo && <div><label htmlFor="vl">Size / colour</label><input id="vl" placeholder="M / Black" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></div>}
+        <div><label htmlFor="vc">Coin price (blank = desk only)</label><Stepper id="vc"  min={1} value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value })} /></div>
+        <div><label htmlFor="vk">Opening stock</label><Stepper id="vk"  min={0} value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} /></div>
+        <div><label htmlFor="vw">Warn when stock is at or under</label><Stepper id="vw"  min={0} value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></div>
       </div>
       <p style={{ display: "flex", gap: 8 }}><button disabled={!valid} onClick={create}>{addTo ? "Add variant" : "Add product"}</button>{addTo && <button className="ghost" onClick={() => { setAddTo(null); setF(blank); }}>Cancel</button>}</p>
     </div>
@@ -137,8 +137,8 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
     </div>))}
     {adj && (<div className="m-modal" role="dialog" aria-modal="true" aria-label="Change stock"><div className="card">
       <h2>Stock: {adj.v.sku}</h2><p className="mute">Now {adj.v.stock} on the shelf.</p>
-      <label htmlFor="ak">What happened</label><select id="ak" value={adj.kind} onChange={(e) => setAdj({ ...adj, kind: e.target.value as "restock" | "adjust" })}><option value="restock">New stock arrived (+)</option><option value="adjust">Correct a count (+ or −)</option></select>
-      <label htmlFor="ad">Change (use − to remove)</label><input id="ad" type="number" value={adj.delta} onChange={(e) => setAdj({ ...adj, delta: e.target.value })} />
+      <label htmlFor="ak">What happened</label><Pick id="ak" value={adj.kind} onChange={(e) => setAdj({ ...adj, kind: e.target.value as "restock" | "adjust" })}><option value="restock">New stock arrived (+)</option><option value="adjust">Correct a count (+ or −)</option></Pick>
+      <label htmlFor="ad">Change (use − to remove)</label><Stepper id="ad"  value={adj.delta} onChange={(e) => setAdj({ ...adj, delta: e.target.value })} />
       <label htmlFor="an">Note (optional)</label><input id="an" value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} />
       <p style={{ display: "flex", gap: 8 }}><button disabled={!+adj.delta} onClick={async () => { if (await run(() => api(`/merch/variants/${adj.v.id}/stock`, "POST", { delta: +adj.delta, kind: adj.kind, note: adj.note.trim() || undefined }), "Stock updated")) setAdj(null); }}>Save</button><button className="ghost" onClick={() => setAdj(null)}>Close</button></p>
     </div></div>)}

@@ -4,6 +4,7 @@ import { api, errText, timeOf } from "../../../lib/api";
 import { useUser } from "../../../lib/user-context";
 import { fmtDay, fmtDate, mins } from "../../../lib/member";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
+import { Pick } from "../../../components/inputs";
 
 interface S { id: string; fullName: string; phone: string; email: string | null; role: "admin" | "trainer"; active: boolean; deviceUserId: string | null; lastLoginAt: string | null; clients: number }
 interface Att { from: string; to: string; summary: { personId: string; name: string; role: string | null; daysPresent: number; visits: number; totalMinutes: number; autoClosed: number }[];
@@ -39,7 +40,7 @@ export default function Team() {
   const open = (s: S) => { setEdit(s); setEd({ fullName: s.fullName, phone: s.phone, email: s.email ?? "", role: s.role, deviceUserId: s.deviceUserId ?? "" }); };
   const fields = (v: typeof blank, set: (x: typeof blank) => void, isNew: boolean) => (<>
     <div className="row"><div><label>Full name</label><input value={v.fullName} onChange={(e) => set({ ...v, fullName: e.target.value })} /></div>
-      <div><label>Role</label><select value={v.role} onChange={(e) => set({ ...v, role: e.target.value })} disabled={!isNew && edit?.id === me.id}><option value="trainer">Trainer</option><option value="admin">Admin</option></select></div></div>
+      <div><label>Role</label><Pick value={v.role} onChange={(e) => set({ ...v, role: e.target.value })} disabled={!isNew && edit?.id === me.id}><option value="trainer">Trainer</option><option value="admin">Admin</option></Pick></div></div>
     <div className="row"><div><label>Phone (10 digits)</label><input inputMode="numeric" value={v.phone} onChange={(e) => set({ ...v, phone: e.target.value })} /></div>
       <div><label>Email</label><input type="email" value={v.email} onChange={(e) => set({ ...v, email: e.target.value })} /></div></div>
     <label>Device user ID <span className="mute">(as enrolled on the fingerprint device; links their scans to this person)</span></label>
