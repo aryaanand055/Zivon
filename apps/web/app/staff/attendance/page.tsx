@@ -23,7 +23,7 @@ export default function Attendance() {
   useEffect(() => { loadFlagged(); }, [loadFlagged]);
   const reviewScan = async (id: string) => { try { await api(`/attendance/sessions/${id}/review`, "POST", {}); loadFlagged(); } catch (e) { setError(errText(e)); } };
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
-  const load = useCallback(() => api<Sess[]>(`/attendance/sessions?date=${date}&kind=${tab}`).then(setRows).catch((e) => setError(errText(e))), [date, tab]);
+  const load = useCallback(() => api<Sess[]>(`/attendance/sessions?date=${date}&kind=${tab}`).then(setRows).catch((e) => { setRows([]); setError(errText(e)); }), [date, tab]);
   useEffect(() => { setRows(null); load(); }, [load]);
   useEffect(() => { if (add.q.length < 2) return setHits([]); const t = setTimeout(() => api<any[]>(`/people?q=${encodeURIComponent(add.q)}`).then(setHits), 250); return () => clearTimeout(t); }, [add.q]);
 
