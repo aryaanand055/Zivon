@@ -123,7 +123,7 @@ button::before { content: ""; width: 7px; height: 7px; border-top: 1.5px solid c
 button:hover { background-size: 100% 100%; color: var(--b-wipe-fg); }
 button:hover::before { opacity: 1; transform: translateX(0) rotate(45deg); margin-right: 0; }
 button:active { transform: translateY(1px); }
-.t-dark button { --b-bg: var(--gold); --b-fg: var(--ink); --b-wipe: var(--cream); --b-wipe-fg: var(--ink); }
+.t-dark button { --b-bg: var(--gold); --b-fg: var(--ink); --b-wipe: #7a5c1c; --b-wipe-fg: #f6e1b4; }
 button.ghost { --b-bg: transparent; --b-fg: var(--fg); --b-line: var(--line-strong); --b-wipe: var(--accent-wash); --b-wipe-fg: var(--fg); }
 button.ghost:hover { --b-line: var(--accent); }
 .t-dark button.ghost { --b-bg: transparent; --b-fg: var(--fg); --b-wipe: rgba(246,225,180,.12); }
@@ -467,7 +467,7 @@ p { text-wrap: pretty; }
 .notfound .code { font: 300 clamp(96px, 22vw, 160px)/0.9 var(--display); font-variation-settings: "opsz" 144; color: var(--accent-hi); }
 .notfound a.btn { margin-top: 18px; }
 a.btn { display: inline-block; padding: 11px 20px; border-radius: var(--r-field); background: var(--gold); color: var(--ink); font: 500 14px/1.2 var(--body); text-decoration: none; transition: background-color .2s; }
-a.btn:hover { color: var(--ink); background: var(--cream); }
+a.btn:hover { color: #f6e1b4; background: #7a5c1c; }
 .soon { background: var(--warn-wash); color: var(--warn); border-radius: 12px; padding: 10px 14px; font-weight: 600; margin-top: 14px; }
 
 
@@ -612,11 +612,16 @@ tr:hover td input:not([type=checkbox]):not([type=radio]), tr:hover td select { b
 td input:not([type=checkbox]):not([type=radio]):focus, td select:focus { border-bottom-color: var(--accent); background: var(--accent-wash); }
 td input[type=number] { text-align: left; }
 
-/* Remember me: a small square tick that matches the square-cut buttons. */
-.remember { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 13px; cursor: pointer; }
+/* Login: boxed fields on a recessed fill, and a small switch for Remember me. */
+.auth form label:not(.remember) { display: block; margin: 18px 0 6px; font-size: 12px; color: var(--mute); }
+.auth form input:not([type=checkbox]) { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(0,0,0,.28); font-size: 15px; box-shadow: none; transition: border-color .15s, background .15s; }
+.auth form input:not([type=checkbox]):hover { border-color: var(--mute); }
+.auth form input:not([type=checkbox]):focus { border-color: var(--gold); background: rgba(0,0,0,.4); box-shadow: inset 2px 0 0 var(--gold); }
+.remember { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; font-size: 13px; cursor: pointer; color: var(--mute); user-select: none; }
 .remember input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.remember .box { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 2px; display: grid; place-items: center; transition: background .15s, border-color .15s; }
-.remember .box::after { content: ""; width: 8px; height: 4px; border: solid var(--gold, #c9a24a); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg) scale(0); margin-top: -2px; transition: transform .15s; }
-.remember input:checked + .box { border-color: var(--gold, #c9a24a); }
-.remember input:checked + .box::after { transform: rotate(-45deg) scale(1); }
-.remember input:focus-visible + .box { outline: 1px solid var(--gold, #c9a24a); outline-offset: 2px; }
+.remember .box { position: relative; flex: none; width: 32px; height: 18px; border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(0,0,0,.28); transition: background .18s, border-color .18s; }
+.remember .box::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 2px; background: var(--mute); transition: transform .2s var(--ease), background .18s; }
+.remember input:checked + .box { border-color: var(--gold); background: rgba(201,162,74,.16); }
+.remember input:checked + .box::after { transform: translateX(14px); background: var(--gold); }
+.remember input:checked ~ * , .remember:has(input:checked) { color: var(--fg); }
+.remember input:focus-visible + .box { outline: 1px solid var(--gold); outline-offset: 2px; }
