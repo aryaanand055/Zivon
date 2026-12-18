@@ -6,7 +6,9 @@ import { normalizePhone, passwordProblem, Role } from "@zivon/shared";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 
-export const REFRESH_DAYS = 30;
+/** Session length: 1 day by default, 5 days when the person ticks "Remember me". Refreshes keep the same length. */
+export const SESSION_DAYS = 1;
+export const REMEMBER_DAYS = 5;
 const OTP_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_MAX_PER_HOUR = 3;
@@ -14,7 +16,7 @@ const OTP_MAX_PER_HOUR = 3;
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export interface IssuedTokens { access: string; refresh: string }
+export interface IssuedTokens { access: string; refresh: string; ttlMs: number }
 
 @Injectable()
 export class AuthService {
@@ -35,7 +37,7 @@ export class AuthService {
     return p.staff ? (p.staff.role === "admin" ? "ADMIN" : "TRAINER") : "MEMBER";
   }
 
-  async login(identifier: string, password: string, ua?: string, ip?: string) {
+  async login(identifier: string, password: string, ua?: string, ip?: string, remember = false) {
     const p = await this.findByIdentifier(identifier);
     const ok = await bcrypt.compare(password, p?.credential?.passwordHash ?? DUMMY_HASH);
     if (!p || !p.credential || !ok) throw new UnauthorizedException({ code: "BAD_CREDENTIALS", message: "Wrong ID or password" });
@@ -43,7 +45,7 @@ export class AuthService {
     if (p.status !== "active" || (p.staff && !p.staff.active))
       throw new ForbiddenException({ code: "ACCOUNT_UNAVAILABLE", message: "Account unavailable, contact the front desk" });
     await this.prisma.credential.update({ where: { personId: p.id }, data: { lastLoginAt: new Date() } });
-    const tokens = await this.issue(p.id, this.roleOf(p), p.credential.tokenVersion, randomUUID(), ua);
+    const tokens = await this.issue(p.id, this.roleOf(p), p.credential.tokenVersion, randomUUID(), ua, (remember ? REMEMBER_DAYS : SESSION_DAYS) * 86400_000);
     await this.audit.log({ actorId: p.id, action: "auth.login", entityType: "person", entityId: p.id, ip });
     return { tokens, user: this.sessionUser(p, p.credential.mustChangePassword) };
   }
@@ -57,16 +59,16 @@ export class AuthService {
     return { ...this.sessionUser(p, p.credential!.mustChangePassword), memberCode: p.member?.memberCode ?? null };
   }
 
-  private async issue(personId: string, role: Role, tv: number, familyId: string, ua?: string): Promise<IssuedTokens> {
+  private async issue(personId: string, role: Role, tv: number, familyId: string, ua?: string, ttlMs = SESSION_DAYS * 86400_000): Promise<IssuedTokens> {
     const access = await this.jwt.signAsync({ sub: personId, role, tv });
     const refresh = randomBytes(48).toString("base64url");
     await this.prisma.refreshToken.create({
       data: {
         personId, familyId, tokenHash: sha256(refresh), userAgent: ua?.slice(0, 200),
-        expiresAt: new Date(Date.now() + REFRESH_DAYS * 86400_000),
+        expiresAt: new Date(Date.now() + ttlMs),
       },
     });
-    return { access, refresh };
+    return { access, refresh, ttlMs };
   }
 
   /** Rotates the refresh token. Presenting an already-used token revokes the whole family (theft signal). */
@@ -82,7 +84,7 @@ export class AuthService {
     if (t.expiresAt < new Date()) throw fail();
     const p = await this.prisma.person.findUnique({ where: { id: t.personId }, include: { credential: true, staff: true } });
     if (!p?.credential || p.status !== "active" || (p.staff && !p.staff.active)) throw fail();
-    const next = await this.issue(p.id, this.roleOf(p), p.credential.tokenVersion, t.familyId, ua);
+    const next = await this.issue(p.id, this.roleOf(p), p.credential.tokenVersion, t.familyId, ua, t.expiresAt.getTime() - t.createdAt.getTime());
     const nextRow = await this.prisma.refreshToken.findUniqueOrThrow({ where: { tokenHash: sha256(next.refresh) } });
     await this.prisma.refreshToken.update({ where: { id: t.id }, data: { revokedAt: new Date(), replacedBy: nextRow.id } });
     return { tokens: next, user: this.sessionUser(p, p.credential.mustChangePassword) };

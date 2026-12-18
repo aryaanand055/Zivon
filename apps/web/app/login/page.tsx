@@ -10,11 +10,12 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError("");
     try {
-      const { user } = await api<{ user: SessionUser }>("/auth/login", "POST", { identifier, password });
+      const { user } = await api<{ user: SessionUser }>("/auth/login", "POST", { identifier, password, remember });
       router.replace(user.mustChangePassword ? "/change-password" : home(user));
     } catch (err) {
       if (err instanceof ApiError && err.code === "ACCOUNT_UNAVAILABLE") router.replace("/unavailable");
@@ -39,6 +40,7 @@ export default function Login() {
           <input id="id" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
           <label htmlFor="pw">Password</label>
           <input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <label className="remember"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span className="box" aria-hidden="true" />Remember me for 5 days</label>
           {error && <p className="err" role="alert">{error}</p>}
           <p><button disabled={busy}>{busy ? "Logging in…" : "Log in"}</button></p>
           <p className="mute"><Link href="/forgot">Forgot password?</Link></p>

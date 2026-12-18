@@ -611,3 +611,12 @@ td input[type=number] { width: 6.5em; }
 tr:hover td input:not([type=checkbox]):not([type=radio]), tr:hover td select { border-bottom-color: var(--line-strong); }
 td input:not([type=checkbox]):not([type=radio]):focus, td select:focus { border-bottom-color: var(--accent); background: var(--accent-wash); }
 td input[type=number] { text-align: left; }
+
+/* Remember me: a small square tick that matches the square-cut buttons. */
+.remember { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 13px; cursor: pointer; }
+.remember input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.remember .box { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 2px; display: grid; place-items: center; transition: background .15s, border-color .15s; }
+.remember .box::after { content: ""; width: 8px; height: 4px; border: solid var(--gold, #c9a24a); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg) scale(0); margin-top: -2px; transition: transform .15s; }
+.remember input:checked + .box { border-color: var(--gold, #c9a24a); }
+.remember input:checked + .box::after { transform: rotate(-45deg) scale(1); }
+.remember input:focus-visible + .box { outline: 1px solid var(--gold, #c9a24a); outline-offset: 2px; }
