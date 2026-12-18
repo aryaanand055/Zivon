@@ -16,7 +16,7 @@ export class DashboardController {
     const today = todayIst();
     const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
     const istStart = (d: Date) => new Date(d.getTime() - 330 * 60_000);
-    const [live, visitors, flagged, active, expiring, expired, open, pays, refunds, soon, week] = await Promise.all([
+    const [live, visitors, flagged, active, expiring, expired, open, pays, refunds, soon, month, latest, sold] = await Promise.all([
       this.attendance.live(),
       this.prisma.attendanceSession.groupBy({ by: ["personId"], where: { day: today, status: { not: "voided" }, person: { staff: null } } }),
       this.attendance.flagged(),
@@ -26,9 +26,11 @@ export class DashboardController {
       this.prisma.subscription.findMany({ where: { status: { in: ["pending", "scheduled", "active", "paused", "expired", "exhausted"] }, priceFinalPaise: { gt: 0 } }, include: { payments: { include: { refunds: true } }, person: { select: { id: true, fullName: true } } } }),
       this.prisma.payment.findMany({ where: { status: "recorded", receivedAt: { gte: istStart(monthStart) } }, select: { amountPaise: true, receivedAt: true } }),
       this.prisma.refund.findMany({ where: { issuedAt: { gte: istStart(monthStart) } }, select: { amountPaise: true, issuedAt: true } }),
-      this.prisma.subscription.findMany({ where: { status: "active", endDate: { gte: today, lte: addDays(today, 7) } }, orderBy: { endDate: "asc" }, take: 6,
+      this.prisma.subscription.findMany({ where: { status: "active", endDate: { gte: today, lte: addDays(today, 7) } }, orderBy: { endDate: "asc" }, take: 5,
         select: { id: true, endDate: true, packageName: true, package: { select: { code: true } }, person: { select: { id: true, fullName: true } } } }),
-      this.prisma.attendanceSession.groupBy({ by: ["day"], _count: { _all: true }, where: { day: { gte: addDays(today, -6), lte: today }, status: { not: "voided" }, person: { staff: null } } }),
+      this.prisma.attendanceSession.findMany({ where: { day: { gte: monthStart, lte: today }, status: { not: "voided" }, person: { staff: null } }, select: { checkInAt: true } }),
+      this.prisma.attendanceSession.findMany({ where: { status: { not: "voided" } }, orderBy: { checkInAt: "desc" }, take: 5, select: { id: true, checkInAt: true, checkOutAt: true, person: { select: { id: true, fullName: true } } } }),
+      this.prisma.subscription.findMany({ where: { startDate: { gte: addDays(today, -90) }, status: { notIn: ["cancelled"] } }, select: { packageName: true, package: { select: { code: true } } } }),
     ]);
     const balances = this.dues(open);
     const sum = (rows: { amountPaise: number }[]) => rows.reduce((t, r) => t + r.amountPaise, 0);
@@ -39,7 +41,9 @@ export class DashboardController {
       todaysVisitors: visitors.length,
       flaggedCount: flagged.length, flagged: flagged.slice(0, 10),
       endingSoon: soon.map((s) => ({ subscriptionId: s.id, personId: s.person.id, name: s.person.fullName, code: s.package?.code ?? null, packageName: s.packageName, endDate: s.endDate })),
-      visits7: Array.from({ length: 7 }, (_, i) => { const day = addDays(today, i - 6); return { day, count: week.find((w) => w.day.getTime() === day.getTime())?._count._all ?? 0 }; }),
+      hourly: Array.from({ length: 24 }, (_, h) => month.filter((m) => new Date(m.checkInAt.getTime() + 330 * 60_000).getUTCHours() === h).length),
+      latest: latest.map((l) => ({ id: l.id, personId: l.person.id, name: l.person.fullName, checkInAt: l.checkInAt, checkOutAt: l.checkOutAt })),
+      popular: (() => { const m = new Map<string, { name: string; code: string | null; n: number }>(); for (const x of sold) { const k = x.packageName; const e = m.get(k) ?? { name: k, code: x.package?.code ?? null, n: 0 }; e.n++; m.set(k, e); } return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 5); })(),
       memberships: { active, expiringIn7Days: expiring, expiredLast30Days: expired },
       balancesDue: { count: balances.length, totalPaise: balances.reduce((t, b) => t + b.duePaise, 0), top: balances.slice(0, 5) },
       revenue: {
