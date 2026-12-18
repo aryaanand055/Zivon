@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, errText, FLAG_TEXT, timeOf } from "../../../lib/api";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
+import { Chosen, MemberFinder } from "../../../components/search";
 
 interface Sess { id: string; checkInAt: string; checkOutAt: string | null; status: string; source: string; closeSource: string | null; flags: string[]; isFirstOfDay: boolean; reviewedAt: string | null;
   person: { id: string; fullName: string; member: { memberCode: string } | null; staff: { role: string } | null } }
@@ -25,7 +26,6 @@ export default function Attendance() {
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
   const load = useCallback(() => api<Sess[]>(`/attendance/sessions?date=${date}&kind=${tab}`).then(setRows).catch((e) => { setRows([]); setError(errText(e)); }), [date, tab]);
   useEffect(() => { setRows(null); load(); }, [load]);
-  useEffect(() => { if (add.q.length < 2) return setHits([]); const t = setTimeout(() => api<any[]>(`/people?q=${encodeURIComponent(add.q)}`).then(setHits), 250); return () => clearTimeout(t); }, [add.q]);
 
   const run = async (fn: () => Promise<unknown>, ok: string) => { setError(""); setMsg(""); try { await fn(); setMsg(ok); setOpen(null); setImpact(null); await load(); } catch (e) { setError(errText(e)); } };
   const openRow = async (s: Sess) => { setOpen(open === s.id ? null : s.id); setForm({ reason: "", out: "" }); setImpact(open === s.id ? null : await api(`/attendance/sessions/${s.id}/impact`)); };
@@ -39,8 +39,9 @@ export default function Attendance() {
 
     {add.show && (<section className="card edge-court"><h2>Add a missed visit</h2>
       <p className="mute">Use this when someone forgot to scan. The reason is kept in the history.</p>
-      <label>Member</label><input placeholder="Search by name, phone or member ID" value={add.personId ? add.name : add.q} onChange={(e) => setAdd({ ...add, q: e.target.value, personId: "", name: "" })} />
-      {!add.personId && hits.map((h) => <div key={h.id}><button className="ghost small" style={{ marginTop: 4 }} onClick={() => setAdd({ ...add, personId: h.id, name: `${h.fullName} (${h.memberCode})` })}>{h.fullName} · {h.memberCode}</button></div>)}
+      <label>Member</label>
+      {add.personId ? <Chosen name={add.name} onChange={() => setAdd({ ...add, personId: "", name: "" })} />
+        : <MemberFinder placeholder="Search by name, phone or member ID" onPick={(h) => setAdd({ ...add, personId: h.id, name: `${h.fullName} (${h.memberCode})` })} />}
       <div className="row"><div><label>In at (on {date})</label><input type="time" value={add.time} onChange={(e) => setAdd({ ...add, time: e.target.value })} /></div>
         <div><label>Out at (optional)</label><input type="time" value={add.out} onChange={(e) => setAdd({ ...add, out: e.target.value })} /></div></div>
       <label>Reason</label><input value={add.reason} onChange={(e) => setAdd({ ...add, reason: e.target.value })} placeholder="For example: fingerprint failed at the door" />

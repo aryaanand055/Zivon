@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../lib/api";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
 import { Pick, PriceTag, Stepper } from "../../../components/inputs";
+import { Chosen, MemberFinder } from "../../../components/search";
 
 interface Variant { id: string; sku: string; label: string; pricePaise: number; coinPrice: number | null; stock: number; lowStockAt: number; active: boolean }
 interface Product { id: string; name: string; description: string | null; active: boolean; variants: Variant[] }
@@ -64,17 +65,16 @@ function Orders({ orders, show, setShow, run }: { orders: Order[]; show: string;
 }
 
 function Sale({ products, run }: { products: Product[]; run: Run }) {
-  const [q, setQ] = useState(""); const [hits, setHits] = useState<Hit[]>([]); const [who, setWho] = useState<Hit | null>(null);
+  const [who, setWho] = useState<Hit | null>(null);
   const [cart, setCart] = useState<Record<string, number>>({}); const [method, setMethod] = useState("cash"); const [ref, setRef] = useState("");
   const [done, setDone] = useState<{ label: string; invoiceNumber: string; paymentId: string; totalPaise: number; hsnMissing: boolean; gstinMissing: boolean } | null>(null);
-  useEffect(() => { if (q.length < 2 || who) return setHits([]); const t = setTimeout(() => api<Hit[]>(`/people?q=${encodeURIComponent(q)}`).then((r) => setHits(r.filter((x) => x.kind !== "staff"))).catch(() => setHits([])), 250); return () => clearTimeout(t); }, [q, who]);
   const flat = useMemo(() => products.filter((p) => p.active).flatMap((p) => p.variants.filter((v) => v.active).map((v) => ({ p, v }))), [products]);
   const lines = flat.filter(({ v }) => cart[v.id]); const total = lines.reduce((t, { v }) => t + v.pricePaise * cart[v.id], 0);
   const set = (id: string, n: number) => setCart((c) => { const x = { ...c }; if (n <= 0) delete x[id]; else x[id] = n; return x; });
   const submit = async () => {
     let res: any;
     const ok = await run(async () => { res = await api("/merch/sales", "POST", { personId: who!.id, items: lines.map(({ v }) => ({ variantId: v.id, qty: cart[v.id] })), method, reference: ref.trim() || undefined }); }, "Sale recorded");
-    if (ok) { setDone(res); setCart({}); setWho(null); setQ(""); setRef(""); }
+    if (ok) { setDone(res); setCart({}); setWho(null); setRef(""); }
   };
   return (<div className="card">
     <h2>Record sale</h2>
@@ -82,9 +82,8 @@ function Sale({ products, run }: { products: Product[]; run: Run }) {
     {done && <div className="card edge-court"><strong>{done.label} recorded: {money(done.totalPaise)}</strong> · receipt {done.invoiceNumber} · <a href={`/api/payments/${done.paymentId}/invoice.pdf`} target="_blank" rel="noreferrer">Open receipt</a>
       {(done.gstinMissing || done.hsnMissing) && <div className="mute">{done.gstinMissing && "Studio GSTIN isn't set. "}{done.hsnMissing && "Merchandise HSN code isn't set. "}Add them in Settings so receipts are complete.</div>}</div>}
     <label htmlFor="who">Member</label>
-    {who ? <p><strong>{who.fullName}</strong> <span className="mute">{who.memberCode ?? who.phone}</span> <button className="ghost small" onClick={() => setWho(null)}>Change</button></p> : (<>
-      <input id="who" placeholder="Name, phone or member ID" value={q} onChange={(e) => setQ(e.target.value)} />
-      {hits.length > 0 && <ul className="m-list">{hits.slice(0, 6).map((h) => <li key={h.id}><button className="ghost small" onClick={() => setWho(h)}>{h.fullName} · {h.memberCode ?? h.phone}</button></li>)}</ul>}</>)}
+    {who ? <Chosen name={who.fullName} sub={who.memberCode ?? who.phone} onChange={() => setWho(null)} />
+      : <MemberFinder id="who" filter={(x) => x.kind !== "staff"} onPick={(h) => setWho(h)} />}
     <h3 style={{ marginTop: 16 }}>Items</h3>
     {flat.length === 0 ? <p className="empty">Add products first.</p> : (
       <table><thead><tr><th>Item</th><th>SKU</th><th>Price</th><th>In stock</th><th>Qty</th></tr></thead><tbody>

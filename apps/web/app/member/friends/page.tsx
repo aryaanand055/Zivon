@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { SocialTabs } from "../../../components/social-tabs";
 import { api, errText } from "../../../lib/api";
+import { SearchBar } from "../../../components/search";
 
 interface F { friendshipId: string; personId: string; name: string; level: number }
 interface Overview { friends: F[]; incoming: F[]; outgoing: F[] }
@@ -35,7 +36,7 @@ export default function Friends() {
           <ul className="m-list">{o.outgoing.map((f) => (<li key={f.friendshipId} className="m-item"><span>{f.name}</span><button className="ghost small" onClick={() => run(() => api(`/me/friends/requests/${f.friendshipId}`, "DELETE"))}>Cancel</button></li>))}</ul></>)}
       </div>
       <div className="card"><h2>Find members</h2>
-        <form onSubmit={search} className="m-find"><label htmlFor="fq" className="sr">Name</label><input id="fq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" autoComplete="off" /><button disabled={q.trim().length < 2}>Search</button></form>
+        <form onSubmit={search} className="m-find"><SearchBar id="fq" label="Name" placeholder="Search friends by name" value={q} onChange={setQ} /><button disabled={q.trim().length < 2}>Search</button></form>
         <p className="mute">Members who keep their profile private don't show up here.</p>
         {hits && (hits.length === 0 ? <p className="empty">No one found with that name.</p> : (
           <ul className="m-list">{hits.map((h) => (<li key={h.personId} className="m-item"><div><div className="t">{h.name}</div><div className="mute">Level {h.level}</div></div>

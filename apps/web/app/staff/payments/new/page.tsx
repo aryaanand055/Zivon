@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
 import { Bar } from "../../../../components/skeleton";
+import { MemberFinder } from "../../../../components/search";
 
 interface Hit { id: string; fullName: string; memberCode: string | null; phone: string; status: string }
 interface Sub { id: string; packageName: string; status: string; startDate: string; endDate: string | null; priceFinalPaise: number; paidPaise: number; balanceDuePaise: number }
@@ -21,11 +22,6 @@ export default function RecordPayment() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ id: string; invoice: string; paid: number; left: number; pkg: string } | null>(null);
 
-  useEffect(() => {
-    if (who || q.trim().length < 2) { setHits(null); return; }
-    const t = setTimeout(() => api<Hit[]>(`/people?q=${encodeURIComponent(q.trim())}`).then((r) => setHits(r.slice(0, 8))).catch(() => setHits([])), 250);
-    return () => clearTimeout(t);
-  }, [q, who]);
 
   const choose = (h: Hit) => { setWho(h); setHits(null); setSubs(null); setPick(""); setError("");
     api<Sub[]>(`/subscriptions?personId=${h.id}`).then((r) => { const open = r.filter((s) => s.balanceDuePaise > 0); setSubs(open); if (open.length === 1) selectSub(open[0]); }).catch((e) => { setSubs([]); setError(errText(e)); }); };
@@ -54,10 +50,7 @@ export default function RecordPayment() {
     <div className="page-head"><h1>Record payment</h1><Link className="seeall" href="/staff/payments">← All payments</Link></div>
     <section className="reg-sec"><h2>Member</h2>
       {!who ? (<>
-        <div className="rf" style={{ width: 320 }}><label htmlFor="who">Member ID, name, phone or email</label><input id="who" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoFocus /></div>
-        {hits && hits.length === 0 && <p className="mute" style={{ marginTop: 10 }}>No member matches that.</p>}
-        {hits && hits.length > 0 && <ul className="roster" style={{ maxWidth: 520, marginTop: 8 }}>{hits.map((h) => (<li key={h.id}><button type="button" className="rowbtn" onClick={() => choose(h)}>
-          <span className="name">{h.fullName}</span><span className="code">{h.memberCode ?? ""}</span><span className="since">{h.phone}</span></button></li>))}</ul>}
+        <MemberFinder id="who" label="Member ID, name, phone or email" placeholder="Search by name, phone, email or member ID" autoFocus onPick={(h) => choose(h as Hit)} />
       </>) : (<p style={{ margin: 0 }}><strong>{who.fullName}</strong> <span className="code">{who.memberCode}</span> <span className="mute">{who.phone}</span>{" "}
         <button className="ghost" onClick={() => { setWho(null); setQ(""); setSubs(null); setPick(""); }}>Change</button></p>)}
     </section>

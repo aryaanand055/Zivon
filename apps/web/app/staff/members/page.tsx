@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "../../../lib/api";
 import { TableSkel } from "../../../components/skeleton";
+import { SearchBar } from "../../../components/search";
 
 interface Row { id: string; fullName: string; memberCode: string; phone: string; status: string; active: string[]; email?: string }
 
@@ -19,7 +20,7 @@ export default function Members() {
   return (
     <>
       <div className="page-head"><h1>Members</h1><Link href="/staff/members/new"><button>Register client</button></Link></div>
-      <div className="filters"><div><label htmlFor="mq">Find a member</label><input id="mq" placeholder="Name, phone, email or member ID" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
+      <div className="filters"><SearchBar id="mq" label="Find a member" placeholder="Search by name, phone, email or member ID" value={q} onChange={setQ} /></div>
       {rows === null ? <TableSkel head={["Member ID", "Name", "Phone", "Memberships"]} rows={9} /> : (<>
         <table className="members"><thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Memberships</th></tr></thead><tbody>
           {rows.map((r) => (<tr key={r.id} className="rowlink" tabIndex={0} onClick={() => router.push(`/staff/members/${r.id}`)}
