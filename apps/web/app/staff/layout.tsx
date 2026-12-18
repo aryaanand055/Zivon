@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
 import { Glide } from "../../components/glide";
 import { Cursor } from "../../components/cursor";
+import { DiskMenu } from "../../components/disk-menu";
 import { Bar } from "../../components/skeleton";
 import { Ic } from "../../components/nav-icons";
 import { useTabTitle } from "../../lib/title";
@@ -44,26 +45,9 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
     <UserCtx.Provider value={u}>
       <div className="shell t-light">
         <Cursor />
-        <div className={"scrim" + (open ? " on" : "")} onClick={() => { setOpen(false); setCat(null); }} />
-        <nav className={"fan" + (open ? " open" : "")} aria-label="Staff" onMouseEnter={show} onMouseLeave={() => hide()} onFocus={show} onBlur={() => hide(160)}>
-          <button type="button" className="hub" aria-expanded={open} onClick={() => (open ? (setOpen(false), setCat(null)) : show())}><span>Menu</span></button>
-          {(() => { const R = 200, ang = [8, 29, 50, 72]; let vis = -1;
-            return GROUPS.map((g) => {
-              const links = g.links.filter((l) => !l.admin || u.role === "ADMIN");
-              if (links.length === 0) return null; vis++; const k = vis;
-              const x = Math.round(R * Math.cos((ang[k] * Math.PI) / 180)), y = Math.round(R * Math.sin((ang[k] * Math.PI) / 180));
-              const here = links.some((l) => current(l.href));
-              return (
-                <div key={g.title} className={"fnode" + (cat === k ? " hot" : "") + (here ? " here" : "")} style={{ ["--x" as string]: `${x}px`, ["--y" as string]: `${y}px`, ["--k" as string]: k }}
-                  onMouseEnter={() => setCat(k)}>
-                  <button type="button" className="cat" onClick={() => setCat(cat === k ? null : k)}><Ic n={g.icon} size={15} /><span>{g.title}</span></button>
-                  <div className="pages">{links.map((l, j) => (
-                    <Link key={l.href} href={l.href} style={{ ["--j" as string]: j }} aria-current={current(l.href) ? "page" : undefined}><Ic n={l.icon} size={15} /><span>{l.label}</span></Link>))}</div>
-                </div>); }); })()}
-          <div className="fnode who" style={{ ["--x" as string]: "46px", ["--y" as string]: "250px", ["--k" as string]: 4 }}>
-            <button type="button" className="cat" title="Log out" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}><span className="av">{u.fullName.slice(0, 1)}</span><span>{u.fullName.split(" ")[0]} · Log out</span></button>
-          </div>
-        </nav>
+        <div className={"scrim" + (open ? " on" : "")} onClick={() => setOpen(false)} />
+        <DiskMenu userName={u.fullName} isCurrent={current} onOpenChange={setOpen} onLogout={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}
+          groups={GROUPS.map((g) => ({ title: g.title, links: g.links.filter((l) => !l.admin || u.role === "ADMIN").map((l) => ({ href: l.href, label: l.label })) })).filter((g) => g.links.length > 0)} />
         <main><div key={path} className="page-in">{children}</div></main>
       </div>
     </UserCtx.Provider>
