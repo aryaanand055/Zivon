@@ -99,7 +99,7 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
       {items.map((g) => {
         const [x, y] = LAB[g.k] ?? LAB[LAB.length - 1];
         const here = g.links.some((l) => isCurrent(l.href));
-        return (<div key={g.title} className="dk-arm" style={{ transitionDelay: `${g.k * 80 + 120}ms` }}>
+        return (<div key={g.title} className="dk-arm" style={{ transitionDelay: open ? `${g.k * 80 + 120}ms` : "0ms" }}>
           <span role="button" tabIndex={0} className={"dk-lab" + (hot === g.k ? " hot" : "") + (here ? " here" : "")} style={{ left: x, bottom: y }}
             onMouseEnter={() => pickLabel(g.k)} onMouseLeave={() => { clearTimeout(dwell.current); unpick(); }} onFocus={() => pick(g.k)} onClick={() => pick(hot === g.k ? null : g.k)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(hot === g.k ? null : g.k); } }}>{g.title}</span></div>);

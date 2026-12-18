@@ -769,12 +769,12 @@ button.gold { --b-bg: var(--gold); --b-fg: #1c1a16; --b-wipe: #7a5c1c; --b-wipe-
 .dk-hub .t1 { left: 70px; top: 30px; font: 500 12px/1 var(--body); }
 .dk-hub .t2 { left: 70px; top: 22px; font: 500 20px/1 Georgia, serif; opacity: 0; transform: rotate(-180deg) scale(.5); }
 .dk.open .t1 { opacity: 0; transform: rotate(180deg) scale(.5); } .dk.open .t2 { opacity: 1; transform: none; }
-.dk-d1, .dk-d2 { border-radius: 50%; border: 1px solid #c9a24a; opacity: 0; transform: scale(.25) rotate(-80deg); transition: transform .9s var(--ease2), opacity .35s; pointer-events: none; }
+.dk-d1, .dk-d2 { border-radius: 50%; border: 1px solid #c9a24a; opacity: 0; transform: scale(.25) rotate(-80deg); transition: transform .25s ease-in, opacity .25s ease-in; pointer-events: none; }
 .dk-d1 { width: 344px; height: 344px; left: -172px; bottom: -172px; background: #efe5c8; z-index: 2; }
-.dk-d2 { width: 570px; height: 570px; left: -285px; bottom: -285px; background: #f9f5ea; z-index: 1; transition: transform .6s var(--ease2), opacity .25s; }
-.dk.open .dk-d1 { transform: none; opacity: 1; pointer-events: auto; } .dk.has .dk-d2 { transform: none; opacity: 1; pointer-events: auto; }
-.dk-arm { left: 0; bottom: 0; width: 0; height: 0; transform: rotate(-75deg); opacity: 0; transition: transform .9s var(--ease2), opacity .3s; z-index: 4; }
-.dk.open .dk-arm { transform: none; opacity: 1; }
+.dk-d2 { width: 570px; height: 570px; left: -285px; bottom: -285px; background: #f9f5ea; z-index: 1; }
+.dk.open .dk-d1 { transform: none; opacity: 1; pointer-events: auto; transition: transform .9s var(--ease2), opacity .35s; } .dk.has .dk-d2 { transform: none; opacity: 1; pointer-events: auto; transition: transform .6s var(--ease2), opacity .25s; }
+.dk-arm { left: 0; bottom: 0; width: 0; height: 0; transform: rotate(-75deg); opacity: 0; transition: transform .25s ease-in, opacity .25s ease-in; z-index: 4; }
+.dk.open .dk-arm { transform: none; opacity: 1; transition: transform .9s var(--ease2), opacity .3s; }
 .dk-lab { font: 500 13px/1 var(--body); color: #1c1a16; white-space: nowrap; padding: 9px 10px 9px 0; cursor: pointer; transform: translate(0, 50%); transition: color .2s, transform .35s var(--ease2); pointer-events: auto; }
 .dk-lab.hot { color: #7a5c1c; transform: translate(3px, 50%); }
 .dk-lab.here::after { content: ""; right: -2px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: #c9a24a; }
@@ -782,8 +782,8 @@ button.gold { --b-bg: var(--gold); --b-fg: #1c1a16; --b-wipe: #7a5c1c; --b-wipe-
 .dk-tick::after { content: ""; right: 0; top: -5px; width: 2px; height: 12px; background: #c9a24a; transform: scaleY(0); animation: dk-tick .35s var(--ease2) forwards; }
 @keyframes dk-tick { to { transform: scaleY(1); } }
 .dk-outer { left: 0; bottom: 0; width: 0; height: 0; z-index: 5; }
-.dk-pg { font: 13px/1 var(--body); color: #1c1a16; white-space: nowrap; padding: 6px 7px; transform: translate(-50%, 50%) scale(.6); opacity: 0; transition: opacity .2s, transform .45s var(--ease2), color .15s; pointer-events: none; cursor: pointer; text-decoration: none; background: none; border: 0; }
-.dk-pg.show { opacity: 1; transform: translate(-50%, 50%); pointer-events: auto; }
+.dk-pg { font: 13px/1 var(--body); color: #1c1a16; white-space: nowrap; padding: 6px 7px; transform: translate(-50%, 50%) scale(.6); opacity: 0; transition: opacity .25s ease-in, transform .25s ease-in, color .15s; pointer-events: none; cursor: pointer; text-decoration: none; background: none; border: 0; }
+.dk-pg.show { opacity: 1; transform: translate(-50%, 50%); pointer-events: auto; transition: opacity .2s, transform .45s var(--ease2), color .15s; }
 .dk-pg::before { content: ""; left: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #c9a24a; transform: scale(0); transition: transform .2s var(--ease2); }
 .dk-pg:hover, .dk-pg.cur { color: #7a5c1c; } .dk-pg:hover::before, .dk-pg.cur::before { transform: scale(1); }
 .dk-pg.show:hover { transform: translate(-50%, 50%) translateX(4px); }
