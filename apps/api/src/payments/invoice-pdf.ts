@@ -32,7 +32,7 @@ export function renderInvoice(d: InvoiceData): Promise<Buffer> {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    // One type scale for the whole document: 16 for the two headings, 10 for content, 8.5 for captions. Bold only marks the names and the two totals that matter.
+    // One type scale for the whole document: 16 for the two headings, 10 for content, 8.5 for captions. Bold only marks the member and package names.
     const L = 48, R = 547, W = R - L, DISPLAY = 16, BODY = 10, CAP = 8.5;
     type Al = "left" | "right";
     const t = (text: string, x: number, y: number, o: { w?: number; bold?: boolean; size?: number; color?: string; align?: Al } = {}) =>
@@ -86,13 +86,12 @@ export function renderInvoice(d: InvoiceData): Promise<Buffer> {
     const row = (k: string, v: string, h: number, bold = false) => { t(k, L, ty + 8, { bold, w: 380 }); t(v, R - 120, ty + 8, { bold, w: 120, align: "right" }); ty += h; };
     row("Package price, GST included", num(d.item.finalPaise), 28);
     const half = d.invoice.gstRateBp / 200;
-    row("Amount received", num(d.invoice.totalPaise), 22, true);
+    row("Amount received", num(d.invoice.totalPaise), 22);
     cap(`Includes taxable value ${num(d.invoice.taxablePaise)}, CGST @ ${half}% ${num(d.invoice.cgstPaise)} and SGST @ ${half}% ${num(d.invoice.sgstPaise)}`, L, ty + 2, W);
     ty += 24; rule(ty);
     row("Total received to date", num(d.paidToDatePaise), 28);
-    rule(ty, true);
-    row(d.balancePaise > 0 ? "Balance due" : "Balance", d.balancePaise > 0 ? num(d.balancePaise) : "Paid in full", 28, true);
-    rule(ty, true);
+    row(d.balancePaise > 0 ? "Balance due" : "Balance", d.balancePaise > 0 ? num(d.balancePaise) : "Paid in full", 28);
+    rule(ty);
 
     // Signature
     const sy = ty + 64;
