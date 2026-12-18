@@ -178,6 +178,7 @@ model EmailOutbox {
 model Package {
   id                     String        @id @default(uuid()) @db.Uuid
   name                   String
+  code                   String?       @unique @db.VarChar(12)
   category               String        @default("gym")
   pricePaise             Int           @map("price_paise") // GST-inclusive
   durationDays           Int?          @map("duration_days")

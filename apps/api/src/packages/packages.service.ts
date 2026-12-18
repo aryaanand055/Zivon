@@ -6,6 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 
 const base = z.object({
   name: z.string().trim().min(1).max(100),
+  code: z.string().trim().toUpperCase().max(12).nullable().default(null).transform((v) => v || null),
   category: z.string().trim().min(1).max(30).default("gym"),
   pricePaise: z.number().int().min(0).max(100_000_000),
   durationDays: z.number().int().min(1).max(3650).nullable().default(null),

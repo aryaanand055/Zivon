@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "../../../lib/api";
 import { TableSkel } from "../../../components/skeleton";
 
-interface Row { id: string; fullName: string; memberCode: string; phone: string; status: string; email?: string }
+interface Row { id: string; fullName: string; memberCode: string; phone: string; status: string; active: string[]; email?: string }
 
 export default function Members() {
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => {
@@ -18,12 +20,14 @@ export default function Members() {
     <>
       <div className="page-head"><h1>Members</h1><Link href="/staff/members/new"><button>Register client</button></Link></div>
       <div className="filters"><div><label htmlFor="mq">Find a member</label><input id="mq" placeholder="Name, phone, email or member ID" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
-      {rows === null ? <TableSkel head={["Member ID", "Name", "Phone", "Status"]} rows={9} /> : (<>
-        <table><thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Status</th></tr></thead><tbody>
-          {rows.map((r) => (<tr key={r.id}>
+      {rows === null ? <TableSkel head={["Member ID", "Name", "Phone", "Memberships"]} rows={9} /> : (<>
+        <table className="members"><thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Memberships</th></tr></thead><tbody>
+          {rows.map((r) => (<tr key={r.id} className="rowlink" tabIndex={0} onClick={() => router.push(`/staff/members/${r.id}`)}
+            onKeyDown={(e) => { if (e.key === "Enter") router.push(`/staff/members/${r.id}`); }}>
             <td className="inv">{r.memberCode}</td>
-            <td><Link href={`/staff/members/${r.id}`}>{r.fullName}</Link></td>
-            <td className="num">{r.phone}</td><td><span className={"pill" + (r.status === "active" ? "" : " off")}>{r.status}</span></td></tr>))}
+            <td className="nm"><Link href={`/staff/members/${r.id}`} onClick={(e) => e.stopPropagation()}>{r.fullName}</Link></td>
+            <td className="num">{r.phone}</td>
+            <td>{r.active.length ? r.active.map((c) => <span key={c} className="code on">{c}</span>) : <span className="code off">Expired</span>}</td></tr>))}
         </tbody></table>
         {rows.length === 0 && <p className="empty">No members found.</p>}</>)}
     </>

@@ -6,10 +6,10 @@ import { useUser } from "../../../lib/user-context";
 
 interface Pkg { id: string; name: string; category: string; pricePaise: number; durationDays: number | null; sessionCount: number | null;
   consumesSessionOnVisit: boolean; requiresTrainer: boolean; gstRateBp: number | null; benefits: string | null; status: "active" | "archived";
-  enrolled?: number;
+  enrolled?: number; code?: string | null;
   rules?: { id: string; ruleType: string; otherPackage: { id: string; name: string } }[]; }
 const RULES = ["coexists", "requires", "excludes", "replaces", "after_expiry"];
-const blank = { name: "", category: "gym", price: "", durationDays: "", sessionCount: "", consumesSessionOnVisit: false, requiresTrainer: false, gstPct: "", benefits: "" };
+const blank = { name: "", code: "", category: "gym", price: "", durationDays: "", sessionCount: "", consumesSessionOnVisit: false, requiresTrainer: false, gstPct: "", benefits: "" };
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export default function Packages() {
@@ -27,11 +27,11 @@ export default function Packages() {
 
   function edit(p: Pkg) {
     setEditing(p.id); setError("");
-    setForm({ name: p.name, category: p.category, price: String(p.pricePaise / 100), durationDays: p.durationDays?.toString() ?? "", sessionCount: p.sessionCount?.toString() ?? "",
+    setForm({ name: p.name, code: p.code ?? "", category: p.category, price: String(p.pricePaise / 100), durationDays: p.durationDays?.toString() ?? "", sessionCount: p.sessionCount?.toString() ?? "",
       consumesSessionOnVisit: p.consumesSessionOnVisit, requiresTrainer: p.requiresTrainer, gstPct: p.gstRateBp == null ? "" : String(p.gstRateBp / 100), benefits: p.benefits ?? "" });
     api<Pkg>(`/packages/${p.id}`).then(setDetail);
   }
-  const body = () => ({ name: form.name, category: form.category, pricePaise: Math.round(Number(form.price) * 100), durationDays: num(form.durationDays),
+  const body = () => ({ name: form.name, code: form.code.trim() || null, category: form.category, pricePaise: Math.round(Number(form.price) * 100), durationDays: num(form.durationDays),
     sessionCount: num(form.sessionCount), consumesSessionOnVisit: form.consumesSessionOnVisit, requiresTrainer: form.requiresTrainer,
     gstRateBp: form.gstPct.trim() === "" ? null : Math.round(Number(form.gstPct) * 100), benefits: form.benefits || null });
   const save = (e: React.FormEvent) => { e.preventDefault(); guard(async () => {
@@ -47,7 +47,7 @@ export default function Packages() {
       {isAdmin && <span><button onClick={() => { setEditing("new"); setForm(blank); setDetail(null); setError(""); }}>New package</button></span>}</div>
       {list === null ? <TableSkel head={["Name", "Price (incl. GST)", "Terms", "Enrolled now", "Status", ""]} rows={7} /> : <table><thead><tr><th>Name</th><th className="amt">Price (incl. GST)</th><th>Terms</th><th className="amt">Enrolled now</th><th>Status</th><th /></tr></thead><tbody>
         {list.map((p) => (<tr key={p.id}>
-          <td>{p.name}<div className="mute">{p.category}{p.requiresTrainer ? " · trainer" : ""}</div></td>
+          <td>{p.code && <span className="code">{p.code}</span>}{p.name}<div className="mute">{p.category}{p.requiresTrainer ? " · trainer" : ""}</div></td>
           <td className="amt">{rupees(p.pricePaise)}</td>
           <td>{[p.durationDays && `${p.durationDays} days`, p.sessionCount && `${p.sessionCount} sessions${p.consumesSessionOnVisit ? " (per visit)" : ""}`].filter(Boolean).join(" + ")}</td>
           <td className="amt"><span className="enrolled"><b>{p.enrolled ?? 0}</b><span>{(p.enrolled ?? 0) === 1 ? "person" : "people"}</span></span></td>
@@ -64,6 +64,7 @@ export default function Packages() {
       <p className="mute">Edits never change memberships that were already sold.</p>
       <div className="row">
         <div><label>Name</label><input value={form.name} onChange={f("name")} required /></div>
+        <div><label>Short code</label><input value={form.code} onChange={f("code")} maxLength={12} style={{ width: "8em", textTransform: "uppercase" }} placeholder="e.g. G3+3" /></div>
         <div><label>Category (label)</label><input value={form.category} onChange={f("category")} /></div>
         <div><label>Price in ₹, GST included</label><input type="number" min="0" step="0.01" value={form.price} onChange={f("price")} required /></div>
         <div><label>GST % override (blank = studio default)</label><input type="number" min="0" max="28" step="0.01" value={form.gstPct} onChange={f("gstPct")} /></div>

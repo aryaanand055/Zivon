@@ -129,14 +129,16 @@ export class PeopleService {
           ...(digits && digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
         ] } : {}),
       },
-      include: { member: true },
-      orderBy: { createdAt: "desc" },
-      take: 50,
+      include: { member: true, subscriptions: { where: { status: "active" }, select: { package: { select: { code: true, name: true } } } } },
     });
-    return rows.map((p) => ({
+    // Members with an active membership first, then by member ID.
+    const out = rows.map((p) => ({
       id: p.id, fullName: p.fullName, memberCode: p.member?.memberCode ?? null, phone: p.phone, status: p.status,
+      active: [...new Set(p.subscriptions.map((s) => s.package.code ?? s.package.name))],
       ...(role === "ADMIN" ? { email: p.email, deviceUserId: p.member?.deviceUserId ?? null } : {}),
     }));
+    out.sort((a, b) => (b.active.length > 0 ? 1 : 0) - (a.active.length > 0 ? 1 : 0) || (a.memberCode ?? "").localeCompare(b.memberCode ?? "", undefined, { numeric: true }));
+    return out.slice(0, 100);
   }
 
   /** Full profile: admins always; trainers only for people they train (any subscription naming them). */
