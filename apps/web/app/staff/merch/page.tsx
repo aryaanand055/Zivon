@@ -105,26 +105,51 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
   const [adj, setAdj] = useState<{ v: Variant; delta: string; kind: "restock" | "adjust"; note: string } | null>(null);
   const [hist, setHist] = useState<{ v: Variant; rows: any[] } | null>(null);
   const [addTo, setAddTo] = useState<string | null>(null);
-  const variantBody = () => ({ sku: f.sku.trim(), label: f.label.trim(), pricePaise: rupeesToPaise(f.price), coinPrice: f.coins ? +f.coins : null, stock: +f.stock || 0, lowStockAt: +f.low || 0 });
-  const create = async () => { if (await run(() => addTo ? api(`/merch/products/${addTo}/variants`, "POST", variantBody()) : api("/merch/products", "POST", { name: f.name.trim(), description: f.description.trim() || null, variants: [variantBody()] }), addTo ? "Variant added" : "Product added")) { setF(blank); setAddTo(null); } };
-  const valid = (addTo || f.name.trim().length >= 2) && f.sku.trim().length >= 2 && f.label.trim() && f.price && Number(f.price) >= 0;
+  const [rows, setRows] = useState<{ label: string; sku: string; stock: string }[]>([]);
+  const [custom, setCustom] = useState("");
+  const SIZES = ["One size", "XS", "S", "M", "L", "XL", "XXL"];
+  const has = (l: string) => rows.some((r) => r.label === l);
+  const toggle = (l: string) => setRows(has(l) ? rows.filter((r) => r.label !== l) : [...rows, { label: l, sku: "", stock: "0" }]);
+  const setRow = (l: string, k: "sku" | "stock", v: string) => setRows(rows.map((r) => (r.label === l ? { ...r, [k]: v } : r)));
+  const skuOf = (r: { label: string; sku: string }) => r.sku.trim() || `${f.sku.trim()}-${r.label.toUpperCase().replace(/[^A-Z0-9]+/g, "")}`;
+  const body = (r: { label: string; sku: string; stock: string }) => ({ sku: skuOf(r), label: r.label, pricePaise: rupeesToPaise(f.price), coinPrice: f.coins ? +f.coins : null, stock: +r.stock || 0, lowStockAt: +f.low || 0 });
+  const done = () => { setF(blank); setRows([]); setCustom(""); setAddTo(null); };
+  const create = async () => {
+    const ok = addTo
+      ? await run(async () => { for (const r of rows) await api(`/merch/products/${addTo}/variants`, "POST", body(r)); }, rows.length > 1 ? "Sizes added" : "Size added")
+      : await run(() => api("/merch/products", "POST", { name: f.name.trim(), description: f.description.trim() || null, variants: rows.map(body) }), "Product added");
+    if (ok) done();
+  };
+  const valid = (addTo || f.name.trim().length >= 2) && f.sku.trim().length >= 2 && rows.length > 0 && rows.every((r) => skuOf(r).length >= 2) && f.price && Number(f.price) >= 0;
+  const target = products.find((p) => p.id === addTo);
   return (<>
     <div className="card">
-      <h2>{addTo ? "Add a size or colour" : "New product"}</h2>
-      <PriceTag nameId="pn" priceId="vp" nameLabel={addTo ? "Size or colour" : "Product name"} name={addTo ? f.label : f.name} onName={(v) => setF(addTo ? { ...f, label: v } : { ...f, name: v })} price={f.price} onPrice={(v) => setF({ ...f, price: v })} />
+      <h2>{addTo ? `Add sizes to ${target?.name ?? "product"}` : "New product"}</h2>
+      <PriceTag nameId="pn" priceId="vp" nameLabel="Product name" name={addTo ? target?.name ?? "" : f.name} onName={(v) => { if (!addTo) setF({ ...f, name: v }); }} price={f.price} onPrice={(v) => setF({ ...f, price: v })} />
       <div className="row">
-        {!addTo && <><div><label htmlFor="pd">Description (optional)</label><input id="pd" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div></>}
-        <div><label htmlFor="vs">SKU</label><input id="vs" value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} /></div>
-        {!addTo && <div><label htmlFor="vl">Size / colour</label><input id="vl" placeholder="M / Black" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></div>}
-        <div><label htmlFor="vc">Coin price (blank = desk only)</label><Stepper id="vc"  min={1} value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value })} /></div>
-        <div><label htmlFor="vk">Opening stock</label><Stepper id="vk"  min={0} value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} /></div>
-        <div><label htmlFor="vw">Warn when stock is at or under</label><Stepper id="vw"  min={0} value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></div>
+        {!addTo && <div><label htmlFor="pd">Description (optional)</label><input id="pd" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>}
+        <div><label htmlFor="vs">SKU prefix</label><input id="vs" placeholder="TEE" value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} /></div>
+        <div><label htmlFor="vc">Coin price (blank = desk only)</label><Stepper id="vc" min={1} value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value })} /></div>
+        <div><label htmlFor="vw">Warn when a size is at or under</label><Stepper id="vw" min={0} value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></div>
       </div>
-      <p style={{ display: "flex", gap: 8 }}><button disabled={!valid} onClick={create}>{addTo ? "Add variant" : "Add product"}</button>{addTo && <button className="ghost" onClick={() => { setAddTo(null); setF(blank); }}>Cancel</button>}</p>
+      <label>Sizes or colours</label>
+      <div className="tiles">
+        {SIZES.map((l) => <button type="button" key={l} className={has(l) ? "on" : ""} onClick={() => toggle(l)}>{l}</button>)}
+        {rows.filter((r) => !SIZES.includes(r.label)).map((r) => <button type="button" key={r.label} className="on" onClick={() => toggle(r.label)}>{r.label} ×</button>)}
+        <span className="addtile"><input aria-label="Another size or colour" placeholder="Other, e.g. Black" value={custom} onChange={(e) => setCustom(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const l = custom.trim(); if (l && !has(l)) setRows([...rows, { label: l, sku: "", stock: "0" }]); setCustom(""); } }} /></span>
+      </div>
+      {rows.length > 0 && (<div className="sizes">
+        <div className="sz-h"><span>Option</span><span>SKU</span><span>{addTo ? "Stock" : "Opening stock"}</span></div>
+        {rows.map((r) => (<div className="sz" key={r.label}><strong>{r.label}</strong>
+          <input aria-label={`SKU for ${r.label}`} placeholder={f.sku.trim() ? skuOf(r) : "SKU"} value={r.sku} onChange={(e) => setRow(r.label, "sku", e.target.value)} />
+          <Stepper aria-label={`Stock of ${r.label}`} min={0} value={r.stock} onChange={(e) => setRow(r.label, "stock", e.target.value)} /></div>))}
+      </div>)}
+      <p style={{ display: "flex", gap: 8 }}><button disabled={!valid} onClick={create}>{addTo ? "Add to product" : "Add product"}</button>{addTo && <button className="ghost" onClick={done}>Cancel</button>}</p>
     </div>
     {products.map((p) => (<div className="card" key={p.id} style={{ opacity: p.active ? 1 : .6 }}>
       <div className="page-head"><h2>{p.name}{!p.active && <> <span className="pill off">Off</span></>}</h2>
-        <span><button className="ghost small" onClick={() => { setAddTo(p.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Add variant</button> <button className="ghost small" onClick={() => run(() => api(`/merch/products/${p.id}`, "PATCH", { active: !p.active }), p.active ? "Product turned off" : "Product turned on")}>{p.active ? "Turn off" : "Turn on"}</button></span></div>
+        <span><button className="ghost small" onClick={() => { setAddTo(p.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Add sizes</button> <button className="ghost small" onClick={() => run(() => api(`/merch/products/${p.id}`, "PATCH", { active: !p.active }), p.active ? "Product turned off" : "Product turned on")}>{p.active ? "Turn off" : "Turn on"}</button></span></div>
       <table><thead><tr><th>SKU</th><th>Option</th><th>Price</th><th>Coins</th><th>Stock</th><th /></tr></thead><tbody>
         {p.variants.map((v) => (<tr key={v.id} style={{ opacity: v.active ? 1 : .55 }}>
           <td className="mute">{v.sku}</td><td>{v.label}</td><td className="num">{money(v.pricePaise)}</td><td className="num">{v.coinPrice ?? "—"}</td>
