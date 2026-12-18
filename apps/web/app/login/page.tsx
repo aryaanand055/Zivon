@@ -36,10 +36,14 @@ export default function Login() {
         <form onSubmit={submit}>
           <h1>Log in</h1>
           <p className="mute">Use your phone, email or Member ID.</p>
-          <label htmlFor="id">Phone, email or Member ID</label>
-          <input id="id" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
-          <label htmlFor="pw">Password</label>
-          <input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <div className="fld">
+            <input id="id" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" placeholder=" " required />
+            <label htmlFor="id">Phone, email or Member ID</label>
+          </div>
+          <div className="fld">
+            <input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder=" " required />
+            <label htmlFor="pw">Password</label>
+          </div>
           <label className="remember"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span className="box" aria-hidden="true" />Remember me</label>
           {error && <p className="err" role="alert">{error}</p>}
           <p><button disabled={busy}>{busy ? "Logging in…" : "Log in"}</button></p>
