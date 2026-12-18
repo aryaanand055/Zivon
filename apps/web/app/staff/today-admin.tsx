@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, FLAG_TEXT, money, timeOf } from "../../lib/api";
+import { useRouter } from "next/navigation";
 import { Bar } from "../../components/skeleton";
+import { Dial, RingKey } from "../../components/dial";
 
 interface Row { id: string; checkInAt: string; flags: string[]; person: { id: string; fullName: string; member: { memberCode: string } | null } }
 interface Dash {
@@ -21,6 +23,10 @@ export default function AdminToday() {
   const [live, setLive] = useState<Live | null>(null);
   const [feed, setFeed] = useState<Scan[] | null>(null);
   const [error, setError] = useState("");
+  const [cap, setCap] = useState(40);
+  const [hot, setHot] = useState<RingKey | null>(null);
+  const router = useRouter();
+  useEffect(() => { api<{ capacity?: number }>("/settings").then((s) => { if (s.capacity) setCap(s.capacity); }).catch(() => {}); }, []);
   const load = useCallback(async () => {
     try { const [a, b, c] = await Promise.all([api<Dash>("/dashboard"), api<Live>("/attendance/live"), api<Scan[]>("/attendance/feed?limit=8")]); setD(a); setLive(b); setFeed(c); setError(""); }
     catch (e) { setError(errText(e)); }
@@ -62,12 +68,23 @@ export default function AdminToday() {
       <div>
         <section className="card" aria-labelledby="num-h">
           <h2 id="num-h">Money and memberships</h2>
+          {d ? (() => {
+            const m = d.memberships, tot = m.active + m.expiredLast30Days || 1, due = d.balancesDue.totalPaise, got = d.revenue.monthPaise, mt = got + due || 1;
+            const pct = (n: number, t: number) => Math.min(100, Math.max(0, (n / t) * 100));
+            return <Dial hot={hot} setHot={setHot} go={(h) => router.push(h)} rings={[
+              { key: "floor", r: 62, title: "On the floor", big: String(d.occupancy), small: `of about ${cap}`, href: "/staff/attendance", segs: [{ pct: pct(d.occupancy, cap), color: "var(--accent)", label: "Inside" }] },
+              { key: "members", r: 108, title: "Memberships", big: String(m.active), small: "active", href: "/staff/members", segs: [
+                { pct: pct(m.active - m.expiringIn7Days, tot), color: "#6f8a6a", label: "Active" }, { pct: pct(m.expiringIn7Days, tot), color: "var(--accent)", label: "Ending" }, { pct: pct(m.expiredLast30Days, tot), color: "#a9442f", label: "Ended" }] },
+              { key: "money", r: 154, title: "This month", big: money(got), small: due ? `${money(due)} still due` : "all paid up", href: "/staff/payments", segs: [
+                { pct: pct(got, mt), color: "#7a5c1c", label: "Collected" }, { pct: pct(due, mt), color: "var(--accent)", label: "Due" }] },
+            ]} />;
+          })() : <div className="dial-skel"><Bar w={260} h={260} /></div>}
           <dl className="ledger">
-            <div><dt>Collected today</dt><dd className="num">{d ? money(d.revenue.todayPaise) : <Bar w={72} h={22} />}</dd></div>
-            <div><dt>Collected this month</dt><dd className="num">{d ? money(d.revenue.monthPaise) : <Bar w={72} h={22} />}</dd></div>
-            <div><dt>Active memberships</dt><dd className="num">{d ? d.memberships.active : <Bar w={72} h={22} />}</dd></div>
-            <div><dt>Ending within 7 days</dt><dd className="num">{d ? d.memberships.expiringIn7Days : <Bar w={72} h={22} />}</dd></div>
-            <div><dt>Ended in the last 30 days</dt><dd className="num">{d ? d.memberships.expiredLast30Days : <Bar w={72} h={22} />}</dd></div>
+            <div className={"lrow" + (hot === "money" ? " hot" : "")} onMouseEnter={() => setHot("money")} onMouseLeave={() => setHot(null)}><dt>Collected today</dt><dd className="num">{d ? money(d.revenue.todayPaise) : <Bar w={72} h={22} />}</dd></div>
+            <div className={"lrow" + (hot === "money" ? " hot" : "")} onMouseEnter={() => setHot("money")} onMouseLeave={() => setHot(null)}><dt>Collected this month</dt><dd className="num">{d ? money(d.revenue.monthPaise) : <Bar w={72} h={22} />}</dd></div>
+            <div className={"lrow" + (hot === "members" ? " hot" : "")} onMouseEnter={() => setHot("members")} onMouseLeave={() => setHot(null)}><dt><i className="sw" style={{ background: "#6f8a6a" }} />Active memberships</dt><dd className="num">{d ? d.memberships.active : <Bar w={72} h={22} />}</dd></div>
+            <div className={"lrow" + (hot === "members" ? " hot" : "")} onMouseEnter={() => setHot("members")} onMouseLeave={() => setHot(null)}><dt><i className="sw" style={{ background: "var(--accent)" }} />Ending within 7 days</dt><dd className="num">{d ? d.memberships.expiringIn7Days : <Bar w={72} h={22} />}</dd></div>
+            <div className={"lrow" + (hot === "members" ? " hot" : "")} onMouseEnter={() => setHot("members")} onMouseLeave={() => setHot(null)}><dt><i className="sw" style={{ background: "#a9442f" }} />Ended in the last 30 days</dt><dd className="num">{d ? d.memberships.expiredLast30Days : <Bar w={72} h={22} />}</dd></div>
           </dl>
         </section>
         <section className="card" aria-labelledby="bal-h">
