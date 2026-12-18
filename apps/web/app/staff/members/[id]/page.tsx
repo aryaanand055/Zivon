@@ -7,7 +7,7 @@ import { useUser } from "../../../../lib/user-context";
 import { fmtDate } from "../../../../lib/member";
 import { Bar } from "../../../../components/skeleton";
 
-interface Person { id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
+interface Person { createdAt?: string; id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
 interface Sub { id: string; packageName: string; status: string; startDate: string; endDate: string | null; sessionsTotal: number | null; priceFinalPaise: number; paidPaise: number; balanceDuePaise: number; trainer: { fullName: string } | null; isComplimentary: boolean }
 interface Pkg { id: string; name: string; pricePaise: number; requiresTrainer: boolean; durationDays: number | null; sessionCount: number | null }
@@ -15,6 +15,8 @@ interface Detail extends Sub { sessionsUsed: number; sessionUses: { id: string; 
   payments?: { id: string; amountPaise: number; method: string; status: string; reference: string | null; receivedAt: string; invoice: { invoiceNumber: string } | null; refunds: { amountPaise: number }[] }[] }
 
 const LIVE = ["active", "pending", "scheduled", "paused"];
+const ageOf = (dob: string) => { const d = new Date(dob), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
+const DOT: Record<string, string> = { active: "live", paused: "warn", pending: "warn", scheduled: "warn" };
 
 function progress(s: Sub) {
   if (!s.endDate) return null;
@@ -66,51 +68,50 @@ export default function Profile() {
   };
   const current = subs.filter((s) => LIVE.includes(s.status));
   const past = subs.filter((s) => !LIVE.includes(s.status));
-  const sel = open ? subs.find((s) => s.id === open) : null;
   return (<>
     <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
-    <div className="pf-head">
-      <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")} style={{ verticalAlign: "middle" }}>{p.status}</span></h1>
+    <header className="banner">
+      <div className="mono" aria-hidden="true">{p.fullName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</div>
+      <div className="who">
+        <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")} style={{ verticalAlign: "middle" }}>{p.status}</span></h1>
+        <div className="line"><span>{p.member.memberCode}</span><span>{p.phone}</span>{p.email && <span>{p.email}</span>}
+          <span>Biometric ID <BiometricId person={p} canEdit={isAdmin} onSaved={load} /></span>
+          {p.member.guardianName && <span>Guardian {p.member.guardianName} ({p.member.guardianContact})</span>}
+          {p.member.biometricConsentAt && <span>Consent {p.member.biometricConsentAt.slice(0, 10)}</span>}</div>
+      </div>
       {isAdmin && <div className="pf-tools">
         {p.status === "active" && <><button className="link" onClick={() => setStatus("suspended")}>Suspend</button><button className="link" onClick={() => setStatus("archived")}>Archive</button></>}
         {p.status !== "active" && <button className="link" onClick={() => setStatus("active")}>{p.status === "archived" ? "Restore" : "Unsuspend"}</button>}
         <button className="link" onClick={async () => { if (!confirm("Reset to the default password and sign them out?")) return;
           try { const r = await api<{ defaultPassword: string }>(`/people/${id}/reset-password`, "POST"); setNote(`Password reset. New default password: ${r.defaultPassword}`); } catch (e) { setNote(errText(e)); } }}>Reset password</button>
       </div>}
+    </header>
+    <div className="tiles">
+      <div className="tile gold"><span>Age</span><b className="num">{p.dob ? ageOf(p.dob) : "Not set"}</b><small>{p.dob ? fmtDate(p.dob) : "Add a date of birth"}</small></div>
+      <div className="tile sage"><span>Member since</span><b className="num">{p.createdAt ? fmtDate(p.createdAt) : "-"}</b><small>{subs.length} {subs.length === 1 ? "membership" : "memberships"} so far</small></div>
+      <div className="tile gold"><span>Active now</span><b className="num">{current.filter((s) => s.status === "active").length}</b><small>{current.length > current.filter((s) => s.status === "active").length ? "plus upcoming or paused" : "memberships"}</small></div>
+      <div className={"tile " + (p.balanceDuePaise > 0 ? "brick" : "sage")}><span>Balance due</span><b className="num">{money(p.balanceDuePaise)}</b><small>{p.balanceDuePaise > 0 ? "to collect" : "all paid"}</small></div>
     </div>
-    <dl className="pf-facts">
-      <div><dt>Member ID</dt><dd>{p.member.memberCode}</dd></div>
-      <div><dt>Phone</dt><dd>{p.phone}</dd></div>
-      {p.email && <div><dt>Email</dt><dd style={{ fontFamily: "var(--body)" }}>{p.email}</dd></div>}
-      <div><dt>Biometric ID</dt><dd><BiometricId person={p} canEdit={isAdmin} onSaved={load} /></dd></div>
-      {p.balanceDuePaise > 0 && <div><dt>Balance due</dt><dd className="due">{money(p.balanceDuePaise)}</dd></div>}
-      {p.member.guardianName && <div><dt>Guardian</dt><dd style={{ fontFamily: "var(--body)" }}>{p.member.guardianName} ({p.member.guardianContact})</dd></div>}
-      {p.member.biometricConsentAt && <div><dt>Biometric consent</dt><dd>{p.member.biometricConsentAt.slice(0, 10)}</dd></div>}
-    </dl>
     {note && <p className="ok">{note}</p>}
 
     <div className="sec-head first"><h2>Memberships</h2>
-      {!adding && p.status !== "archived" && <button onClick={() => setAdding(true)}>New membership</button>}</div>
+      {!adding && p.status !== "archived" && <button className="gold" onClick={() => setAdding(true)}>New membership</button>}</div>
     {adding && <NewMembership personId={id} onDone={() => { setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
-    {current.length === 0 ? <p className="empty">No active membership. {p.status !== "archived" ? "Add one with the button above." : ""}</p> : (
-      <div className="ms-grid">{current.map((s) => { const pr = progress(s); return (
-        <article key={s.id} className={"ms" + (open === s.id ? " sel" : "")}>
-          <h3>{s.packageName} <span className={"pill" + (s.status === "active" ? "" : " flag")} style={{ verticalAlign: "middle", fontSize: 11.5 }}>{s.status}</span></h3>
-          <div className="when">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}</div>
+    <ol className="tl">
+      {[...subs].sort((x, y) => new Date(y.startDate).getTime() - new Date(x.startDate).getTime()).map((s) => { const pr = LIVE.includes(s.status) ? progress(s) : null; return (
+        <li key={s.id} className={"tl-item " + (DOT[s.status] ?? "past")}>
+          <i className="dot" aria-hidden="true" />
+          <div className="tl-top"><h3>{s.packageName} <span className={"pill" + (s.status === "active" ? "" : s.status === "paused" || s.status === "pending" || s.status === "scheduled" ? " flag" : " off")} style={{ fontSize: 11.5 }}>{s.status}</span></h3>
+            <button className="small ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : LIVE.includes(s.status) && s.balanceDuePaise > 0 ? "Pay or manage" : LIVE.includes(s.status) ? "Manage" : "Open"}</button></div>
+          <div className="when">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}{s.trainer ? ` · Trainer ${s.trainer.fullName}` : ""}</div>
           {pr !== null && <div className="meter" aria-hidden="true"><i style={{ width: pr + "%" }} /></div>}
           <div className="row2"><span>{s.sessionsTotal != null ? `${s.sessionsTotal} sessions` : pr !== null ? `${100 - pr}% of the term left` : ""}</span>
             <span>{s.isComplimentary ? "Complimentary" : money(s.priceFinalPaise)}{s.balanceDuePaise > 0 && <> · <span className="due">{money(s.balanceDuePaise)} due</span></>}</span></div>
-          <div className="foot"><span className="mute">{s.trainer ? `Trainer ${s.trainer.fullName}` : ""}</span>
-            <button className="small ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : s.balanceDuePaise > 0 ? "Pay or manage" : "Manage"}</button></div>
-        </article>); })}</div>)}
-    {sel && <div className="reveal" style={{ marginTop: 22 }}><SubscriptionPanel key={sel.id} id={sel.id} isAdmin={isAdmin} onChange={load} /></div>}
-
-    {past.length > 0 && (<details className="fold" style={{ marginTop: 34 }}><summary>Past memberships<small>{past.length}</small></summary><div className="in">
-      <table className="hist"><thead><tr><th>Package</th><th>Dates</th><th className="amt">Price</th><th>Status</th><th /></tr></thead><tbody>
-        {past.map((s) => (<tr key={s.id}><td>{s.packageName}</td><td className="num">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}</td>
-          <td className="amt">{s.isComplimentary ? "Free" : money(s.priceFinalPaise)}</td><td><span className="pill off">{s.status}</span></td>
-          <td><button className="link" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : "Open"}</button></td></tr>))}
-      </tbody></table></div></details>)}
+          {open === s.id && <div className="reveal" style={{ marginTop: 14 }}><SubscriptionPanel key={s.id} id={s.id} isAdmin={isAdmin} onChange={load} /></div>}
+        </li>); })}
+      <li className="tl-item start"><i className="dot" aria-hidden="true" /><div className="tl-top"><h3>Joined the studio</h3></div>
+        <div className="when">{p.createdAt ? fmtDate(p.createdAt) : ""}{subs.length === 0 ? " · no membership yet" : ""}</div></li>
+    </ol>
 
     <Measurements personId={id} />
     {isAdmin && <RewardsCard personId={id} />}
