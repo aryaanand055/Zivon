@@ -18,6 +18,10 @@ export default function Attendance() {
   const [impact, setImpact] = useState<{ sessionsReturned: { package: string }[]; rewardEligible: boolean } | null>(null);
   const [add, setAdd] = useState({ show: false, q: "", personId: "", name: "", time: "", out: "", reason: "" });
   const [hits, setHits] = useState<{ id: string; fullName: string; memberCode: string }[]>([]);
+  const [flagged, setFlagged] = useState<Sess[] | null>(null);
+  const loadFlagged = useCallback(() => api<Sess[]>("/attendance/flagged").then(setFlagged).catch(() => setFlagged([])), []);
+  useEffect(() => { loadFlagged(); }, [loadFlagged]);
+  const reviewScan = async (id: string) => { try { await api(`/attendance/sessions/${id}/review`, "POST", {}); loadFlagged(); } catch (e) { setError(errText(e)); } };
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
   const load = useCallback(() => api<Sess[]>(`/attendance/sessions?date=${date}&kind=${tab}`).then(setRows).catch((e) => setError(errText(e))), [date, tab]);
   useEffect(() => { setRows(null); load(); }, [load]);
@@ -41,6 +45,16 @@ export default function Attendance() {
         <div><label>Out at (optional)</label><input type="time" value={add.out} onChange={(e) => setAdd({ ...add, out: e.target.value })} /></div></div>
       <label>Reason</label><input value={add.reason} onChange={(e) => setAdd({ ...add, reason: e.target.value })} placeholder="For example: fingerprint failed at the door" />
       <p><button disabled={!add.personId || !add.time || add.reason.length < 3} onClick={() => run(() => api("/attendance/sessions", "POST", { personId: add.personId, checkInAt: toIso(date, add.time), checkOutAt: add.out ? toIso(date, add.out) : undefined, reason: add.reason }), "Visit added").then(() => setAdd({ show: false, q: "", personId: "", name: "", time: "", out: "", reason: "" }))}>Add visit</button></p></section>)}
+
+    <section className={"card" + (flagged?.length ? " edge-flag" : "")} aria-labelledby="flag-h">
+      <h2 id="flag-h">Scans to review{flagged?.length ? ` (${flagged.length})` : ""}</h2>
+      {flagged === null ? <p className="mute">Loading…</p> : flagged.length === 0 ? <p className="empty">Nothing to review. Scans outside opening hours, on holidays, or without an active membership show up here.</p> : (
+        <ul className="roster">{flagged.map((s) => (<li key={s.id}>
+          <span className="name"><Link href={`/staff/members/${s.person.id}`}>{s.person.fullName}</Link>
+            <span className="mute num when"> · {new Date(s.checkInAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} {timeOf(s.checkInAt)}</span></span>
+          {s.flags.map((f) => <span key={f} className="pill flag">{FLAG_TEXT[f] ?? f}</span>)}
+          <button className="ghost small" onClick={() => reviewScan(s.id)}>Mark reviewed</button></li>))}</ul>)}
+    </section>
 
     <section className="card">
       <div className="tabs" role="tablist">
