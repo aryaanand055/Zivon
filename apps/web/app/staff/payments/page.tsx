@@ -24,7 +24,7 @@ export default function Payments() {
     return { count: ok.length, total: ok.reduce((s, p) => s + p.amountPaise, 0), voided: (rows ?? []).length - ok.length };
   }, [rows]);
   return (<>
-    <div className="page-head"><h1>Payments and invoices</h1></div>
+    <div className="page-head"><h1>Payments and invoices</h1><Link href="/staff/payments/new"><button>Record payment</button></Link></div>
     <div className="filters" role="search" aria-label="Filter payments">
       <div><label htmlFor="pf">From</label><input id="pf" type="date" value={f.from} onChange={set("from")} /></div>
       <div><label htmlFor="pt">To</label><input id="pt" type="date" value={f.to} onChange={set("to")} /></div>

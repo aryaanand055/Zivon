@@ -808,3 +808,18 @@ button.gold { --b-bg: var(--gold); --b-fg: #1c1a16; --b-wipe: #7a5c1c; --b-wipe-
 .hl-h.brk i { opacity: .35; }
 .hl-h span { font-size: 10px; color: var(--mute); height: 14px; }
 @media (max-width: 1000px) { .hl-strip { grid-template-columns: 1fr 1fr; row-gap: 18px; } .hl-strip > div:nth-child(3) { border-left: 0; padding-left: 0; } .hl-mid, .hl-bot { grid-template-columns: 1fr; } }
+
+/* Register client: one page, compact sections */
+.reg { max-width: 860px; }
+.reg-sec { padding: 14px 0 16px; border-top: 1px solid var(--line); }
+.reg-sec:first-of-type { border-top: 0; padding-top: 0; }
+.reg-sec h2 { margin: 0 0 12px; font-size: 15px; } .reg-sec h2 .mute { font: 400 12px var(--body); margin-left: 8px; }
+.reg .rgrid { gap: 12px 22px; }
+.reg .check { margin-top: 10px; font-weight: 400; font-size: 13px; }
+.rowbtn { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 0; cursor: pointer; }
+.rowbtn:hover .name { color: var(--deep, #7a5c1c); text-decoration: underline; }
+.pickrow { display: flex; gap: 14px; align-items: center; width: 100%; padding: 6px 0; cursor: pointer; font-weight: 400; }
+.pickrow input { width: auto; margin: 0; }
+.pickrow .due { color: var(--brick); margin-left: auto; }
+.reg .rf label { justify-content: flex-start; gap: 6px; } .reg .rf label .tick { margin-left: auto; }
+.reg .rf small.hint, .reg .rf small.msg { white-space: nowrap; }
