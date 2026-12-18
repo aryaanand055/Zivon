@@ -29,7 +29,7 @@ export default function MerchAdmin() {
     <div className="tabs" role="tablist">
       {([["orders", "Orders"], ["sale", "Record sale"], ["stock", "Products & stock"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
     </div>
-    {!ready ? <TableSkel cols={6} rows={6} /> : <>{tab === "orders" && <Orders orders={show === "open" ? openOrders : orders} show={show} setShow={setShow} run={run} />}
+    {!ready ? <TableSkel head={["Order", "Member", "Items", "Paid with", "Status", ""]} rows={6} /> : <>{tab === "orders" && <Orders orders={show === "open" ? openOrders : orders} show={show} setShow={setShow} run={run} />}
     {tab === "sale" && <Sale products={products} run={run} />}
     {tab === "stock" && <Stock products={products} run={run} />}</>}
   </>);

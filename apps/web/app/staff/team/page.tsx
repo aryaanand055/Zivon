@@ -88,7 +88,7 @@ export default function Team() {
         <div><label htmlFor="t">To</label><input id="t" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></div>
         <div><label htmlFor="w">Person</label><select id="w" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{(list ?? []).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></div>
       </div>
-      {!att ? <TableSkel cols={5} rows={5} /> : <>
+      {!att ? <TableSkel head={["Name", "Days present", "Visits", "Time on site", "Auto-closed"]} rows={5} /> : <>
         <div className="card scroll-x"><h2>Summary</h2>
           {att.summary.length === 0 ? <p className="empty">No staff visits in this period.</p> : (
             <table><thead><tr><th>Name</th><th className="r">Days present</th><th className="r">Visits</th><th className="r">Time on site</th><th className="r">Auto-closed</th></tr></thead><tbody>

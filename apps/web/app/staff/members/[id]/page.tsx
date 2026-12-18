@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
 import { useUser } from "../../../../lib/user-context";
 import { fmtDate } from "../../../../lib/member";
-import { Bar } from "../../../../components/skeleton";
+import { Bar, NumSkel } from "../../../../components/skeleton";
 
 interface Person { createdAt?: string; id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
@@ -56,10 +56,16 @@ export default function Profile() {
   if (err) return <div className="card"><h1>Member</h1><p className="err">{err}</p></div>;
   if (!p || !subs) return (<div role="status" aria-label="Loading">
     <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><Bar w={110} h={12} /></nav>
-    <div className="pf-head"><h1><Bar w={320} h={44} /></h1></div>
-    <dl className="pf-facts">{["Member ID", "Phone", "Email", "Biometric ID"].map((l) => <div key={l}><dt>{l}</dt><dd><Bar w={96} h={16} /></dd></div>)}</dl>
-    <div className="sec-head first"><h2>Memberships</h2></div>
-    <div className="ms-grid">{[0, 1].map((i) => <article key={i} className="ms"><Bar w="60%" h={22} /><Bar w="45%" h={12} mt={10} /><Bar h={3} mt={16} /><Bar w="70%" h={12} mt={12} /></article>)}</div>
+    <header className="banner">
+      <div className="mono skel round" aria-hidden="true" />
+      <div className="who"><h1><Bar w={300} h={36} /></h1>
+        <div className="line">{[96, 100, 180, 120].map((w, i) => <span key={i}><Bar w={w} h={14} /></span>)}</div></div>
+    </header>
+    <div className="tiles">{[["Age", "29"], ["Member since", "Mar 2025"], ["Active now", "1"], ["Balance due", "₹12,500"]].map(([l, v]) => (
+      <div className="tile" key={l}><span>{l}</span><b className="num"><NumSkel chars={v} size={28} /></b><Bar w={90} h={10} mt={8} /></div>))}</div>
+    <div className="sec-head"><h2>Memberships</h2></div>
+    <ol className="tl">{[0, 1].map((i) => (<li className="tl-item" key={i}><i className="dot" aria-hidden="true" />
+      <div className="tl-top"><h3><Bar w={`${i ? 30 : 38}%`} h={18} /></h3></div><Bar w="55%" h={12} mt={10} />{i === 0 && <Bar h={6} mt={14} />}</li>))}</ol>
   </div>);
 
   const setStatus = async (status: string) => {
