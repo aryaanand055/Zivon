@@ -35,14 +35,27 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
   const inSafeTriangle = () => {
     if (hot === null || !outer.current) return false;
     const els = Array.from(outer.current.querySelectorAll<HTMLElement>(`[data-k="${hot}"]`)); if (!els.length) return false;
-    let l = 1e9, t = 1e9, b = -1e9;
-    els.forEach((el) => { const q = el.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); b = Math.max(b, q.bottom); });
-    const { x, y, px, py } = pos.current, A = [px, py], B = [l, t - 12], C = [l, b + 12];
-    const side = (p: number[], q: number[], r2: number[]) => (p[0] - r2[0]) * (q[1] - r2[1]) - (q[0] - r2[0]) * (p[1] - r2[1]);
-    const P = [x, y], d1 = side(P, A, B), d2 = side(P, B, C), d3 = side(P, C, A);
-    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+    let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+    els.forEach((el) => { const q = el.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+    const { x, y, px, py } = pos.current;
+    // convex hull of the start point and the page list's box: everything between where the pointer was and where it is heading
+    const pts: [number, number][] = [[px, py], [l - 8, t - 12], [r + 8, t - 12], [r + 8, b + 12], [l - 8, b + 12]];
+    pts.sort((m, n) => m[0] - n[0] || m[1] - n[1]);
+    const cr = (o: number[], p: number[], q: number[]) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+    const hull: [number, number][] = [];
+    for (const pt of pts) { while (hull.length >= 2 && cr(hull[hull.length - 2], hull[hull.length - 1], pt) <= 0) hull.pop(); hull.push(pt); }
+    const lo = hull.length + 1;
+    for (let i = pts.length - 2; i >= 0; i--) { const pt = pts[i]; while (hull.length >= lo && cr(hull[hull.length - 2], hull[hull.length - 1], pt) <= 0) hull.pop(); hull.push(pt); }
+    hull.pop();
+    return hull.every((h, i) => cr(h, hull[(i + 1) % hull.length], [x, y]) >= 0);
   };
-  const pickLabel = (k: number) => { if (hot !== null && k !== hot && inSafeTriangle()) { clearTimeout(timer.current); return; } pick(k); };
+  // Inside that zone a different category is not opened straight away: it only opens if the pointer rests on it, so sweeping across it toward the pages never switches.
+  const dwell = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pickLabel = (k: number) => {
+    clearTimeout(dwell.current);
+    if (hot !== null && k !== hot && inSafeTriangle()) { clearTimeout(timer.current); dwell.current = setTimeout(() => pick(k), 280); return; }
+    pick(k);
+  };
 
   // Lay the page names of the hot category along the outer ring, then measure each name so it sits fully inside the ring.
   useLayoutEffect(() => {
@@ -88,7 +101,7 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
         const here = g.links.some((l) => isCurrent(l.href));
         return (<div key={g.title} className="dk-arm" style={{ transitionDelay: `${g.k * 80 + 120}ms` }}>
           <span role="button" tabIndex={0} className={"dk-lab" + (hot === g.k ? " hot" : "") + (here ? " here" : "")} style={{ left: x, bottom: y }}
-            onMouseEnter={() => pickLabel(g.k)} onMouseLeave={unpick} onFocus={() => pick(g.k)} onClick={() => pick(hot === g.k ? null : g.k)}
+            onMouseEnter={() => pickLabel(g.k)} onMouseLeave={() => { clearTimeout(dwell.current); unpick(); }} onFocus={() => pick(g.k)} onClick={() => pick(hot === g.k ? null : g.k)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(hot === g.k ? null : g.k); } }}>{g.title}</span></div>);
       })}
       <div ref={outer} className="dk-outer">
