@@ -6,9 +6,10 @@ export interface DiskGroup { title: string; links: { href: string; label: string
 interface Props { groups: DiskGroup[]; isCurrent: (href: string) => boolean; onLogout: () => void; userName: string; onOpenChange?: (open: boolean) => void }
 
 const R1 = 172;            // first disc (categories)
-const R2 = 305;            // outer ring (pages)
-const LABEL_R = 118;       // where category names sit on the first disc
-const ANG = [7, 30, 53, 76];
+const R2 = 285;            // outer ring (pages)
+// Category names are left-aligned in an even column that follows the curve of the hub: [x of left edge, y of centre] from the corner.
+const LAB: [number, number][] = [[80, 26], [72, 64], [54, 102], [26, 140]];
+const ANG = [12, 35, 50, 72];  // direction of each category, used for the tick and for centring its pages
 const pol = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)] as const;
 
 /** Corner disk menu: a cream hub that spins open to four categories; hovering a category opens a slim outer ring of page names. */
@@ -25,7 +26,23 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
   const enter = () => { clearTimeout(timer.current); setO(true); };
   const leave = (ms = 380) => { clearTimeout(timer.current); timer.current = setTimeout(() => { setO(false); setHot(null); }, ms); };
   const pick = (k: number | null) => { clearTimeout(timer.current); setHot(k); };
-  const unpick = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setHot(null), 150); };
+  const unpick = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setHot(null), 320); };
+
+  // Safe triangle: while the pointer heads from the open category toward its pages, ignore the other categories it crosses on the way.
+  const pos = useRef<{ x: number; y: number; px: number; py: number }>({ x: 0, y: 0, px: 0, py: 0 });
+  // px,py is the last point where the pointer was still on the open category, which is where the triangle starts.
+  const track = (e: React.MouseEvent) => { const c = pos.current; c.x = e.clientX; c.y = e.clientY; if ((e.target as HTMLElement).closest?.(".dk-lab.hot")) { c.px = e.clientX; c.py = e.clientY; } };
+  const inSafeTriangle = () => {
+    if (hot === null || !outer.current) return false;
+    const els = Array.from(outer.current.querySelectorAll<HTMLElement>(`[data-k="${hot}"]`)); if (!els.length) return false;
+    let l = 1e9, t = 1e9, b = -1e9;
+    els.forEach((el) => { const q = el.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); b = Math.max(b, q.bottom); });
+    const { x, y, px, py } = pos.current, A = [px, py], B = [l, t - 12], C = [l, b + 12];
+    const side = (p: number[], q: number[], r2: number[]) => (p[0] - r2[0]) * (q[1] - r2[1]) - (q[0] - r2[0]) * (p[1] - r2[1]);
+    const P = [x, y], d1 = side(P, A, B), d2 = side(P, B, C), d3 = side(P, C, A);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
+  const pickLabel = (k: number) => { if (hot !== null && k !== hot && inSafeTriangle()) { clearTimeout(timer.current); return; } pick(k); };
 
   // Lay the page names of the hot category along the outer ring, then measure each name so it sits fully inside the ring.
   useLayoutEffect(() => {
@@ -61,17 +78,17 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setO(false); setHot(null); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <nav className={"dk" + (open ? " open" : "") + (hot !== null ? " has" : "")} aria-label="Staff" onMouseEnter={enter} onMouseLeave={() => leave()} onFocus={enter} onBlur={() => leave(200)}>
+    <nav className={"dk" + (open ? " open" : "") + (hot !== null ? " has" : "")} aria-label="Staff" onMouseEnter={enter} onMouseMove={track} onMouseLeave={() => leave()} onFocus={enter} onBlur={() => leave(200)}>
       <button type="button" className="dk-hub" aria-expanded={open} aria-label="Menu" onClick={() => (open ? (setO(false), setHot(null)) : enter())}>
         <span className="t1">Menu</span><span className="t2">Z</span></button>
       <div className="dk-d1" /><div className="dk-d2" />
-      {hot !== null && (() => { const [x, y] = pol(R1, ANG[hot]); const deg = ANG[hot]; return <i className="dk-tick" style={{ transform: `rotate(${-deg}deg)` }} data-x={x} data-y={y} />; })()}
+      {hot !== null && (() => { const deg = ANG[hot]; return <i className="dk-tick" style={{ transform: `rotate(${-deg}deg)` }} />; })()}
       {items.map((g) => {
-        const [x, y] = pol(LABEL_R, ANG[g.k]);
+        const [x, y] = LAB[g.k] ?? LAB[LAB.length - 1];
         const here = g.links.some((l) => isCurrent(l.href));
         return (<div key={g.title} className="dk-arm" style={{ transitionDelay: `${g.k * 80 + 120}ms` }}>
           <span role="button" tabIndex={0} className={"dk-lab" + (hot === g.k ? " hot" : "") + (here ? " here" : "")} style={{ left: x, bottom: y }}
-            onMouseEnter={() => pick(g.k)} onMouseLeave={unpick} onFocus={() => pick(g.k)} onClick={() => pick(hot === g.k ? null : g.k)}
+            onMouseEnter={() => pickLabel(g.k)} onMouseLeave={unpick} onFocus={() => pick(g.k)} onClick={() => pick(hot === g.k ? null : g.k)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(hot === g.k ? null : g.k); } }}>{g.title}</span></div>);
       })}
       <div ref={outer} className="dk-outer">
