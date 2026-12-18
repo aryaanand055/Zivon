@@ -703,3 +703,18 @@ td > .code:first-child:not(.on):not(.off) { margin-right: 8px; }
 @media (max-width: 899px) { .fan .pages { left: 0; bottom: 100%; flex-direction: column; padding: 0 0 4px; } .fan .pages a { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fan .fnode, .fan .pages a { transition: none !important; } }
 .fan .cat svg, .fan .pages svg { flex: none; }
+
+/* Registration: compact fields sized to what goes in them, checked as you leave each one. */
+.rgrid { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: flex-start; }
+.rf { max-width: 100%; } .rf label { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 12px; color: var(--mute); }
+.rf input, .rf select { font-size: 14px; }
+.rf .tick { font-style: normal; color: #6f8a6a; font-size: 12px; }
+.rf.good input, .rf.good select { border-bottom-color: #6f8a6a; }
+.rf.bad input, .rf.bad select { border-bottom-color: var(--brick); }
+.rf small { display: block; margin-top: 4px; font-size: 12px; min-height: 0; } .rf .msg { color: var(--brick); } .rf .hint { color: var(--mute); }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 3px; overflow: hidden; }
+.seg button { --b-bg: transparent; --b-fg: var(--mute); --b-wipe: transparent; --b-wipe-fg: var(--fg); --b-line: transparent; border-radius: 0; padding: 6px 14px; font-size: 13px; }
+.seg button::before { display: none; }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button.on { background-color: var(--accent-wash); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+.saving::after { content: ""; display: inline-block; width: 40px; height: 10px; margin-left: 6px; vertical-align: middle; background: linear-gradient(90deg, var(--line), var(--accent-wash), var(--line)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
