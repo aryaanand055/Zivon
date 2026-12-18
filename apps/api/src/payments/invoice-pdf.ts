@@ -32,73 +32,77 @@ export function renderInvoice(d: InvoiceData): Promise<Buffer> {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    const L = 48, R = 547, W = R - L;
+    // One type scale for the whole document: 16 for the two headings, 10 for content, 8.5 for captions. Bold only marks the names and the two totals that matter.
+    const L = 48, R = 547, W = R - L, DISPLAY = 16, BODY = 10, CAP = 8.5;
     type Al = "left" | "right";
     const t = (text: string, x: number, y: number, o: { w?: number; bold?: boolean; size?: number; color?: string; align?: Al } = {}) =>
-      doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(o.size ?? 10).fillColor(o.color ?? INK).text(text, x, y, { width: o.w ?? 220, align: o.align ?? "left" });
-    const cap = (text: string, x: number, y: number, w = 200, align: Al = "left") => t(text, x, y, { size: 8.5, color: MUTE, w, align });
-    const rule = (y: number) => doc.moveTo(L, y).lineTo(R, y).lineWidth(0.6).strokeColor(LINE).stroke();
+      doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(o.size ?? BODY).fillColor(o.color ?? INK).text(text, x, y, { width: o.w ?? 220, align: o.align ?? "left" });
+    const cap = (text: string, x: number, y: number, w = 200, align: Al = "left") => t(text, x, y, { size: CAP, color: MUTE, w, align });
+    const rule = (y: number, strong = false) => doc.moveTo(L, y).lineTo(R, y).lineWidth(strong ? 0.9 : 0.5).strokeColor(strong ? INK : LINE).stroke();
+    const num = (paise: number) => (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // Header: logo and studio on the left, document title on the right
-    doc.rect(0, 0, 595, 6).fill(GOLD);
-    if (LOGO) doc.image(LOGO, L, 28, { width: 84 });
-    const tx = LOGO ? L + 100 : L;
-    t(d.studio.name, tx, 40, { bold: true, size: 19, w: 260 });
-    let y = 64;
-    for (const line of [d.studio.address, d.studio.phone ? `Phone ${d.studio.phone}` : "", `GSTIN ${d.invoice.gstin || "not set"}   ·   ${d.codeLabel ?? "SAC"} ${d.invoice.sac}`].filter(Boolean)) { t(line, tx, y, { size: 8.5, color: MUTE, w: 270 }); y += 12; }
-    t("Tax invoice", 330, 40, { bold: true, size: 17, w: 217, align: "right" });
-    t("Payment receipt", 330, 60, { size: 9, color: MUTE, w: 217, align: "right" });
-    t(d.invoice.number, 330, 80, { bold: true, size: 10.5, w: 217, align: "right" });
-    t(fmtDate(d.invoice.issuedAt), 330, 96, { size: 9, color: MUTE, w: 217, align: "right" });
-    rule(128);
+    doc.rect(0, 0, 595, 4).fill(GOLD);
+    if (LOGO) doc.image(LOGO, L, 24, { width: 72 });
+    const tx = LOGO ? L + 88 : L;
+    t(d.studio.name, tx, 32, { bold: true, size: DISPLAY, w: 280 });
+    let y = 54;
+    for (const line of [d.studio.address, d.studio.phone ? `Phone ${d.studio.phone}` : "", `GSTIN ${d.invoice.gstin || "not set"}   ·   ${d.codeLabel ?? "SAC"} ${d.invoice.sac}`].filter(Boolean)) { cap(line, tx, y, 290); y += 12; }
+    t("Tax invoice", 330, 32, { size: DISPLAY, w: 217, align: "right" });
+    cap("Payment receipt", 330, 54, 217, "right");
+    rule(112, true);
 
     if (d.voided) {
       doc.save().rotate(-28, { origin: [300, 430] }).font("Helvetica-Bold").fontSize(120).fillColor("#999999").fillOpacity(0.12).text("VOID", 110, 330, { lineBreak: false }).restore();
-      t(`Void${d.voided.reason ? `: ${d.voided.reason}` : ""}`, L, 140, { bold: true, size: 10, w: W });
+      t(`Void${d.voided.reason ? `: ${d.voided.reason}` : ""}`, L, 120, { bold: true, w: W });
     }
+    const o = d.voided ? 24 : 0;
 
-    // The payment is the headline: amount on the left, how it was paid on the right
-    const hy = d.voided ? 168 : 148;
-    cap("Payment received", L, hy);
-    t(money(d.invoice.totalPaise), L, hy + 14, { bold: true, size: 28, w: 300 });
+    // Document facts in one row
     const method = d.payment.method === "upi" ? "UPI" : d.payment.method.charAt(0).toUpperCase() + d.payment.method.slice(1);
-    const pair = (k: string, v: string, yy: number) => { cap(k, 360, yy, 80); t(v, 420, yy - 1, { size: 9.5, w: R - 420, align: "right" }); };
-    pair("Mode", method, hy + 4); pair("Received on", fmtDate(d.payment.receivedAt), hy + 22);
-    if (d.payment.reference) pair("Reference", d.payment.reference, hy + 40);
-    rule(hy + 64);
+    const fy = 128 + o;
+    [["Receipt no.", d.invoice.number], ["Date", fmtDate(d.invoice.issuedAt)], ["Payment mode", method], ["Reference", d.payment.reference || "None"]].forEach(([k, v], i) => {
+      const x = L + i * 128; cap(k, x, fy, 120); t(v, x, fy + 12, { w: 120 });
+    });
+    rule(fy + 44);
 
-    // Who paid, and for what: one package per receipt
-    const wy = hy + 80;
-    cap("Billed to", L, wy); cap("Membership", 310, wy);
-    t(d.member.name, L, wy + 16, { bold: true, size: 12, w: 240 });
-    if (d.member.code) t(`Member ID ${d.member.code}`, L, wy + 34, { size: 9.5, color: MUTE });
-    t(`Phone ${d.member.phone}`, L, wy + 48, { size: 9.5, color: MUTE });
-    t(d.item.name, 310, wy + 16, { bold: true, size: 12, w: R - 310 });
-    let my = wy + 34;
-    if (d.item.terms) { t(d.item.terms, 310, my, { size: 9.5, color: MUTE, w: R - 310 }); my += doc.heightOfString(d.item.terms, { width: R - 310 }) + 4; }
-    if (d.item.discountLabel) t(`Discount (${d.item.discountLabel}): Rs ${((d.item.originalPaise - d.item.finalPaise) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })} off`, 310, my, { size: 9.5, color: MUTE, w: R - 310 });
-    const sy = wy + 84;
-    rule(sy);
+    // Parties
+    const py = fy + 60;
+    cap("Billed to", L, py); cap("Membership", 310, py);
+    t(d.member.name, L, py + 14, { bold: true, w: 240 });
+    let ly = py + 28;
+    if (d.member.code) { t(`Member ID ${d.member.code}`, L, ly, { color: MUTE, w: 240 }); ly += 14; }
+    t(`Phone ${d.member.phone}`, L, ly, { color: MUTE, w: 240 });
+    t(d.item.name, 310, py + 14, { bold: true, w: R - 310 });
+    let my = py + 28;
+    if (d.item.terms) { t(d.item.terms, 310, my, { color: MUTE, w: R - 310 }); my += doc.heightOfString(d.item.terms, { width: R - 310 }) + 2; }
+    if (d.item.discountLabel) t(`Discount (${d.item.discountLabel}): Rs ${num(d.item.originalPaise - d.item.finalPaise)} off`, 310, my, { color: MUTE, w: R - 310 });
+    rule(py + 72);
 
-    // Position of this membership's account, three figures in one row
-    const cell = (k: string, v: string, i: number, bold = false) => { const x = L + i * 168; cap(k, x, sy + 16, 160); t(v, x, sy + 30, { size: 14, bold, w: 160 }); };
-    cell("Package price (GST included)", money(d.item.finalPaise), 0);
-    cell("Paid to date", money(d.paidToDatePaise), 1);
-    cell(d.balancePaise > 0 ? "Balance due" : "Balance", d.balancePaise > 0 ? money(d.balancePaise) : "Paid in full", 2, true);
-    rule(sy + 64);
-
-    // Tax breakup of this payment, quiet
+    // Account, one column of figures aligned on the right
+    let ty = py + 88;
+    cap("Description", L, ty, 300); cap("Amount (Rs)", R - 120, ty, 120, "right");
+    ty += 16; rule(ty);
+    const row = (k: string, v: string, h: number, bold = false) => { t(k, L, ty + 8, { bold, w: 380 }); t(v, R - 120, ty + 8, { bold, w: 120, align: "right" }); ty += h; };
+    row("Package price, GST included", num(d.item.finalPaise), 28);
     const half = d.invoice.gstRateBp / 200;
-    const gy = sy + 80;
-    const small = (k: string, v: string, i: number) => { const x = L + i * 168; cap(k, x, gy, 160); t(v, x, gy + 13, { size: 9.5, color: MUTE, w: 160 }); };
-    small("Taxable value of this payment", money(d.invoice.taxablePaise), 0);
-    small(`CGST @ ${half}%`, money(d.invoice.cgstPaise), 1);
-    small(`SGST @ ${half}%`, money(d.invoice.sgstPaise), 2);
+    row("Amount received", num(d.invoice.totalPaise), 22, true);
+    cap(`Includes taxable value ${num(d.invoice.taxablePaise)}, CGST @ ${half}% ${num(d.invoice.cgstPaise)} and SGST @ ${half}% ${num(d.invoice.sgstPaise)}`, L, ty + 2, W);
+    ty += 24; rule(ty);
+    row("Total received to date", num(d.paidToDatePaise), 28);
+    rule(ty, true);
+    row(d.balancePaise > 0 ? "Balance due" : "Balance", d.balancePaise > 0 ? num(d.balancePaise) : "Paid in full", 28, true);
+    rule(ty, true);
+
+    // Signature
+    const sy = ty + 64;
+    doc.moveTo(R - 160, sy).lineTo(R, sy).lineWidth(0.5).strokeColor(MUTE).stroke();
+    cap(`For ${d.studio.name}`, R - 160, sy + 6, 160, "right"); cap("Authorised signatory", R - 160, sy + 18, 160, "right");
 
     // Footer
-    const fy = 770;
-    rule(fy);
-    t("Prices include GST. This is a computer-generated invoice and needs no signature.", L, fy + 12, { size: 8, color: MUTE, w: W });
+    const ft = 780;
+    rule(ft);
+    cap("Prices include GST. This is a computer-generated invoice.", L, ft + 10, W);
     doc.end();
   });
 }
