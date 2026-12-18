@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
 import { Glide } from "../../components/glide";
+import { Cursor } from "../../components/cursor";
 import { Bar } from "../../components/skeleton";
 import { Ic } from "../../components/nav-icons";
 import { useTabTitle } from "../../lib/title";
@@ -42,6 +43,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   return (
     <UserCtx.Provider value={u}>
       <div className="shell t-light">
+        <Cursor />
         <div className={"scrim" + (open ? " on" : "")} onClick={() => { setOpen(false); setCat(null); }} />
         <nav className={"fan" + (open ? " open" : "")} aria-label="Staff" onMouseEnter={show} onMouseLeave={() => hide()} onFocus={show} onBlur={() => hide(160)}>
           <button type="button" className="hub" aria-expanded={open} onClick={() => (open ? (setOpen(false), setCat(null)) : show())}><span>Menu</span></button>

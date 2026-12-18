@@ -743,3 +743,17 @@ button.gold { --b-bg: var(--gold); --b-fg: #1c1a16; --b-wipe: #7a5c1c; --b-wipe-
 .tl-item .row2 { display: flex; justify-content: space-between; gap: 18px; max-width: 420px; margin-top: 8px; font-size: 13px; }
 .tl-item .meter { height: 4px; background: var(--accent-wash); } .tl-item .meter i { display: block; height: 100%; background: #6f8a6a; }
 .banner .line .bio { display: inline; }
+
+/* Custom cursor (staff area, fine pointers only). Small by design: the ring never exceeds 34px. */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.cur-dot, .cur-ring { position: fixed; left: 0; top: 0; z-index: 99999; pointer-events: none; opacity: 0; transition: opacity .2s; will-change: transform; }
+.cur-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 1px rgba(28,26,22,.35); transition: opacity .2s, width .2s, height .2s, margin .2s; }
+.cur-dot[data-s="action"] { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #1c1a16; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
+.cur-dot[data-s="text"] { opacity: 0 !important; }
+.cur-ring i { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 1.5px solid rgba(28,26,22,.55); border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.3);
+  transition: width .24s var(--ease), height .24s var(--ease), margin .24s var(--ease), border-radius .24s var(--ease), background .2s, border-color .2s, opacity .2s, transform .15s; }
+.cur-ring[data-s="action"] i { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-color: rgba(28,26,22,.7); background: rgba(255,255,255,.28); box-shadow: 0 0 0 1px rgba(201,162,74,.7); }
+.cur-ring[data-s="soft"] i { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.cur-ring[data-s="text"] i { width: 2px; height: 22px; margin: -11px 0 0 -1px; border: 0; border-radius: 1px; background: var(--gold); box-shadow: none; }
+.cur-ring[data-s="off"] i { border-style: dashed; opacity: .5; }
+.cur-ring.press i { transform: scale(.72); }
