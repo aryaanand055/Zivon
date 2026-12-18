@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
 import { useUser } from "../../../../lib/user-context";
 import { fmtDate } from "../../../../lib/member";
-import { Bar, PageSkel } from "../../../../components/skeleton";
+import { Bar } from "../../../../components/skeleton";
 
 interface Person { id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
@@ -52,9 +52,13 @@ export default function Profile() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
   if (err) return <div className="card"><h1>Member</h1><p className="err">{err}</p></div>;
-  if (!p || !subs) return (<div role="status" aria-label="Loading"><Bar w={120} h={12} /><div style={{ margin: "14px 0 22px" }}><Bar w={320} h={44} /></div>
-    <div className="sk-figs"><div><Bar w={90} h={10} /><Bar w={120} h={18} mt={8} /></div><div><Bar w={90} h={10} /><Bar w={120} h={18} mt={8} /></div><div><Bar w={90} h={10} /><Bar w={120} h={18} mt={8} /></div></div>
-    <PageSkel blocks={1} rows={3} cols={4} /></div>);
+  if (!p || !subs) return (<div role="status" aria-label="Loading">
+    <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><Bar w={110} h={12} /></nav>
+    <div className="pf-head"><h1><Bar w={320} h={44} /></h1></div>
+    <dl className="pf-facts">{["Member ID", "Phone", "Email", "Biometric ID"].map((l) => <div key={l}><dt>{l}</dt><dd><Bar w={96} h={16} /></dd></div>)}</dl>
+    <div className="sec-head first"><h2>Memberships</h2></div>
+    <div className="ms-grid">{[0, 1].map((i) => <article key={i} className="ms"><Bar w="60%" h={22} /><Bar w="45%" h={12} mt={10} /><Bar h={3} mt={16} /><Bar w="70%" h={12} mt={12} /></article>)}</div>
+  </div>);
 
   const setStatus = async (status: string) => {
     const reason = window.prompt(`Reason to set this member ${status}?`); if (!reason) return;

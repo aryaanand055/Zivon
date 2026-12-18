@@ -5,15 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { api, me, SessionUser } from "../../lib/api";
 import { Glide } from "../../components/glide";
 import { Bar } from "../../components/skeleton";
+import { Ic } from "../../components/nav-icons";
 import { useTabTitle } from "../../lib/title";
 import { UserCtx } from "../../lib/user-context";
 
-type L = { href: string; label: string; admin?: boolean };
-const GROUPS: { title: string; links: L[] }[] = [
-  { title: "Front desk", links: [{ href: "/staff", label: "Today" }, { href: "/staff/members", label: "Members" }, { href: "/staff/attendance", label: "Attendance", admin: true }] },
-  { title: "Money", links: [{ href: "/staff/payments", label: "Payments", admin: true }, { href: "/staff/packages", label: "Packages" }, { href: "/staff/merch", label: "Merchandise", admin: true }, { href: "/staff/reports", label: "Reports", admin: true }] },
-  { title: "Community", links: [{ href: "/staff/announcements", label: "Announcements", admin: true }, { href: "/staff/rewards", label: "Rewards", admin: true }, { href: "/staff/store", label: "Digital store", admin: true }, { href: "/staff/challenges", label: "Challenges", admin: true }] },
-  { title: "Studio", links: [{ href: "/staff/team", label: "Team", admin: true }, { href: "/staff/settings", label: "Settings" }] },
+type L = { href: string; label: string; icon: string; admin?: boolean };
+const GROUPS: { title: string; icon: string; links: L[] }[] = [
+  { title: "Front desk", icon: "desk", links: [{ href: "/staff", label: "Today", icon: "today" }, { href: "/staff/members", label: "Members", icon: "members" }, { href: "/staff/attendance", label: "Attendance", icon: "attendance", admin: true }] },
+  { title: "Money", icon: "money", links: [{ href: "/staff/payments", label: "Payments", icon: "payments", admin: true }, { href: "/staff/packages", label: "Packages", icon: "packages" }, { href: "/staff/merch", label: "Merchandise", icon: "merch", admin: true }, { href: "/staff/reports", label: "Reports", icon: "reports", admin: true }] },
+  { title: "Community", icon: "community", links: [{ href: "/staff/announcements", label: "Announcements", icon: "announce", admin: true }, { href: "/staff/rewards", label: "Rewards", icon: "rewards", admin: true }, { href: "/staff/store", label: "Digital store", icon: "store", admin: true }, { href: "/staff/challenges", label: "Challenges", icon: "challenges", admin: true }] },
+  { title: "Studio", icon: "studio", links: [{ href: "/staff/team", label: "Team", icon: "team", admin: true }, { href: "/staff/settings", label: "Settings", icon: "settings" }] },
 ];
 const LINKS = GROUPS.flatMap((g) => g.links);
 
@@ -40,25 +41,24 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   return (
     <UserCtx.Provider value={u}>
       <div className="shell t-light">
-        <div className={"edge" + (open ? " gone" : "")} onMouseEnter={show} aria-hidden="true" />
         <button type="button" className={"menu-tab" + (open ? " shut" : "")} onClick={show} aria-expanded={open} aria-controls="staff-menu"><i />Menu</button>
         <div className={"scrim" + (open ? " on" : "")} onClick={() => setOpen(false)} />
         <aside id="staff-menu" className={"side" + (open ? " open" : "")} onMouseEnter={show} onMouseLeave={() => hide()} onFocus={show} onBlur={() => hide(120)}>
-          <div className="brand">Zivon</div>
+          <div className="brand"><b>Z</b><span className="lbl">ivon</span></div>
           <nav className="side-nav" aria-label="Staff">
-            {GROUPS.map((g) => {
+            {(() => { let i = 0; return GROUPS.map((g) => {
               const links = g.links.filter((l) => !l.admin || u.role === "ADMIN");
               return links.length === 0 ? null : (
                 <div className="nav-group" key={g.title}>
-                  <h4>{g.title}</h4>
-                  {links.map((l) => <Link key={l.href} href={l.href} aria-current={current(l.href) ? "page" : undefined}>{l.label}</Link>)}
-                </div>);
-            })}
+                  <h4 className="gh"><span className="gi"><Ic n={g.icon} size={15} /></span><span className="lbl" style={{ ["--i" as string]: i++ }}>{g.title}</span></h4>
+                  {links.map((l) => <Link key={l.href} href={l.href} title={l.label} aria-current={current(l.href) ? "page" : undefined}>
+                    <span className="gi" style={{ ["--i" as string]: i }}><Ic n={l.icon} /></span><span className="lbl" style={{ ["--i" as string]: i++ }}>{l.label}</span></Link>)}
+                </div>); }); })()}
             <Glide />
           </nav>
           <div className="who">
-            <strong>{u.fullName}</strong>{u.role === "ADMIN" ? "Admin" : "Trainer"}
-            <button className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Log out</button>
+            <div className="who-row"><span className="gi av">{u.fullName.slice(0, 1)}</span><span className="lbl"><strong>{u.fullName}</strong>{u.role === "ADMIN" ? "Admin" : "Trainer"}</span></div>
+            <button type="button" className="out" title="Log out" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}><span className="gi"><Ic n="logout" /></span><span className="lbl">Log out</span></button>
           </div>
         </aside>
         <main><div key={path} className="page-in">{children}</div></main>

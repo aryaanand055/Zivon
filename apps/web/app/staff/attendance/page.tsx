@@ -46,7 +46,7 @@ export default function Attendance() {
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "member"} onClick={() => setTab("member")}>Members</button>
         <button role="tab" aria-selected={tab === "staff"} onClick={() => setTab("staff")}>Staff</button></div>
-      {rows === null ? <TableSkel cols={5} rows={7} /> : rows.length === 0 ? <p className="empty">No {tab === "member" ? "member visits" : "staff attendance"} on this day.</p> : (
+      {rows === null ? <TableSkel head={["Name", "In", "Out", "Notes", ""]} rows={6} /> : rows.length === 0 ? <p className="empty">No {tab === "member" ? "member visits" : "staff attendance"} on this day.</p> : (
         <table><thead><tr><th>Name</th><th>In</th><th>Out</th><th>Notes</th><th /></tr></thead><tbody>
           {rows.map((s) => (<Fragment key={s.id}>
             <tr style={s.status === "voided" ? { opacity: 0.5 } : undefined}>

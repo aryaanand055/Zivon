@@ -20,7 +20,7 @@ export default function TrainerToday() {
       <span><Link href="/staff/members/new"><button>Register client</button></Link></span></div>
     {msg && <p className="ok">{msg}</p>}{error && <p className="err">{error}</p>}
     <section className="card">
-      {!rows ? <TableSkel cols={5} rows={5} /> : rows.length === 0 ? <p className="empty">No clients assigned to you yet. Pick yourself as the trainer when you sell a training package.</p> : (
+      {!rows ? <TableSkel head={["Client", "Package", "Sessions left", "Ends", ""]} rows={4} /> : rows.length === 0 ? <p className="empty">No clients assigned to you yet. Pick yourself as the trainer when you sell a training package.</p> : (
         <table><thead><tr><th>Client</th><th>Package</th><th>Sessions left</th><th>Ends</th><th /></tr></thead><tbody>
           {rows.map((c) => (<tr key={c.subscriptionId}>
             <td><Link href={`/staff/members/${c.personId}`}>{c.name}</Link><div className="mute">{c.memberCode}</div></td>

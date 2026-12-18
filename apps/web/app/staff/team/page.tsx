@@ -64,7 +64,7 @@ export default function Team() {
       {edit && <section className="card edge-court"><h2>Edit {edit.fullName}</h2>{fields(ed, setEd, false)}
         {ed.role !== edit.role && <p className="err">Changing the role logs them out so it takes effect at once.</p>}
         <div style={{ display: "flex", gap: 8 }}><button onClick={save}>Save</button><button className="ghost" onClick={() => setEdit(null)}>Cancel</button></div></section>}
-      <div className="card scroll-x">{list === null ? <TableSkel cols={6} rows={6} /> : <table><thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Device ID</th><th className="r">Clients</th><th>Last login</th><th /></tr></thead><tbody>
+      <div className="card scroll-x">{list === null ? <TableSkel head={["Name", "Role", "Contact", "Device ID", "Clients", "Last login", ""]} rows={5} /> : <table><thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Device ID</th><th className="r">Clients</th><th>Last login</th><th /></tr></thead><tbody>
         {list.map((s) => (<tr key={s.id}>
           <td><strong>{s.fullName}</strong>{s.id === me.id && <span className="mute"> (you)</span>}{!s.active && <> <span className="pill off">Deactivated</span></>}</td>
           <td><span className={"pill" + (s.role === "admin" ? "" : " flag")}>{s.role === "admin" ? "Admin" : "Trainer"}</span></td>

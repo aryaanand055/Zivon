@@ -4,14 +4,18 @@ export const Bar = ({ w = "100%", h = 14, mt = 0 }: { w?: number | string; h?: n
 
 const WIDTHS = ["62%", "40%", "74%", "52%", "34%", "58%"];
 
-/** A table that is still loading: a header strip and `rows` lines. */
-export function TableSkel({ cols = 5, rows = 8 }: { cols?: number; rows?: number }) {
+/** A table that is still loading. With `head`, the column titles are real and only the cells are placeholders. */
+export function TableSkel({ cols = 5, rows = 8, head }: { cols?: number; rows?: number; head?: string[] }) {
+  const n = head ? head.length : cols;
+  if (head) return (
+    <table role="status" aria-label="Loading"><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+      <tbody>{Array.from({ length: rows }, (_, r) => <tr key={r}>{head.map((_, c) => <td key={c}><Bar w={WIDTHS[(r + c * 2) % WIDTHS.length]} h={c === 0 ? 14 : 12} /></td>)}</tr>)}</tbody></table>);
   return (
     <div className="sk-table" role="status" aria-label="Loading">
-      <div className="sk-row head">{Array.from({ length: cols }, (_, c) => <Bar key={c} w="46%" h={10} />)}</div>
+      <div className="sk-row head">{Array.from({ length: n }, (_, c) => <Bar key={c} w="46%" h={10} />)}</div>
       {Array.from({ length: rows }, (_, r) => (
         <div className="sk-row" key={r} style={{ ["--i" as string]: r }}>
-          {Array.from({ length: cols }, (_, c) => <Bar key={c} w={WIDTHS[(r + c * 2) % WIDTHS.length]} />)}
+          {Array.from({ length: n }, (_, c) => <Bar key={c} w={WIDTHS[(r + c * 2) % WIDTHS.length]} />)}
         </div>))}
     </div>
   );

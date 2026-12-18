@@ -27,7 +27,7 @@ export default function Announcements() {
     <div className="floor-grid">
       <div className="card">
         <h2>All announcements</h2>
-        {list === null ? <TableSkel cols={3} rows={4} /> : list.length === 0 ? <p className="empty">No announcements yet.</p> : (
+        {list === null ? <TableSkel head={["Title", "Shown", ""]} rows={4} /> : list.length === 0 ? <p className="empty">No announcements yet.</p> : (
           <table><thead><tr><th>Title</th><th>Shown</th><th /></tr></thead><tbody>
             {list.map((a) => (<tr key={a.id}><td><strong>{a.title}</strong><div className="mute">{a.body}</div></td>
               <td>{fmtDate(a.publishFrom)}{a.publishTo ? ` to ${fmtDate(a.publishTo)}` : ""}<div><span className={"pill" + (live(a) ? "" : " off")}>{live(a) ? "Live" : new Date(a.publishFrom) > new Date() ? "Scheduled" : "Ended"}</span></div></td>

@@ -52,7 +52,7 @@ export default function Challenges() {
       <p><button onClick={save} disabled={f.name.trim().length < 3}>{editing ? "Save changes" : "Create challenge"}</button>{editing && <> <button className="ghost" onClick={() => { setEditing(null); setF(blank()); }}>Cancel edit</button></>}</p>
     </div>
     <div className="card"><h2>All challenges</h2>
-      {!list ? <TableSkel cols={6} rows={5} /> : list.length === 0 ? <p className="empty">No challenges yet.</p> : (
+      {!list ? <TableSkel head={["Name", "Dates", "Goal", "Reward", "Joined", "Status", ""]} rows={4} /> : list.length === 0 ? <p className="empty">No challenges yet.</p> : (
         <table><thead><tr><th>Name</th><th>Dates</th><th>Goal</th><th>Reward</th><th>Joined</th><th>Status</th><th /></tr></thead><tbody>
           {list.map((c) => (<tr key={c.id}><td><strong>{c.name}</strong></td><td>{fmtDate(c.startDate)} to {fmtDate(c.endDate)}</td>
             <td>{c.target} {c.metric === "visits" ? "visits" : "XP"}</td><td>{[c.rewardXp && `${c.rewardXp} XP`, c.rewardCoins && `${c.rewardCoins} coins`].filter(Boolean).join(" + ")}</td>

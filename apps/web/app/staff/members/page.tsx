@@ -18,7 +18,7 @@ export default function Members() {
     <>
       <div className="page-head"><h1>Members</h1><Link href="/staff/members/new"><button>Register client</button></Link></div>
       <div className="filters"><div><label htmlFor="mq">Find a member</label><input id="mq" placeholder="Name, phone, email or member ID" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
-      {rows === null ? <TableSkel cols={4} rows={9} /> : (<>
+      {rows === null ? <TableSkel head={["Member ID", "Name", "Phone", "Status"]} rows={9} /> : (<>
         <table><thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Status</th></tr></thead><tbody>
           {rows.map((r) => (<tr key={r.id}>
             <td className="inv">{r.memberCode}</td>

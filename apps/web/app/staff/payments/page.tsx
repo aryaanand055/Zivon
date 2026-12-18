@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errText, money } from "../../../lib/api";
-import { TableSkel } from "../../../components/skeleton";
+import { Bar, TableSkel } from "../../../components/skeleton";
 
 interface Pay { id: string; amountPaise: number; method: string; reference: string | null; receivedAt: string; status: string; invoice: { invoiceNumber: string } | null;
   subscription: { packageName: string; person: { id: string; fullName: string; member: { memberCode: string } | null } } }
@@ -33,8 +33,8 @@ export default function Payments() {
       <div className="fit"><button type="button" className="link" onClick={() => setF(blank)} disabled={!Object.values(f).some(Boolean)}>Clear</button></div>
     </div>
     {msg && <p className="ok">{msg}</p>}{err && <p className="err">{err}</p>}
-    {rows === null ? <TableSkel cols={7} rows={9} /> : (<>
-      <div className="sum"><div><b>{money(sum.total)}</b><span>Received</span></div><div><b>{sum.count}</b><span>Payments</span></div>{sum.voided > 0 && <div><b>{sum.voided}</b><span>Voided</span></div>}</div>
+    <div className="sum"><div><b>{rows === null ? <Bar w={110} h={30} /> : money(sum.total)}</b><span>Received</span></div><div><b>{rows === null ? <Bar w={40} h={30} /> : sum.count}</b><span>Payments</span></div>{rows !== null && sum.voided > 0 && <div><b>{sum.voided}</b><span>Voided</span></div>}</div>
+    {rows === null ? <TableSkel head={["Invoice", "Date", "Member", "Item", "Amount", "Method", ""]} rows={8} /> : (<>
       <table><thead><tr><th>Invoice</th><th>Date</th><th>Member</th><th>Item</th><th className="amt">Amount</th><th>Method</th><th /></tr></thead><tbody>
         {rows.map((p) => (<tr key={p.id} style={p.status === "voided" ? { opacity: .55 } : undefined}>
           <td className="inv">{p.invoice?.invoiceNumber}{p.status === "voided" && <> <span className="pill off">void</span></>}</td>

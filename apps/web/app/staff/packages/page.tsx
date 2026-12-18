@@ -45,7 +45,7 @@ export default function Packages() {
     <div className="card">
       <div className="page-head" style={{ marginBottom: 20 }}><h1>Packages</h1>
       {isAdmin && <span><button onClick={() => { setEditing("new"); setForm(blank); setDetail(null); setError(""); }}>New package</button></span>}</div>
-      {list === null ? <TableSkel cols={5} rows={7} /> : <table><thead><tr><th>Name</th><th className="amt">Price (incl. GST)</th><th>Terms</th><th className="amt">Enrolled now</th><th>Status</th><th /></tr></thead><tbody>
+      {list === null ? <TableSkel head={["Name", "Price (incl. GST)", "Terms", "Enrolled now", "Status", ""]} rows={7} /> : <table><thead><tr><th>Name</th><th className="amt">Price (incl. GST)</th><th>Terms</th><th className="amt">Enrolled now</th><th>Status</th><th /></tr></thead><tbody>
         {list.map((p) => (<tr key={p.id}>
           <td>{p.name}<div className="mute">{p.category}{p.requiresTrainer ? " · trainer" : ""}</div></td>
           <td className="amt">{rupees(p.pricePaise)}</td>
