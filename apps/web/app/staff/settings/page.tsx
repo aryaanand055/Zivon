@@ -42,6 +42,7 @@ export default function Settings() {
     setS(await api("/settings", "PUT", { studio_name, studio_phone, studio_address, opening_hours, capacity: +capacity, max_session_minutes: +max_session_minutes,
       scan_cooldown_seconds: +scan_cooldown_seconds, device_utc_offset_minutes: +device_utc_offset_minutes, gst_rate_default_bp: Math.round(+gst_rate_default_bp), gstin: String(gstin).toUpperCase(), sac_code, merch_hsn }));
   }, "Saved"); };
+  const num = (k: string, label: string) => (<input type="number" aria-label={label} value={s[k]} disabled={!isAdmin} onChange={(e) => set(k, e.target.value)} />);
   const text = (k: string, label: string, type = "text") => (<div><label>{label}</label>
     <input type={type} value={s[k]} disabled={!isAdmin} onChange={(e) => set(k, e.target.value)} /></div>);
 
@@ -51,13 +52,15 @@ export default function Settings() {
       {!isAdmin && <p className="mute">Only admins can change settings.</p>}
       <div className="row">
         {text("studio_name", "Studio name")}{text("studio_phone", "Studio phone")}
-        {text("studio_address", "Address")}{text("capacity", "Capacity (informational)", "number")}
-        {text("max_session_minutes", "Longest gym visit in minutes (then checked out automatically)", "number")}{text("scan_cooldown_seconds", "Ignore repeat scans within (seconds)", "number")}
-        {text("device_utc_offset_minutes", "Device clock offset from UTC in minutes (330 for India)", "number")}
-        {text("gstin", "GSTIN")}{text("sac_code", "SAC code (memberships)")}{text("merch_hsn", "HSN code (merchandise invoices)")}
-        <div><label>Default GST rate (basis points, 1800 = 18%)</label>
-          <input type="number" value={s.gst_rate_default_bp} disabled={!isAdmin} onChange={(e) => set("gst_rate_default_bp", e.target.value)} /></div>
+        {text("studio_address", "Address")}{text("gstin", "GSTIN")}
+        {text("sac_code", "SAC code (memberships)")}{text("merch_hsn", "HSN code (merchandise invoices)")}
       </div>
+      <h2 style={{ marginTop: 28 }}>Rules</h2>
+      <p className="sent">The studio fits about {num("capacity", "Capacity")} people, which is for information only.<br />
+        A visit longer than {num("max_session_minutes", "Longest gym visit in minutes")} minutes is checked out automatically.<br />
+        A second scan within {num("scan_cooldown_seconds", "Ignore repeat scans within (seconds)")} seconds is ignored.<br />
+        The entrance device clock runs {num("device_utc_offset_minutes", "Device clock offset from UTC in minutes")} minutes ahead of UTC (330 for India).<br />
+        New packages charge {num("gst_rate_default_bp", "Default GST rate in basis points")} basis points of GST unless set otherwise (1800 = 18%).</p>
       <h2 style={{ marginTop: 20 }}>Opening hours</h2>
       <p className="mute">Closed between the two sessions on days where a break is set. Scans in the break are flagged for review.</p>
       {DAYS.map((d) => (<div key={d} className="hours-row">

@@ -599,3 +599,15 @@ th.amt { padding-right: 28px; } td.amt { padding-right: 28px; }
   .scrim { display: block; }
   .side .lbl { opacity: 1; }
 }
+
+/* Number fields stay small. In a sentence they read as part of the rule; in a table they show a border only under the pointer. */
+input[type=number] { width: 7.5em; max-width: 100%; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.sent { font-size: 16px; line-height: 2.4; max-width: 64ch; margin: 4px 0 14px; }
+.sent input[type=number] { width: 4.4em; text-align: center; font-size: inherit; font-weight: 500; padding: 0 4px 1px; border: 0; border-bottom: 1.5px solid var(--accent); background: var(--accent-wash); border-radius: 2px 2px 0 0; }
+.sent input[type=number]:focus { background: rgba(201,162,75,.3); box-shadow: none; }
+.sent input[type=number]:disabled { background: transparent; border-bottom-color: var(--line-strong); }
+td input:not([type=checkbox]):not([type=radio]), td select { border-bottom-color: transparent; padding-left: 8px; padding-right: 8px; margin: -6px 0; }
+td input[type=number] { width: 6.5em; }
+tr:hover td input:not([type=checkbox]):not([type=radio]), tr:hover td select { border-bottom-color: var(--line-strong); }
+td input:not([type=checkbox]):not([type=radio]):focus, td select:focus { border-bottom-color: var(--accent); background: var(--accent-wash); }
+td input[type=number] { text-align: left; }
