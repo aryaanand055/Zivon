@@ -192,6 +192,20 @@ function NewMembership({ personId, onDone, onCancel }: { personId: string; onDon
   </div>);
 }
 
+/** A payment's note in plain words: import markers are dropped, real remarks stay. */
+function payNote(ref: string | null): string {
+  if (!ref) return "";
+  return ref.replace(/^Imported \([^)]*\)\s*[:.]?\s*/i, "").trim();
+}
+
+/** Plain-words history line. System reasons like "legacy:<id>" are never shown. */
+function eventText(action: string, reason: string | null): { title: string; note: string } {
+  const MAP: Record<string, string> = { legacy_import: "Imported from the old software", created: "Membership created", activated: "Activated", extended: "Extended", extend: "Extended", set_end: "End date changed", paused: "Paused", pause: "Paused", resumed: "Resumed", resume: "Resumed", cancelled: "Cancelled", cancel: "Cancelled", refunded: "Refunded", add_sessions: "Sessions added", deduct_sessions: "Sessions removed", session_used: "Session used", expired: "Expired", written_off: "Balance written off", write_off_undone: "Write-off undone" };
+  const title = MAP[action] ?? (action.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()));
+  const note = (reason ?? "").replace(/\(?\blegacy:[0-9a-f-]+\)?/gi, "").replace(/\s{2,}/g, " ").trim();
+  return { title, note };
+}
+
 function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boolean; onChange: () => void }) {
   const [d, setD] = useState<Detail | null>(null);
   const [pay, setPay] = useState({ amount: "", method: "cash", reference: "" });
@@ -221,7 +235,7 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
       <div style={{ alignSelf: "end" }}><button onClick={() => run(async () => { const r = await api<any>("/payments", "POST", { subscriptionId: id, amountPaise: rupeesToPaise(pay.amount), method: pay.method, reference: pay.reference || undefined });
         if (r.gstinMissing) setMsg("Payment recorded. Set the studio GSTIN in Settings so invoices show it."); }, "Payment recorded, invoice issued")}>Record payment</button></div></div>)}
     {d.payments && (<><h2 style={{ marginTop: 16 }}>Payments</h2><table><tbody>{d.payments.map((x) => (<tr key={x.id}>
-      <td>{x.invoice?.invoiceNumber}{x.status === "voided" && <> <span className="pill off">void</span></>}</td><td>{x.receivedAt.slice(0, 10)}</td><td>{money(x.amountPaise)}{x.refunds.length ? <span className="mute"> (refunded {money(x.refunds.reduce((s, r) => s + r.amountPaise, 0))})</span> : null}</td><td>{x.method}</td>
+      <td>{x.invoice?.invoiceNumber}{x.status === "voided" && <> <span className="pill off">void</span></>}</td><td>{x.receivedAt.slice(0, 10)}{payNote(x.reference) && <div className="mute pnote">{payNote(x.reference)}</div>}</td><td>{money(x.amountPaise)}{x.refunds.length ? <span className="mute"> (refunded {money(x.refunds.reduce((s, r) => s + r.amountPaise, 0))})</span> : null}</td><td>{x.method}</td>
       <td className="pacts"><a href={`/api/payments/${x.id}/invoice.pdf`} target="_blank">Invoice</a>
         {x.status === "recorded" && !x.refunds.length && <button type="button" className="link" onClick={() => { const r = window.prompt("Reason to void this payment?"); if (r) run(() => api(`/payments/${x.id}/void`, "POST", { reason: r }), "Payment voided"); }}>Void</button>}
         {x.status === "recorded" && <button type="button" className="link" onClick={() => { const a = window.prompt("Refund amount in ₹ (this cancels the membership)?", String(x.amountPaise / 100)); if (!a) return; const r = window.prompt("Reason?"); if (r) run(() => api(`/payments/${x.id}/refund`, "POST", { amountPaise: rupeesToPaise(a), reason: r }), "Refund recorded, membership cancelled"); }}>Refund</button>}</td></tr>))}</tbody></table></>)}
@@ -245,7 +259,7 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
     })()}
     {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
     <h2 style={{ marginTop: 16 }}>History</h2>
-    {d.events.map((e) => <p key={e.id} className="mute">{e.at.slice(0, 16).replace("T", " ")} · {e.action.replace(/_/g, " ")}{e.reason ? ` (${e.reason})` : ""}</p>)}
+    {d.events.map((e) => { const w = eventText(e.action, e.reason); return <p key={e.id} className="mute">{fmtDate(e.at)} · {w.title}{w.note ? ` (${w.note})` : ""}</p>; })}
   </div>);
 }
 

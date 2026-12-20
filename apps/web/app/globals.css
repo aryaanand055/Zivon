@@ -977,3 +977,5 @@ label.check:has(input:disabled) { opacity: .55; }
 .aform label { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }
 .pacts { white-space: nowrap; text-align: right; } .pacts a, .pacts .link { margin-left: 14px; font-size: 13.5px; }
 .pacts .link:hover { color: var(--brick); }
+
+.pnote { font-size: 12.5px; max-width: 280px; white-space: normal; }
