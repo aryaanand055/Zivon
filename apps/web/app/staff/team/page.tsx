@@ -4,7 +4,7 @@ import { api, errText, timeOf } from "../../../lib/api";
 import { useUser } from "../../../lib/user-context";
 import { fmtDay, fmtDate, mins } from "../../../lib/member";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
-import { Pick } from "../../../components/inputs";
+import { Pick, Select } from "../../../components/inputs";
 
 interface S { id: string; fullName: string; phone: string; email: string | null; role: "admin" | "trainer"; active: boolean; deviceUserId: string | null; lastLoginAt: string | null; clients: number }
 interface Att { from: string; to: string; summary: { personId: string; name: string; role: string | null; daysPresent: number; visits: number; totalMinutes: number; autoClosed: number }[];
@@ -87,7 +87,7 @@ export default function Team() {
       <div className="toolbar">
         <div><label htmlFor="f">From</label><input id="f" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></div>
         <div><label htmlFor="t">To</label><input id="t" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></div>
-        <div><label htmlFor="w">Person</label><select id="w" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{(list ?? []).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></div>
+        <div><label htmlFor="w">Person</label><Select id="w" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{(list ?? []).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</Select></div>
       </div>
       {!att ? <TableSkel head={["Name", "Days present", "Visits", "Time on site", "Auto-closed"]} rows={5} /> : <>
         <div className="card scroll-x"><h2>Summary</h2>

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Select } from "../../../components/inputs";
 import { useEffect, useState } from "react";
 import { CharacterPreview, PREVIEW_ANIMS } from "../../../components/character-preview";
 import { api, errText } from "../../../lib/api";
@@ -85,11 +86,11 @@ export default function Character() {
           <div className="card">
             <p className="mute" style={{ marginTop: 0 }}>What everyone sees on the entrance screen when you arrive and leave. Unlock more in the store.</p>
             <label htmlFor="ent">Entrance</label>
-            <select id="ent" value={anims.find((o) => o.payload.entrance === c.entrance)?.id ?? ""} onChange={(e) => equip("entrance", e.target.value)}>
-              {anims.filter((o) => o.payload.entrance).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+            <Select id="ent" value={anims.find((o) => o.payload.entrance === c.entrance)?.id ?? ""} onChange={(e) => equip("entrance", e.target.value)}>
+              {anims.filter((o) => o.payload.entrance).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>
             <label htmlFor="ext">Departure</label>
-            <select id="ext" value={anims.find((o) => o.payload.exit === c.exit)?.id ?? ""} onChange={(e) => equip("exit", e.target.value)}>
-              {anims.filter((o) => o.payload.exit).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+            <Select id="ext" value={anims.find((o) => o.payload.exit === c.exit)?.id ?? ""} onChange={(e) => equip("exit", e.target.value)}>
+              {anims.filter((o) => o.payload.exit).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>
           </div>)}
         </div>
       </div>

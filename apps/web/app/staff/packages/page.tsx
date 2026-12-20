@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, rupees } from "../../../lib/api";
 import { TableSkel } from "../../../components/skeleton";
 import { useUser } from "../../../lib/user-context";
-import { Pick, PriceTag, Stepper } from "../../../components/inputs";
+import { Pick, PriceTag, Stepper, Select } from "../../../components/inputs";
 
 interface Pkg { id: string; name: string; category: string; pricePaise: number; durationDays: number | null; sessionCount: number | null;
   consumesSessionOnVisit: boolean; requiresTrainer: boolean; gstRateBp: number | null; benefits: string | null; status: "active" | "archived";
@@ -84,8 +84,8 @@ export default function Packages() {
           <button type="button" className="ghost" onClick={() => guard(async () => { await api(`/packages/${detail.id}/rules/${r.id}`, "DELETE"); setDetail(await api(`/packages/${detail.id}`)); })}>Remove</button></p>))}
         <div className="row">
           <Pick value={rule.ruleType} onChange={(e) => setRule({ ...rule, ruleType: e.target.value })}>{RULES.map((r) => <option key={r} value={r}>{r.replace("_", " ")}</option>)}</Pick>
-          <select value={rule.otherPackageId} onChange={(e) => setRule({ ...rule, otherPackageId: e.target.value })}>
-            <option value="">Choose package…</option>{(list ?? []).filter((p) => p.id !== detail.id && p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <Select value={rule.otherPackageId} onChange={(e) => setRule({ ...rule, otherPackageId: e.target.value })}>
+            <option value="">Choose package…</option>{(list ?? []).filter((p) => p.id !== detail.id && p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
         </div>
         <p><button type="button" className="ghost" disabled={!rule.otherPackageId} onClick={() => guard(async () => {
           await api(`/packages/${detail.id}/rules`, "POST", rule); setDetail(await api(`/packages/${detail.id}`)); })}>Add rule</button></p>

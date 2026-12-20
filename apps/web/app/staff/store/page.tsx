@@ -6,14 +6,14 @@ import { hex, TYPE_LABEL, TYPE_ORDER } from "../../../lib/member";
 import { CharacterPreview } from "../../../components/character-preview";
 import { TilesSkel } from "../../../components/skeleton";
 import { thumb } from "../../../lib/thumbs";
-import { Pick, Stepper } from "../../../components/inputs";
+import { Pick, Stepper, Select } from "../../../components/inputs";
 
 interface Item { id: string; type: string; name: string; description: string | null; payload: Record<string, any>; coinPrice: number; minLevel: number | null; stockLimit: number | null; sold: number; gating: { type: string; value: number } | null; isDefault: boolean; active: boolean }
 const blank = { type: "title", name: "", description: "", coinPrice: "100", minLevel: "", stockLimit: "", gateType: "", gateValue: "", payload: { text: "" } as Record<string, any> };
 const nice = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Colour({ value, onChange }: { value: number | undefined; onChange: (n: number) => void }) {
-  return (<select value={value ?? ""} onChange={(e) => onChange(+e.target.value)}>{value === undefined && <option value="">Choose</option>}{PALETTE.map((c) => <option key={c} value={c} style={{ background: hex(c) }}>{hex(c)}</option>)}</select>);
+  return (<Select value={value ?? ""} onChange={(e) => onChange(+e.target.value)}>{value === undefined && <option value="">Choose</option>}{PALETTE.map((c) => <option key={c} value={c} style={{ background: hex(c) }}>{hex(c)}</option>)}</Select>);
 }
 
 const HEAD_ACC = ["headband", "glasses", "sunglasses", "cap", "beanie", "headphones", "bandana", "earrings", "towel"];
@@ -97,15 +97,15 @@ export default function StoreAdmin() {
       <h3 style={{ marginTop: 18 }}>What it gives</h3>
       <div className="row">
         {(f.type === "title" || f.type === "badge") && <div><label>Text shown on the character</label><input value={P.text ?? ""} maxLength={24} onChange={(e) => setP("text", e.target.value)} /></div>}
-        {f.type === "effect" && <div><label>Effect</label><select value={P.effect} onChange={(e) => setP("effect", e.target.value)}>{EFFECTS.map((x) => <option key={x}>{x}</option>)}</select></div>}
-        {f.type === "shoes" && <><div><label>Style</label><select value={P.shoes} onChange={(e) => setP("shoes", e.target.value)}>{SHOES.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</select></div><div><label>Colour</label><Colour value={P.shoeColor} onChange={(n) => setP("shoeColor", n)} /></div></>}
-        {f.type === "accessory" && <><div><label>Accessory</label><select value={P.accessory} onChange={(e) => setP("accessory", e.target.value)}>{ACCESSORIES.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</select></div><div><label>Colour</label><Colour value={P.accColor} onChange={(n) => setP("accColor", n)} /></div></>}
-        {f.type === "animation" && <><div><label>Plays</label><select value={P.entrance !== undefined ? "entrance" : "exit"} onChange={(e) => setF({ ...f, payload: e.target.value === "entrance" ? { entrance: ENTRANCES[0] } : { exit: EXITS[0] } })}><option value="entrance">When arriving</option><option value="exit">When leaving</option></select></div>
-          <div><label>Animation</label><select value={P.entrance ?? P.exit} onChange={(e) => setF({ ...f, payload: P.entrance !== undefined ? { entrance: e.target.value } : { exit: e.target.value } })}>{(P.entrance !== undefined ? ENTRANCES : EXITS).map((x) => <option key={x} value={x}>{nice(x)}</option>)}</select></div></>}
+        {f.type === "effect" && <div><label>Effect</label><Select value={P.effect} onChange={(e) => setP("effect", e.target.value)}>{EFFECTS.map((x) => <option key={x}>{x}</option>)}</Select></div>}
+        {f.type === "shoes" && <><div><label>Style</label><Select value={P.shoes} onChange={(e) => setP("shoes", e.target.value)}>{SHOES.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</Select></div><div><label>Colour</label><Colour value={P.shoeColor} onChange={(n) => setP("shoeColor", n)} /></div></>}
+        {f.type === "accessory" && <><div><label>Accessory</label><Select value={P.accessory} onChange={(e) => setP("accessory", e.target.value)}>{ACCESSORIES.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</Select></div><div><label>Colour</label><Colour value={P.accColor} onChange={(n) => setP("accColor", n)} /></div></>}
+        {f.type === "animation" && <><div><label>Plays</label><Select value={P.entrance !== undefined ? "entrance" : "exit"} onChange={(e) => setF({ ...f, payload: e.target.value === "entrance" ? { entrance: ENTRANCES[0] } : { exit: EXITS[0] } })}><option value="entrance">When arriving</option><option value="exit">When leaving</option></Select></div>
+          <div><label>Animation</label><Select value={P.entrance ?? P.exit} onChange={(e) => setF({ ...f, payload: P.entrance !== undefined ? { entrance: e.target.value } : { exit: e.target.value } })}>{(P.entrance !== undefined ? ENTRANCES : EXITS).map((x) => <option key={x} value={x}>{nice(x)}</option>)}</Select></div></>}
         {f.type === "outfit" && <>
-          <div><label>Top</label><select value={P.top} onChange={(e) => setP("top", e.target.value)}>{TOPS.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</select></div><div><label>Top colour</label><Colour value={P.topColor} onChange={(n) => setP("topColor", n)} /></div>
-          <div><label>Bottom</label><select value={P.bottom} onChange={(e) => setP("bottom", e.target.value)}>{BOTTOMS.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</select></div><div><label>Bottom colour</label><Colour value={P.bottomColor} onChange={(n) => setP("bottomColor", n)} /></div>
-          <div><label>Dress style (replaces top and bottom)</label><select value={P.dress ?? "none"} onChange={(e) => setP("dress", e.target.value)}>{DRESSES.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</select></div></>}
+          <div><label>Top</label><Select value={P.top} onChange={(e) => setP("top", e.target.value)}>{TOPS.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</Select></div><div><label>Top colour</label><Colour value={P.topColor} onChange={(n) => setP("topColor", n)} /></div>
+          <div><label>Bottom</label><Select value={P.bottom} onChange={(e) => setP("bottom", e.target.value)}>{BOTTOMS.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</Select></div><div><label>Bottom colour</label><Colour value={P.bottomColor} onChange={(n) => setP("bottomColor", n)} /></div>
+          <div><label>Dress style (replaces top and bottom)</label><Select value={P.dress ?? "none"} onChange={(e) => setP("dress", e.target.value)}>{DRESSES.map((x) => <option key={x} value={x}>{nice(x)}</option>)}</Select></div></>}
       </div>
       <p style={{ display: "flex", gap: 8 }}><button onClick={save} disabled={f.name.trim().length < 2}>{editing ? "Save item" : "Add item"}</button><button className="ghost" onClick={() => { setEditing(null); setF(blank); setShowForm(false); }}>Cancel</button></p>
     </div>}

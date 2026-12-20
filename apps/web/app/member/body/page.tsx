@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Select } from "../../../components/inputs";
 import { api, errText } from "../../../lib/api";
 import { useUser } from "../../../lib/user-context";
 import { fmtDate } from "../../../lib/member";
@@ -75,8 +76,8 @@ export default function Body() {
         {rows.length >= 2 && (<>
           <h3 style={{ marginTop: 22 }}>Compare two dates</h3>
           <div className="row">
-            <div><label htmlFor="ca">From</label><select id="ca" value={a} onChange={(e) => setA(e.target.value)}><option value="">Choose</option>{rows.map((r) => <option key={r.id} value={r.id}>{fmtDate(r.measuredOn)}</option>)}</select></div>
-            <div><label htmlFor="cb">To</label><select id="cb" value={b} onChange={(e) => setB(e.target.value)}><option value="">Choose</option>{rows.map((r) => <option key={r.id} value={r.id}>{fmtDate(r.measuredOn)}</option>)}</select></div>
+            <div><label htmlFor="ca">From</label><Select id="ca" value={a} onChange={(e) => setA(e.target.value)}><option value="">Choose</option>{rows.map((r) => <option key={r.id} value={r.id}>{fmtDate(r.measuredOn)}</option>)}</Select></div>
+            <div><label htmlFor="cb">To</label><Select id="cb" value={b} onChange={(e) => setB(e.target.value)}><option value="">Choose</option>{rows.map((r) => <option key={r.id} value={r.id}>{fmtDate(r.measuredOn)}</option>)}</Select></div>
           </div>
           {ra && rb && (<table style={{ marginTop: 12 }}><thead><tr><th>Measure</th><th>{fmtDate(ra.measuredOn)}</th><th>{fmtDate(rb.measuredOn)}</th><th>Change</th></tr></thead><tbody>
             {FIELDS.filter((x) => ra[x.key] != null && rb[x.key] != null).map((x) => { const c = rb[x.key] - ra[x.key]; return (

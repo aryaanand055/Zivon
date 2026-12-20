@@ -1,5 +1,6 @@
 "use client";
-import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type Ev = { target: { value: string } };
 const ev = (value: string): Ev => ({ target: { value } });
@@ -48,4 +49,77 @@ export function PriceTag(p: { nameLabel?: string; name: string; onName: (v: stri
     <div className="pt-p"><label htmlFor={p.priceId}>{p.priceLabel ?? "Price, GST included"}</label><span><i>₹</i><input id={p.priceId} inputMode="decimal" value={p.price} required={p.required} onChange={(e) => p.onPrice(e.target.value.replace(/[^\d.]/g, ""))} /></span></div>
     {p.note && <div className="pt-x">{p.note}</div>}
   </div>);
+}
+
+const textOf = (n: ReactNode): string => n == null || typeof n === "boolean" ? "" : Array.isArray(n) ? n.map(textOf).join("") : typeof n === "object" ? textOf((n as ReactElement<{ children?: ReactNode }>).props?.children) : String(n);
+
+/**
+ * A dropdown drawn in the page (so the custom cursor keeps working): same props and onChange as a native select,
+ * with type-to-search. Keys: type to filter, ↑ ↓ to move, Enter to choose, Esc to close.
+ */
+export function Select(p: { value: string | number | undefined; // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onChange: (e: any) => void; children: ReactNode; disabled?: boolean; id?: string; required?: boolean; className?: string; style?: React.CSSProperties; "aria-label"?: string; onBlur?: () => void }) {
+  const opts = useMemo(() => options(p.children).map((o) => ({ ...o, text: textOf(o.label) })), [p.children]);
+  const cur = String(p.value ?? "");
+  const selected = opts.find((o) => o.value === cur);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [hi, setHi] = useState(0);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; max: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const uid = useId();
+  const searchable = opts.length > 6;
+  const shown = q ? opts.filter((o) => o.text.toLowerCase().includes(q.toLowerCase())) : opts;
+
+  const place = () => {
+    const r = btn.current?.getBoundingClientRect(); if (!r) return;
+    const below = window.innerHeight - r.bottom, above = r.top, want = Math.min(340, opts.length * 38 + (searchable ? 52 : 8));
+    const up = below < want && above > below;
+    setPos({ left: r.left, top: up ? r.top - 6 : r.bottom + 6, width: Math.max(r.width, 200), up, max: Math.max(160, Math.min(340, (up ? above : below) - 16)) });
+  };
+  useLayoutEffect(() => { if (open) place(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { const t = e.target as Node; if (!btn.current?.contains(t) && !list.current?.contains(t)) close(); };
+    const move = () => place();
+    document.addEventListener("pointerdown", away); window.addEventListener("resize", move); window.addEventListener("scroll", move, true);
+    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("resize", move); window.removeEventListener("scroll", move, true); };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { list.current?.querySelector<HTMLElement>('[data-hi="1"]')?.scrollIntoView({ block: "nearest" }); }, [hi, open, q]);
+
+  function close() { setOpen(false); setQ(""); p.onBlur?.(); }
+  function openList(seed = "") { if (p.disabled) return; setQ(seed); setHi(Math.max(0, (seed ? opts : opts).findIndex((o) => o.value === cur))); setOpen(true); }
+  function choose(v: string) { p.onChange(ev(v)); setOpen(false); setQ(""); btn.current?.focus(); }
+  function key(e: React.KeyboardEvent) {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); openList(); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openList(e.key); setHi(0); }
+      return;
+    }
+    if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(shown.length - 1, h + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
+    else if (e.key === "Home") { e.preventDefault(); setHi(0); } else if (e.key === "End") { e.preventDefault(); setHi(shown.length - 1); }
+    else if (e.key === "Enter") { e.preventDefault(); if (shown[hi]) choose(shown[hi].value); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); btn.current?.focus(); }
+    else if (e.key === "Tab") close();
+    else if (!searchable && e.key.length === 1 && !e.ctrlKey && !e.metaKey) { const i = shown.findIndex((o) => o.text.toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) setHi(i); }
+    else if (e.key === "Backspace" && !searchable) setQ("");
+  }
+  return (<>
+    <button type="button" ref={btn} id={p.id} className={"sel" + (open ? " open" : "") + (selected && selected.value !== "" ? "" : " ph") + (p.className ? " " + p.className : "")} style={p.style}
+      role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={uid} aria-label={p["aria-label"]} aria-required={p.required} disabled={p.disabled}
+      onClick={() => (open ? close() : openList())} onKeyDown={key}>
+      <span>{selected ? selected.label : "Choose…"}</span><i aria-hidden="true" />
+    </button>
+    {open && pos && createPortal(
+      <div ref={list} id={uid} role="listbox" className={"sel-pop" + (pos.up ? " up" : "")} style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.max }} onKeyDown={key}>
+        {searchable && <input autoFocus className="sel-q" placeholder="Type to search" aria-label="Search options" value={q} onChange={(e) => { setQ(e.target.value); setHi(0); }} onKeyDown={key} />}
+        <div className="sel-opts" style={{ maxHeight: pos.max - (searchable ? 52 : 8) }}>
+          {shown.length === 0 ? <div className="sel-none">No match</div> : shown.map((o, i) => (
+            <div key={o.value + i} role="option" aria-selected={o.value === cur} data-hi={i === hi ? 1 : 0} className={"sel-o" + (o.value === cur ? " on" : "") + (i === hi ? " hi" : "")}
+              onPointerEnter={() => setHi(i)} onClick={() => choose(o.value)}>{o.label}</div>))}
+        </div>
+      </div>, document.body)}
+  </>);
 }

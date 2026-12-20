@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Select } from "../components/inputs";
 import { api, money, rupeesToPaise } from "./api";
 import { fmtDate } from "./member";
 
@@ -65,9 +66,9 @@ export function useMembershipForm(personId?: string) {
     <div className="mf">
       <div className="mf-step"><span className="mf-n">1</span>
         <div className="mf-body"><label htmlFor="mf-pkg">Membership</label>
-          <select id="mf-pkg" value={s.packageId} onChange={(e) => set({ packageId: e.target.value, trainerId: "", discount: "", paid: "", paidTouched: false })}>
+          <Select id="mf-pkg" value={s.packageId} onChange={(e) => set({ packageId: e.target.value, trainerId: "", discount: "", paid: "", paidTouched: false })}>
             <option value="">Choose a membership…</option>
-            {pkgs.map((p) => <option key={p.id} value={p.id}>{p.code ? `${p.code} · ` : ""}{p.name} · ₹{(p.pricePaise / 100).toLocaleString("en-IN")}</option>)}</select></div></div>
+            {pkgs.map((p) => <option key={p.id} value={p.id}>{p.code ? `${p.code} · ` : ""}{p.name} · ₹{(p.pricePaise / 100).toLocaleString("en-IN")}</option>)}</Select></div></div>
 
       {pkg && (<>
         <div className="mf-step"><span className="mf-n">2</span>
@@ -85,8 +86,8 @@ export function useMembershipForm(personId?: string) {
               <div className="w-date"><label htmlFor="mf-start">Start date</label><input id="mf-start" type="date" value={s.startDate || todayStr()} onChange={(e) => set({ startDate: e.target.value })} /></div>
               <div className="w-amt"><label htmlFor="mf-disc">Discount (₹)</label><input id="mf-disc" type="number" min="0" step="1" placeholder="0" value={s.discount} onChange={(e) => set({ discount: e.target.value })} />{discBad && <small className="err">{discBad}</small>}</div>
             </div>
-            {pkg.requiresTrainer && <div className="mf-row"><div><label htmlFor="mf-tr">Trainer</label><select id="mf-tr" value={s.trainerId} onChange={(e) => set({ trainerId: e.target.value })}><option value="">Choose…</option>
-              {trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select></div></div>}
+            {pkg.requiresTrainer && <div className="mf-row"><div><label htmlFor="mf-tr">Trainer</label><Select id="mf-tr" value={s.trainerId} onChange={(e) => set({ trainerId: e.target.value })}><option value="">Choose…</option>
+              {trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</Select></div></div>}
             {final === 0 ? <p className="mf-note">Nothing to pay. This membership is free after the discount.</p> : (<>
               <div className="mf-row">
                 <div className="w-amt"><label htmlFor="mf-paid">Amount paid (₹)</label><input id="mf-paid" type="number" min="0" step="0.01" value={paidStr} onChange={(e) => set({ paid: e.target.value, paidTouched: true })} />
