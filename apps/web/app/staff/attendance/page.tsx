@@ -31,7 +31,7 @@ export default function Attendance() {
   const openRow = async (s: Sess) => { setOpen(open === s.id ? null : s.id); setForm({ reason: "", out: "" }); setImpact(open === s.id ? null : await api(`/attendance/sessions/${s.id}/impact`)); };
 
   return (<>
-    <div className="page-head"><h1>Attendance</h1>
+    <div className="page-head"><h1>Check-ins</h1>
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}><label style={{ margin: 0 }} htmlFor="day">Day</label>
         <input id="day" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
         <button onClick={() => setAdd({ ...add, show: !add.show })} className="ghost">Add a missed visit</button></div></div>

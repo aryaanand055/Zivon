@@ -23,7 +23,7 @@ export default function Settings() {
   const load = useCallback(async () => { setS(await api("/settings")); setHolidays(await api("/holidays")); if (isAdmin) { setDevices(await api("/devices")); setScreenToken((await api("/display/link")).token); setInfos(await api("/reports")); } }, [isAdmin]);
   useEffect(() => { load(); }, [load]);
   const guard = async (fn: () => Promise<unknown>, ok = "") => { setError(""); setMsg(""); try { await fn(); setMsg(ok); } catch (e) { setError(e instanceof Error ? e.message : "Failed"); } };
-  if (!s) return (<div role="status" aria-label="Loading"><h1>Settings</h1><div className="row">{["Studio name", "Studio phone", "Address", "Capacity (informational)", "GSTIN", "Default GST rate"].map((l) => <div key={l}><label>{l}</label><div style={{ padding: "10px 0" }}><Bar w="60%" h={16} /></div></div>)}</div>
+  if (!s) return (<div role="status" aria-label="Loading"><h1>Studio settings</h1><div className="row">{["Studio name", "Studio phone", "Address", "Capacity (informational)", "GSTIN", "Default GST rate"].map((l) => <div key={l}><label>{l}</label><div style={{ padding: "10px 0" }}><Bar w="60%" h={16} /></div></div>)}</div>
     <h2 style={{ marginTop: 28 }}>Opening hours</h2><Bar w="40%" h={16} /></div>);
   const set = (k: string, v: unknown) => setS({ ...s, [k]: v });
   const hours = s.opening_hours as Hours;
@@ -48,7 +48,7 @@ export default function Settings() {
 
   return (<>
     <form className="card" onSubmit={save}>
-      <h1>Settings</h1>
+      <h1>Studio settings</h1>
       {!isAdmin && <p className="mute">Only admins can change settings.</p>}
       <div className="row">
         {text("studio_name", "Studio name")}{text("studio_phone", "Studio phone")}

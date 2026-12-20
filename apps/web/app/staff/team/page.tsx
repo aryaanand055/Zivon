@@ -48,7 +48,7 @@ export default function Team() {
   </>);
 
   return (<>
-    <div className="page-head"><h1>Team</h1>{tab === "people" && <button onClick={() => { setAdding(!adding); setNotice(null); }}>{adding ? "Close" : "Add staff"}</button>}</div>
+    <div className="page-head"><h1>Staff</h1>{tab === "people" && <button onClick={() => { setAdding(!adding); setNotice(null); }}>{adding ? "Close" : "Add staff"}</button>}</div>
     <div className="tabs" role="tablist">
       <button role="tab" aria-selected={tab === "people"} onClick={() => setTab("people")}>People</button>
       <button role="tab" aria-selected={tab === "attendance"} onClick={() => setTab("attendance")}>Staff attendance</button>

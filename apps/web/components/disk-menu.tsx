@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface DiskGroup { title: string; links: { href: string; label: string }[] }
-interface Props { groups: DiskGroup[]; isCurrent: (href: string) => boolean; onLogout: () => void; userName: string; onOpenChange?: (open: boolean) => void }
+interface Props { groups: DiskGroup[]; isCurrent: (href: string) => boolean; onOpenChange?: (open: boolean) => void }
 
 const R1 = 172;            // first disc (categories)
 const R2 = 285;            // outer ring (pages)
@@ -13,14 +13,14 @@ const ANG = [12, 35, 50, 72];  // direction of each category, used for the tick 
 const pol = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)] as const;
 
 /** Corner disk menu: a cream hub that spins open to four categories; hovering a category opens a slim outer ring of page names. */
-export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }: Props) {
+export function DiskMenu({ groups, isCurrent, onOpenChange }: Props) {
   const [open, setOpen] = useState(false);
   const [hot, setHot] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const outer = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Record<string, [number, number]>>({});
 
-  const items = groups.map((g, k) => ({ ...g, k, entries: [...g.links.map((l) => ({ kind: "link" as const, ...l })), ...(k === groups.length - 1 ? [{ kind: "out" as const, href: "", label: "Log out" }] : [])] }));
+  const items = groups.map((g, k) => ({ ...g, k, entries: [...g.links.map((l) => ({ kind: "link" as const, ...l }))]  }));
 
   const setO = (v: boolean) => { setOpen(v); onOpenChange?.(v); };
   const enter = () => { clearTimeout(timer.current); setO(true); };
@@ -91,7 +91,7 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setO(false); setHot(null); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <nav className={"dk" + (open ? " open" : "") + (hot !== null ? " has" : "")} aria-label="Staff" onMouseEnter={enter} onMouseMove={track} onMouseLeave={() => leave()} onFocus={enter} onBlur={() => leave(200)}>
+    <nav className={"dk" + (open ? " open" : "") + (hot !== null ? " has" : "")} aria-label="Main menu" onMouseEnter={enter} onMouseMove={track} onMouseLeave={() => leave()} onFocus={enter} onBlur={() => leave(200)}>
       <button type="button" className="dk-hub" aria-expanded={open} aria-label="Menu" onClick={() => (open ? (setO(false), setHot(null)) : enter())}>
         <span className="t1">Menu</span><span className="t2">Z</span></button>
       <div className="dk-d1" /><div className="dk-d2" />
@@ -100,7 +100,7 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
         const [x, y] = LAB[g.k] ?? LAB[LAB.length - 1];
         const here = g.links.some((l) => isCurrent(l.href));
         return (<div key={g.title} className="dk-arm" style={{ transitionDelay: open ? `${g.k * 80 + 120}ms` : "0ms" }}>
-          <span role="button" tabIndex={0} className={"dk-lab" + (hot === g.k ? " hot" : "") + (here ? " here" : "")} style={{ left: x, bottom: y }}
+          <span role="button" aria-haspopup="true" aria-expanded={hot === g.k} tabIndex={0} className={"dk-lab" + (hot === g.k ? " hot" : "") + (here ? " here" : "")} style={{ left: x, bottom: y }}
             onMouseEnter={() => pickLabel(g.k)} onMouseLeave={() => { clearTimeout(dwell.current); unpick(); }} onFocus={() => pick(g.k)} onClick={() => pick(hot === g.k ? null : g.k)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(hot === g.k ? null : g.k); } }}>{g.title}</span></div>);
       })}
@@ -109,9 +109,7 @@ export function DiskMenu({ groups, isCurrent, onLogout, userName, onOpenChange }
           const shown = hot === g.k, p = place[`${g.k}-${j}`] ?? [0, 0];
           const style = { left: p[0], bottom: p[1], transitionDelay: shown ? `${j * 45}ms` : "0ms" } as React.CSSProperties;
           const common = { "data-k": g.k, style, onMouseEnter: () => pick(g.k), onMouseLeave: unpick, className: "dk-pg" + (shown ? " show" : "") + (e.kind === "link" && isCurrent(e.href) ? " cur" : "") };
-          return e.kind === "link"
-            ? <Link key={g.k + e.href} href={e.href} tabIndex={shown ? 0 : -1} {...common}>{e.label}</Link>
-            : <span key={g.k + "out"} role="button" tabIndex={shown ? 0 : -1} {...common} onClick={onLogout} onKeyDown={(ev) => { if (ev.key === "Enter") onLogout(); }}>{e.label}</span>;
+          return <Link key={g.k + e.href} href={e.href} tabIndex={shown ? 0 : -1} {...common}>{e.label}</Link>;
         }))}
       </div>
     </nav>

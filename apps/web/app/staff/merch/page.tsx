@@ -25,7 +25,7 @@ export default function MerchAdmin() {
   const openOrders = orders.filter((o) => ["created", "preparing", "ready"].includes(o.status));
 
   return (<>
-    <div className="page-head"><h1>Merchandise</h1><span className="mute">{openOrders.length} open {openOrders.length === 1 ? "order" : "orders"}{low.length ? ` · ${low.length} low on stock` : ""}</span></div>
+    <div className="page-head"><h1>Shop</h1><span className="mute">{openOrders.length} open {openOrders.length === 1 ? "order" : "orders"}{low.length ? ` · ${low.length} low on stock` : ""}</span></div>
     {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
     {low.length > 0 && <div className="card edge-flag"><strong>Low stock:</strong> {low.map(({ p, v }) => `${p.name} (${v.label}) ${v.stock}`).join(" · ")}</div>}
     <div className="tabs" role="tablist">

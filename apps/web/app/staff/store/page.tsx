@@ -80,7 +80,7 @@ export default function StoreAdmin() {
   const edit = (i: Item) => { setEditing(i.id); setShowForm(true); setF({ type: i.type, name: i.name, description: i.description ?? "", coinPrice: String(i.coinPrice), minLevel: i.minLevel ? String(i.minLevel) : "", stockLimit: i.stockLimit ? String(i.stockLimit) : "", gateType: i.gating?.type ?? "", gateValue: i.gating ? String(i.gating.value) : "", payload: i.payload }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const toggle = async (i: Item) => { try { await api(`/catalog/${i.id}`, "PATCH", { active: !i.active }); load(); } catch (e) { setErr(errText(e)); } };
   return (<>
-    <div className="page-head"><h1>Digital store</h1>{!showForm && <button onClick={() => { setShowForm(true); setEditing(null); setF(blank); }}>New item</button>}</div>
+    <div className="page-head"><h1>Rewards store</h1>{!showForm && <button onClick={() => { setShowForm(true); setEditing(null); setF(blank); }}>New item</button>}</div>
     {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
     {showForm && <div className="card reveal">
       <h2>{editing ? "Edit item" : "New item"}</h2>

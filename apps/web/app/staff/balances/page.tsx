@@ -12,7 +12,7 @@ export default function Balances() {
   const load = () => { setError(""); setD(null); api<{ count: number; totalPaise: number; rows: Due[] }>("/dashboard/balances").then(setD).catch((e) => setError(/Cannot (GET|POST)/.test(errText(e)) ? "This page needs a newer version of the server, which is still updating. Try again in a few minutes." : errText(e))); };
   useEffect(load, []);
   return (<>
-    <div className="page-head"><h1>Balances due</h1></div>
+    <div className="page-head"><h1>Unpaid balances</h1></div>
     {error && <p className="err">{error} <button className="ghost" onClick={load}>Try again</button></p>}
     {!error && <p className="mute">{d ? `${d.count} unpaid ${d.count === 1 ? "balance" : "balances"}, ${money(d.totalPaise)} in total. Largest first.` : "Loading…"}</p>}
     {error ? null : d === null ? <TableSkel head={["Member", "Package", "Due"]} rows={8} /> : d.rows.length === 0 ? <p className="empty">Everything is paid up.</p> : (

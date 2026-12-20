@@ -45,7 +45,7 @@ export default function RewardsSettings() {
   const patch = async (id: string, body: object) => { setErr(""); try { await api(`/rewards/achievements/${id}`, "PATCH", body); load(); } catch (e) { setErr(errText(e)); } };
   const add = async () => { setErr(""); try { await api("/rewards/achievements", "POST", { ...n, threshold: +n.threshold }); setN({ name: "", description: "", ruleType: "visits", threshold: "10" }); load(); } catch (e) { setErr(errText(e)); } };
   return (<>
-    <div className="page-head"><h1>Rewards settings</h1></div>
+    <div className="page-head"><h1>Reward rules</h1></div>
     <p className="mute">Only the first check-in of a day earns anything, and only with an active membership. Weeks run Monday to Sunday; level L needs 50 × L × (L − 1) XP in total. Changes apply from now on and never rewrite what members already earned.</p>
     {err && <p className="err">{err}</p>}
     {rules === null ? <PageSkel blocks={2} rows={3} cols={4} /> : rules.map((r) => <RuleCard key={r.code + JSON.stringify(r.config) + r.xp + r.coins} rule={r} onSaved={load} />)}

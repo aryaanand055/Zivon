@@ -13,10 +13,10 @@ import { UserCtx } from "../../lib/user-context";
 
 type L = { href: string; label: string; icon: string; admin?: boolean };
 const GROUPS: { title: string; icon: string; links: L[] }[] = [
-  { title: "Front desk", icon: "desk", links: [{ href: "/staff", label: "Today", icon: "today" }, { href: "/staff/members", label: "Members", icon: "members" }, { href: "/staff/attendance", label: "Attendance", icon: "attendance", admin: true }] },
-  { title: "Money", icon: "money", links: [{ href: "/staff/payments", label: "Payments", icon: "payments", admin: true }, { href: "/staff/balances", label: "Balances due", icon: "reports", admin: true }, { href: "/staff/packages", label: "Packages", icon: "packages" }, { href: "/staff/merch", label: "Merchandise", icon: "merch", admin: true }, { href: "/staff/reports", label: "Reports", icon: "reports", admin: true }] },
-  { title: "Community", icon: "community", links: [{ href: "/staff/announcements", label: "Announcements", icon: "announce", admin: true }, { href: "/staff/rewards", label: "Rewards", icon: "rewards", admin: true }, { href: "/staff/store", label: "Digital store", icon: "store", admin: true }, { href: "/staff/challenges", label: "Challenges", icon: "challenges", admin: true }] },
-  { title: "Studio", icon: "studio", links: [{ href: "/staff/team", label: "Team", icon: "team", admin: true }, { href: "/staff/settings", label: "Settings", icon: "settings" }] },
+  { title: "Front desk", icon: "desk", links: [{ href: "/staff", label: "Today", icon: "today" }, { href: "/staff/members", label: "Members", icon: "members" }, { href: "/staff/attendance", label: "Check-ins", icon: "attendance", admin: true }] },
+  { title: "Sales", icon: "money", links: [{ href: "/staff/payments", label: "Payments", icon: "payments", admin: true }, { href: "/staff/balances", label: "Unpaid balances", icon: "reports", admin: true }, { href: "/staff/packages", label: "Membership plans", icon: "packages" }, { href: "/staff/merch", label: "Shop", icon: "merch", admin: true }] },
+  { title: "Engagement", icon: "community", links: [{ href: "/staff/announcements", label: "Announcements", icon: "announce", admin: true }, { href: "/staff/challenges", label: "Challenges", icon: "challenges", admin: true }, { href: "/staff/rewards", label: "Reward rules", icon: "rewards", admin: true }, { href: "/staff/store", label: "Rewards store", icon: "store", admin: true }] },
+  { title: "Studio admin", icon: "studio", links: [{ href: "/staff/reports", label: "Reports", icon: "reports", admin: true }, { href: "/staff/team", label: "Staff", icon: "team", admin: true }, { href: "/staff/settings", label: "Studio settings", icon: "settings" }] },
 ];
 const LINKS = GROUPS.flatMap((g) => g.links);
 
@@ -46,8 +46,9 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       <div className="shell t-light">
         <Cursor />
         <div className={"scrim" + (open ? " on" : "")} onClick={() => setOpen(false)} />
-        <DiskMenu userName={u.fullName} isCurrent={current} onOpenChange={setOpen} onLogout={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}
+        <DiskMenu isCurrent={current} onOpenChange={setOpen}
           groups={GROUPS.map((g) => ({ title: g.title, links: g.links.filter((l) => !l.admin || u.role === "ADMIN").map((l) => ({ href: l.href, label: l.label })) })).filter((g) => g.links.length > 0)} />
+        <div className="who"><span>{u.fullName}</span><button type="button" className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Sign out</button></div>
         <main><div key={path} className="page-in">{children}</div></main>
       </div>
     </UserCtx.Provider>

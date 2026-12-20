@@ -907,3 +907,7 @@ label.check:has(input:disabled) { opacity: .55; }
 .chosen small { color: var(--mute); }
 .t-dark .sbar:focus-within { color: var(--accent); } .t-dark .sclr { color: var(--accent); }
 .m-find { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .m-find .sbar { flex: 1 1 260px; }
+
+.who { position: fixed; top: 14px; right: 20px; z-index: 30; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mute); }
+.who span { color: var(--fg); font-weight: 500; }
+@media (max-width: 700px) { .who span { display: none; } }

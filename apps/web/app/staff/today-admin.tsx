@@ -82,7 +82,7 @@ export default function AdminToday() {
     </div>
     <div className="hl-bot">
       <section aria-labelledby="bal-h">
-        <h2 id="bal-h">Balances due</h2>
+        <h2 id="bal-h">Unpaid balances</h2>
         {!d ? <ListSkel rows={5} right="money" /> : d.balancesDue.top.length === 0 ? <p className="empty">Everything is paid up.</p> : (
           <ul className="roster">{d.balancesDue.top.map((b) => (<li key={b.subscriptionId}>
             <span className="name"><Link href={`/staff/members/${b.personId}`}>{b.name}</Link></span>
