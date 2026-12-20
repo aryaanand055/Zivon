@@ -222,16 +222,27 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
         if (r.gstinMissing) setMsg("Payment recorded. Set the studio GSTIN in Settings so invoices show it."); }, "Payment recorded, invoice issued")}>Record payment</button></div></div>)}
     {d.payments && (<><h2 style={{ marginTop: 16 }}>Payments</h2><table><tbody>{d.payments.map((x) => (<tr key={x.id}>
       <td>{x.invoice?.invoiceNumber}{x.status === "voided" && <> <span className="pill off">void</span></>}</td><td>{x.receivedAt.slice(0, 10)}</td><td>{money(x.amountPaise)}{x.refunds.length ? <span className="mute"> (refunded {money(x.refunds.reduce((s, r) => s + r.amountPaise, 0))})</span> : null}</td><td>{x.method}</td>
-      <td><a href={`/api/payments/${x.id}/invoice.pdf`} target="_blank">Invoice</a>{" "}
-        {x.status === "recorded" && !x.refunds.length && <button className="ghost" onClick={() => { const r = window.prompt("Reason to void this payment?"); if (r) run(() => api(`/payments/${x.id}/void`, "POST", { reason: r }), "Payment voided"); }}>Void</button>}{" "}
-        {x.status === "recorded" && <button className="ghost" onClick={() => { const a = window.prompt("Refund amount in ₹ (this cancels the membership)?", String(x.amountPaise / 100)); if (!a) return; const r = window.prompt("Reason?"); if (r) run(() => api(`/payments/${x.id}/refund`, "POST", { amountPaise: rupeesToPaise(a), reason: r }), "Refund recorded, membership cancelled"); }}>Refund</button>}</td></tr>))}</tbody></table></>)}
-    {isAdmin && (<><h2 style={{ marginTop: 16 }}>Adjust membership</h2><div className="row">
-      <div><label>Action</label><Pick value={adj.action} onChange={(e) => setAdj({ ...adj, action: e.target.value })}>
-        {[["extend", "Extend by days"], ["set_end", "Set end date"], ["add_sessions", "Add sessions"], ["deduct_sessions", "Remove sessions"], ["pause", "Pause"], ["resume", "Resume"], ["cancel", "Cancel"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Pick></div>
-      {["extend", "add_sessions", "deduct_sessions"].includes(adj.action) && <div><label>Number</label><Stepper  value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
-      {adj.action === "set_end" && <div><label>Date</label><input type="date" value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
-      <div><label>Reason (required)</label><input value={adj.reason} onChange={(e) => setAdj({ ...adj, reason: e.target.value })} /></div></div>
-      <p><button className={adj.action === "cancel" ? "danger" : "ghost"} disabled={adj.reason.length < 3} onClick={() => run(() => api(`/subscriptions/${id}/adjust`, "POST", body()), "Done")}>Apply</button></p></>)}
+      <td className="pacts"><a href={`/api/payments/${x.id}/invoice.pdf`} target="_blank">Invoice</a>
+        {x.status === "recorded" && !x.refunds.length && <button type="button" className="link" onClick={() => { const r = window.prompt("Reason to void this payment?"); if (r) run(() => api(`/payments/${x.id}/void`, "POST", { reason: r }), "Payment voided"); }}>Void</button>}
+        {x.status === "recorded" && <button type="button" className="link" onClick={() => { const a = window.prompt("Refund amount in ₹ (this cancels the membership)?", String(x.amountPaise / 100)); if (!a) return; const r = window.prompt("Reason?"); if (r) run(() => api(`/payments/${x.id}/refund`, "POST", { amountPaise: rupeesToPaise(a), reason: r }), "Refund recorded, membership cancelled"); }}>Refund</button>}</td></tr>))}</tbody></table></>)}
+    {isAdmin && (() => {
+      const live = LIVE.includes(d.status);
+      const groups: [string, [string, string][]][] = [
+        ["Dates", [["extend", "Extend"], ["set_end", "Set end date"]]],
+        ...(d.sessionsTotal != null ? [["Sessions", [["add_sessions", "Add"], ["deduct_sessions", "Remove"]]] as [string, [string, string][]]] : []),
+        ["Status", [...(d.status === "paused" ? [["resume", "Resume"]] : live ? [["pause", "Pause"]] : []), ...(live ? [["cancel", "Cancel membership"]] : [])] as [string, string][]],
+      ];
+      const needsNum = ["extend", "add_sessions", "deduct_sessions"].includes(adj.action);
+      return (<div className="adjust"><h2>Adjust membership</h2>
+        <div className="agroups">{groups.filter(([, o]) => o.length).map(([g, opts]) => (<div className="agroup" key={g}><span>{g}</span>
+          <div className="chips" role="group" aria-label={g}>{opts.map(([v, l]) => <button type="button" key={v} className={"chip" + (adj.action === v ? " on" : "") + (v === "cancel" ? " bad" : "")} aria-pressed={adj.action === v} onClick={() => setAdj({ ...adj, action: v, value: "" })}>{l}</button>)}</div></div>))}</div>
+        <div className="aform">
+          {needsNum && <div><label>{adj.action === "extend" ? "Days" : "Sessions"}</label><Stepper value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
+          {adj.action === "set_end" && <div><label>New end date</label><input type="date" value={adj.value} onChange={(e) => setAdj({ ...adj, value: e.target.value })} /></div>}
+          <div className="grow"><label>Reason (required)</label><input value={adj.reason} placeholder="Why this change?" onChange={(e) => setAdj({ ...adj, reason: e.target.value })} /></div>
+          <button type="button" className={adj.action === "cancel" ? "danger" : ""} disabled={adj.reason.length < 3} onClick={() => run(() => api(`/subscriptions/${id}/adjust`, "POST", body()), "Done")}>Apply</button>
+        </div></div>);
+    })()}
     {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
     <h2 style={{ marginTop: 16 }}>History</h2>
     {d.events.map((e) => <p key={e.id} className="mute">{e.at.slice(0, 16).replace("T", " ")} · {e.action.replace(/_/g, " ")}{e.reason ? ` (${e.reason})` : ""}</p>)}

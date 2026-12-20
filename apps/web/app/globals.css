@@ -961,3 +961,19 @@ label.check:has(input:disabled) { opacity: .55; }
 .folds .fold + .fold { border-top: 1px solid var(--line); }
 @media (max-width: 1000px) { .pf2 { grid-template-columns: minmax(0, 1fr); gap: 36px; } .pf2-left { padding-right: 0; border-right: 0; } }
 .pf2 .tl-item.past .row2 { margin-top: 4px; justify-content: flex-start; } .pf2 .tl-item.past .row2 span:empty { display: none; }
+
+/* Membership panel */
+.adjust { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.adjust h2 { margin: 0 0 14px; }
+.agroups { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 16px; }
+.agroup > span { display: block; font-size: 12px; color: var(--mute); margin-bottom: 6px; }
+.chips { display: inline-flex; border: 1px solid var(--line-strong, var(--line)); border-radius: 999px; overflow: hidden; background: var(--paper-solid, #fff); }
+.chip { border: 0; border-radius: 0; background: none; color: var(--fg); padding: 8px 16px; font: 500 13.5px var(--body); cursor: pointer; white-space: nowrap; }
+.chip + .chip { border-left: 1px solid var(--line); }
+.chip:hover { background: rgba(60, 45, 20, .05); }
+.chip.on { background: #7a5c1c; color: #fff; } .chip.bad.on { background: var(--brick); }
+.aform { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.aform .grow { flex: 1 1 240px; }
+.aform label { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }
+.pacts { white-space: nowrap; text-align: right; } .pacts a, .pacts .link { margin-left: 14px; font-size: 13.5px; }
+.pacts .link:hover { color: var(--brick); }
