@@ -65,7 +65,7 @@ export default function Attendance() {
         <table><thead><tr><th>Name</th><th>In</th><th>Out</th><th>Notes</th><th /></tr></thead><tbody>
           {rows.map((s) => (<Fragment key={s.id}>
             <tr style={s.status === "voided" ? { opacity: 0.5 } : undefined}>
-              <td><Link href={`/staff/members/${s.person.id}`}>{s.person.fullName}</Link><div className="mute">{s.person.member?.memberCode ?? s.person.staff?.role}</div></td>
+              <td><Link href={`/staff/members/${s.person.id}`}>{s.person.fullName}</Link>{tab === "staff" && <div className="mute">{s.person.staff?.role}</div>}</td>
               <td className="num">{timeOf(s.checkInAt)}</td>
               <td className="num">{s.checkOutAt ? timeOf(s.checkOutAt) : s.status === "open" ? "Still inside" : ""}{s.closeSource === "system_autoclose" && <div className="mute">Closed automatically</div>}</td>
               <td>{s.status === "voided" && <span className="pill off">voided</span>}{s.source === "manual" && <span className="pill off">added by staff</span>}

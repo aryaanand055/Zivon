@@ -97,7 +97,6 @@ export default function Profile() {
         {p.email && <div><dt>Email</dt><dd>{p.email}</dd></div>}
         <div><dt>Biometric ID</dt><dd><BiometricId person={p} canEdit={isAdmin} onSaved={load} /></dd></div>
         {p.member.guardianName && <div><dt>Guardian</dt><dd>{p.member.guardianName} ({p.member.guardianContact})</dd></div>}
-        {p.member.biometricConsentAt && <div><dt>Consent</dt><dd>{p.member.biometricConsentAt.slice(0, 10)}</dd></div>}
       </dl>
       <div className="stats3">
         <div className="stat"><span>Age</span><b className="num">{p.dob ? ageOf(p.dob) : "Not set"}</b><small>{p.dob ? fmtDate(p.dob) : "Add a date of birth"}</small></div>
@@ -258,8 +257,8 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
         </div></div>);
     })()}
     {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
-    <h2 style={{ marginTop: 16 }}>History</h2>
-    {d.events.map((e) => { const w = eventText(e.action, e.reason); return <p key={e.id} className="mute">{fmtDate(e.at)} · {w.title}{w.note ? ` (${w.note})` : ""}</p>; })}
+    {(() => { const ev = d.events.filter((e) => e.action !== "legacy_import"); return ev.length > 0 && (<><h2 style={{ marginTop: 16 }}>History</h2>
+      {ev.map((e) => { const w = eventText(e.action, e.reason); return <p key={e.id} className="mute">{fmtDate(e.at)} · {w.title}{w.note ? ` (${w.note})` : ""}</p>; })}</>); })()}
   </div>);
 }
 
