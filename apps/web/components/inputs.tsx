@@ -19,7 +19,7 @@ function options(children: ReactNode, out: Opt[] = []): Opt[] {
 export function Pick(p: { value: string | number; // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onChange: (e: any) => void; children: ReactNode; disabled?: boolean; id?: string; "aria-label"?: string }) {
   const opts = options(p.children);
-  return (<div className="tiles" role="radiogroup" id={p.id} aria-label={p["aria-label"]}>
+  return (<div className="pick" role="radiogroup" id={p.id} aria-label={p["aria-label"]}>
     {opts.map((o) => (<button type="button" role="radio" aria-checked={String(p.value) === o.value} key={o.value} disabled={p.disabled}
       className={String(p.value) === o.value ? "on" : ""} onClick={() => p.onChange(ev(o.value))}>{o.label}</button>))}
   </div>);

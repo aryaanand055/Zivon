@@ -48,7 +48,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
         <div className={"scrim" + (open ? " on" : "")} onClick={() => setOpen(false)} />
         <DiskMenu isCurrent={current} onOpenChange={setOpen}
           groups={GROUPS.map((g) => ({ title: g.title, links: g.links.filter((l) => !l.admin || u.role === "ADMIN").map((l) => ({ href: l.href, label: l.label })) })).filter((g) => g.links.length > 0)} />
-        <div className="who"><span>{u.fullName}</span><button type="button" className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Sign out</button></div>
+        <div className="sess"><span>{u.fullName}</span><button type="button" className="ghost small" onClick={async () => { await api("/auth/logout", "POST"); router.replace("/login"); }}>Sign out</button></div>
         <main><div key={path} className="page-in">{children}</div></main>
       </div>
     </UserCtx.Provider>

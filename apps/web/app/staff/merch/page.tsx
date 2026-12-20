@@ -132,7 +132,7 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
         <div><label htmlFor="vw">Warn when a size is at or under</label><Stepper id="vw" min={0} value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></div>
       </div>
       <label>Sizes or colours</label>
-      <div className="tiles">
+      <div className="pick">
         {SIZES.map((l) => <button type="button" key={l} className={has(l) ? "on" : ""} onClick={() => toggle(l)}>{l}</button>)}
         {rows.filter((r) => !SIZES.includes(r.label)).map((r) => <button type="button" key={r.label} className="on" onClick={() => toggle(r.label)}>{r.label} ×</button>)}
         <span className="addtile"><input aria-label="Another size or colour" placeholder="Other, e.g. Black" value={custom} onChange={(e) => setCustom(e.target.value)}

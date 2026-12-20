@@ -57,13 +57,14 @@ export default function Profile() {
   if (err) return <div className="card"><h1>Member</h1><p className="err">{err}</p></div>;
   if (!p || !subs) return (<div role="status" aria-label="Loading">
     <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><Bar w={110} h={12} /></nav>
-    <header className="banner">
+    <div className="pfx"><header className="banner">
       <div className="mono skel round" aria-hidden="true" />
       <div className="who"><h1><Bar w={300} h={36} /></h1>
         <div className="line">{[96, 100, 180, 120].map((w, i) => <span key={i}><Bar w={w} h={14} /></span>)}</div></div>
     </header>
-    <div className="tiles">{[["Age", "29"], ["Member since", "Mar 2025"], ["Active now", "1"], ["Balance due", "₹12,500"]].map(([l, v]) => (
-      <div className="tile" key={l}><span>{l}</span><b className="num"><NumSkel chars={v} size={28} /></b><Bar w={90} h={10} mt={8} /></div>))}</div>
+    <div className="stats">{[["Age", "29"], ["Member since", "Mar 2025"], ["Active now", "1"], ["Balance due", "₹12,500"]].map(([l, v]) => (
+      <div className="stat" key={l}><span>{l}</span><b className="num"><NumSkel chars={v} size={28} /></b><Bar w={90} h={10} mt={8} /></div>))}</div>
+    </div>
     <div className="sec-head"><h2>Memberships</h2></div>
     <ol className="tl">{[0, 1].map((i) => (<li className="tl-item" key={i}><i className="dot" aria-hidden="true" />
       <div className="tl-top"><h3><Bar w={`${i ? 30 : 38}%`} h={18} /></h3></div><Bar w="55%" h={12} mt={10} />{i === 0 && <Bar h={6} mt={14} />}</li>))}</ol>
@@ -77,6 +78,7 @@ export default function Profile() {
   const past = subs.filter((s) => !LIVE.includes(s.status));
   return (<>
     <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
+    <div className="pfx">
     <header className="banner">
       <div className="mono" aria-hidden="true">{p.fullName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</div>
       <div className="who">
@@ -93,11 +95,12 @@ export default function Profile() {
           try { const r = await api<{ defaultPassword: string }>(`/people/${id}/reset-password`, "POST"); setNote(`Password reset. New default password: ${r.defaultPassword}`); } catch (e) { setNote(errText(e)); } }}>Reset password</button>
       </div>}
     </header>
-    <div className="tiles">
-      <div className="tile gold"><span>Age</span><b className="num">{p.dob ? ageOf(p.dob) : "Not set"}</b><small>{p.dob ? fmtDate(p.dob) : "Add a date of birth"}</small></div>
-      <div className="tile sage"><span>Member since</span><b className="num">{p.createdAt ? fmtDate(p.createdAt) : "-"}</b><small>{subs.length} {subs.length === 1 ? "membership" : "memberships"} so far</small></div>
-      <div className="tile gold"><span>Active now</span><b className="num">{current.filter((s) => s.status === "active").length}</b><small>{current.length > current.filter((s) => s.status === "active").length ? "plus upcoming or paused" : "memberships"}</small></div>
-      <div className={"tile " + (p.balanceDuePaise > 0 ? "brick" : "sage")}><span>Balance due</span><b className="num">{money(p.balanceDuePaise)}</b><small>{p.balanceDuePaise > 0 ? "to collect" : "all paid"}</small></div>
+    <div className="stats">
+      <div className="stat"><span>Age</span><b className="num">{p.dob ? ageOf(p.dob) : "Not set"}</b><small>{p.dob ? fmtDate(p.dob) : "Add a date of birth"}</small></div>
+      <div className="stat"><span>Member since</span><b className="num">{p.createdAt ? fmtDate(p.createdAt) : "-"}</b><small>{subs.length} {subs.length === 1 ? "membership" : "memberships"} so far</small></div>
+      <div className="stat"><span>Active now</span><b className="num">{current.filter((s) => s.status === "active").length}</b><small>{current.length > current.filter((s) => s.status === "active").length ? "plus upcoming or paused" : "memberships"}</small></div>
+      <div className={"stat" + (p.balanceDuePaise > 0 ? " owe" : "")}><span>Balance due</span><b className="num">{money(p.balanceDuePaise)}</b><small>{p.balanceDuePaise > 0 ? "to collect" : "all paid"}</small></div>
+    </div>
     </div>
     {note && <p className="ok">{note}</p>}
 
