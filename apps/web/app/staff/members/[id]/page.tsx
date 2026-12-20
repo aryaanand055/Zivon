@@ -55,19 +55,21 @@ export default function Profile() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
   if (err) return <div className="card"><h1>Member</h1><p className="err">{err}</p></div>;
-  if (!p || !subs) return (<div role="status" aria-label="Loading">
-    <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><Bar w={110} h={12} /></nav>
-    <div className="pfx"><header className="banner">
-      <div className="mono skel round" aria-hidden="true" />
-      <div className="who"><h1><Bar w={300} h={36} /></h1>
-        <div className="line">{[96, 100, 180, 120].map((w, i) => <span key={i}><Bar w={w} h={14} /></span>)}</div></div>
-    </header>
-    <div className="stats">{[["Age", "29"], ["Member since", "Mar 2025"], ["Active now", "1"], ["Balance due", "₹12,500"]].map(([l, v]) => (
-      <div className="stat" key={l}><span>{l}</span><b className="num"><NumSkel chars={v} size={28} /></b><Bar w={90} h={10} mt={8} /></div>))}</div>
-    </div>
-    <div className="sec-head"><h2>Memberships</h2></div>
-    <ol className="tl">{[0, 1].map((i) => (<li className="tl-item" key={i}><i className="dot" aria-hidden="true" />
-      <div className="tl-top"><h3><Bar w={`${i ? 30 : 38}%`} h={18} /></h3></div><Bar w="55%" h={12} mt={10} />{i === 0 && <Bar h={6} mt={14} />}</li>))}</ol>
+  if (!p || !subs) return (<div role="status" aria-label="Loading" className="pf2">
+    <section className="pf2-left">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><Bar w={110} h={12} /></nav>
+      <header className="banner"><div className="mono skel round" aria-hidden="true" />
+        <div className="who"><h1><Bar w={240} h={36} /></h1><Bar w={110} h={14} mt={8} /></div></header>
+      <dl className="spec">{[96, 180, 70].map((w, i) => <div key={i}><dt><Bar w={60} h={12} /></dt><dd><Bar w={w} h={14} /></dd></div>)}</dl>
+      <div className="stats3">{[["Age", "29"], ["Member since", "Mar 2025"], ["Active now", "1"]].map(([l, v]) => (
+        <div className="stat" key={l}><span>{l}</span><b className="num"><NumSkel chars={v} size={28} /></b><Bar w={80} h={10} mt={8} /></div>))}</div>
+      <div className="duebox"><div><span>Balance due</span><b className="num"><NumSkel chars="₹12,500" size={30} /></b></div></div>
+    </section>
+    <section className="pf2-right">
+      <div className="sec-head first"><h2>Memberships</h2></div>
+      <ol className="tl">{[0, 1].map((i) => (<li className={"tl-item" + (i === 0 ? " live" : "")} key={i}><i className="dot" aria-hidden="true" />
+        <div className="tl-top"><h3><Bar w={`${i ? 30 : 38}%`} h={18} /></h3></div><Bar w="55%" h={12} mt={10} />{i === 0 && <Bar h={6} mt={14} />}</li>))}</ol>
+    </section>
   </div>);
 
   const setStatus = async (status: string) => {
@@ -75,56 +77,71 @@ export default function Profile() {
     try { await api(`/people/${id}/status`, "POST", { status, reason }); await load(); } catch (e) { setNote(errText(e)); }
   };
   const current = subs.filter((s) => LIVE.includes(s.status));
-  const past = subs.filter((s) => !LIVE.includes(s.status));
+  const activeCount = current.filter((s) => s.status === "active").length;
+  const sorted = [...subs].sort((x, y) => new Date(y.startDate).getTime() - new Date(x.startDate).getTime());
+  const owing = sorted.find((s) => s.balanceDuePaise > 0 && LIVE.includes(s.status)) ?? sorted.find((s) => s.balanceDuePaise > 0);
+  const collect = () => { if (!owing) return; setOpen(owing.id); setTimeout(() => document.getElementById("sub-" + owing.id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); };
   return (<>
-    <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
-    <div className="pfx">
-    <header className="banner">
-      <div className="mono" aria-hidden="true">{p.fullName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</div>
-      <div className="who">
-        <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")} style={{ verticalAlign: "middle" }}>{p.status}</span></h1>
-        <div className="line"><span>{p.member.memberCode}</span><span>{p.phone}</span>{p.email && <span>{p.email}</span>}
-          <span>Biometric ID <BiometricId person={p} canEdit={isAdmin} onSaved={load} /></span>
-          {p.member.guardianName && <span>Guardian {p.member.guardianName} ({p.member.guardianContact})</span>}
-          {p.member.biometricConsentAt && <span>Consent {p.member.biometricConsentAt.slice(0, 10)}</span>}</div>
+    <div className="pf2">
+    <section className="pf2-left" aria-label="Member dossier and summary">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/staff/members">Members</Link><span aria-hidden="true">/</span><span>{p.fullName}</span></nav>
+      <header className="banner">
+        <div className="mono" aria-hidden="true">{p.fullName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</div>
+        <div className="who">
+          <h1>{p.fullName} <span className={"pill" + (p.status === "active" ? "" : " off")} style={{ verticalAlign: "middle" }}>{p.status}</span></h1>
+          <span className="mcode">{p.member.memberCode}</span>
+        </div>
+      </header>
+      <dl className="spec">
+        <div><dt>Phone</dt><dd>{p.phone}</dd></div>
+        {p.email && <div><dt>Email</dt><dd>{p.email}</dd></div>}
+        <div><dt>Biometric ID</dt><dd><BiometricId person={p} canEdit={isAdmin} onSaved={load} /></dd></div>
+        {p.member.guardianName && <div><dt>Guardian</dt><dd>{p.member.guardianName} ({p.member.guardianContact})</dd></div>}
+        {p.member.biometricConsentAt && <div><dt>Consent</dt><dd>{p.member.biometricConsentAt.slice(0, 10)}</dd></div>}
+      </dl>
+      <div className="stats3">
+        <div className="stat"><span>Age</span><b className="num">{p.dob ? ageOf(p.dob) : "Not set"}</b><small>{p.dob ? fmtDate(p.dob) : "Add a date of birth"}</small></div>
+        <div className="stat"><span>Member since</span><b className="num sm">{p.createdAt ? fmtDate(p.createdAt) : "-"}</b><small>{subs.length} {subs.length === 1 ? "plan" : "plans"} so far</small></div>
+        <div className="stat"><span>Active now</span><b className="num">{activeCount}</b><small>{current.length > activeCount ? "plus upcoming or paused" : "membership" + (activeCount === 1 ? "" : "s")}</small></div>
       </div>
-      {isAdmin && <div className="pf-tools">
-        {p.status === "active" && <><button className="link" onClick={() => setStatus("suspended")}>Suspend</button><button className="link" onClick={() => setStatus("archived")}>Archive</button></>}
-        {p.status !== "active" && <button className="link" onClick={() => setStatus("active")}>{p.status === "archived" ? "Restore" : "Unsuspend"}</button>}
-        <button className="link" onClick={async () => { if (!confirm("Reset to the default password and sign them out?")) return;
+      <div className={"duebox" + (p.balanceDuePaise > 0 ? " owe" : "")}>
+        <div><span>Balance due</span><b className="num">{money(p.balanceDuePaise)}</b><small>{p.balanceDuePaise > 0 ? "to collect" : "all paid"}</small></div>
+        {p.balanceDuePaise > 0 && owing && <button type="button" onClick={collect}>Collect<span aria-hidden="true"> →</span></button>}
+      </div>
+      {isAdmin && <div className="pf-tools acts">
+        <button type="button" className="link" onClick={async () => { if (!confirm("Reset to the default password and sign them out?")) return;
           try { const r = await api<{ defaultPassword: string }>(`/people/${id}/reset-password`, "POST"); setNote(`Password reset. New default password: ${r.defaultPassword}`); } catch (e) { setNote(errText(e)); } }}>Reset password</button>
+        {p.status === "active" && <><button type="button" className="link" onClick={() => setStatus("archived")}>Archive</button><button type="button" className="link bad" onClick={() => setStatus("suspended")}>Suspend</button></>}
+        {p.status !== "active" && <button type="button" className="link" onClick={() => setStatus("active")}>{p.status === "archived" ? "Restore" : "Unsuspend"}</button>}
       </div>}
-    </header>
-    <div className="stats">
-      <div className="stat"><span>Age</span><b className="num">{p.dob ? ageOf(p.dob) : "Not set"}</b><small>{p.dob ? fmtDate(p.dob) : "Add a date of birth"}</small></div>
-      <div className="stat"><span>Member since</span><b className="num">{p.createdAt ? fmtDate(p.createdAt) : "-"}</b><small>{subs.length} {subs.length === 1 ? "membership" : "memberships"} so far</small></div>
-      <div className="stat"><span>Active now</span><b className="num">{current.filter((s) => s.status === "active").length}</b><small>{current.length > current.filter((s) => s.status === "active").length ? "plus upcoming or paused" : "memberships"}</small></div>
-      <div className={"stat" + (p.balanceDuePaise > 0 ? " owe" : "")}><span>Balance due</span><b className="num">{money(p.balanceDuePaise)}</b><small>{p.balanceDuePaise > 0 ? "to collect" : "all paid"}</small></div>
-    </div>
-    </div>
-    {note && <p className="ok">{note}</p>}
+      {note && <p className="ok">{note}</p>}
+    </section>
 
-    <div className="sec-head first"><h2>Memberships</h2>
-      {!adding && p.status !== "archived" && <button className="gold" onClick={() => setAdding(true)}>New membership</button>}</div>
-    {adding && <NewMembership personId={id} onDone={() => { setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
-    <ol className="tl">
-      {[...subs].sort((x, y) => new Date(y.startDate).getTime() - new Date(x.startDate).getTime()).map((s) => { const pr = LIVE.includes(s.status) ? progress(s) : null; return (
-        <li key={s.id} className={"tl-item " + (DOT[s.status] ?? "past")}>
-          <i className="dot" aria-hidden="true" />
-          <div className="tl-top"><h3>{s.packageName} <span className={"pill" + (s.status === "active" ? "" : s.status === "paused" || s.status === "pending" || s.status === "scheduled" ? " flag" : " off")} style={{ fontSize: 11.5 }}>{s.status}</span></h3>
-            <button className="small ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : LIVE.includes(s.status) && s.balanceDuePaise > 0 ? "Pay or manage" : LIVE.includes(s.status) ? "Manage" : "Open"}</button></div>
-          <div className="when">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}{s.trainer ? ` · Trainer ${s.trainer.fullName}` : ""}</div>
-          {pr !== null && <div className="meter" aria-hidden="true"><i style={{ width: pr + "%" }} /></div>}
-          <div className="row2"><span>{s.sessionsTotal != null ? `${s.sessionsTotal} sessions` : pr !== null ? `${100 - pr}% of the term left` : ""}</span>
-            <span>{s.isComplimentary ? "Complimentary" : money(s.priceFinalPaise)}{s.balanceDuePaise > 0 && <> · <span className="due">{money(s.balanceDuePaise)} due</span></>}</span></div>
-          {open === s.id && <div className="reveal" style={{ marginTop: 14 }}><SubscriptionPanel key={s.id} id={s.id} isAdmin={isAdmin} onChange={load} /></div>}
-        </li>); })}
-      <li className="tl-item start"><i className="dot" aria-hidden="true" /><div className="tl-top"><h3>Joined the studio</h3></div>
-        <div className="when">{p.createdAt ? fmtDate(p.createdAt) : ""}{subs.length === 0 ? " · no membership yet" : ""}</div></li>
-    </ol>
-
-    <Measurements personId={id} />
-    {isAdmin && <RewardsCard personId={id} />}
+    <section className="pf2-right" aria-label="Memberships and activity">
+      <div className="sec-head first"><h2>Memberships <span className="count">{subs.length}</span></h2>
+        {!adding && p.status !== "archived" && <button className="gold" onClick={() => setAdding(true)}>New membership</button>}</div>
+      {adding && <NewMembership personId={id} onDone={() => { setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
+      <ol className="tl">
+        {sorted.map((s) => { const pr = LIVE.includes(s.status) ? progress(s) : null; return (
+          <li key={s.id} id={"sub-" + s.id} className={"tl-item " + (DOT[s.status] ?? "past")}>
+            <i className="dot" aria-hidden="true" />
+            <div className="tl-top"><div><h3>{s.packageName} <span className={"pill" + (s.status === "active" ? "" : s.status === "paused" || s.status === "pending" || s.status === "scheduled" ? " flag" : " off")} style={{ fontSize: 11.5 }}>{s.status}</span></h3>
+              <div className="when">{fmtDate(s.startDate)}{s.endDate ? ` to ${fmtDate(s.endDate)}` : ""}{s.trainer ? ` · Trainer ${s.trainer.fullName}` : ""}</div></div>
+              <button className="small ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : LIVE.includes(s.status) && s.balanceDuePaise > 0 ? "Pay or manage" : LIVE.includes(s.status) ? "Manage" : "Open"}</button></div>
+            {pr !== null && <div className="meter" aria-hidden="true"><i style={{ width: pr + "%" }} /></div>}
+            <div className="row2"><span>{s.sessionsTotal != null ? `${s.sessionsTotal} sessions` : pr !== null ? `${100 - pr}% of the term left` : ""}</span>
+              <span>{s.isComplimentary ? "Complimentary" : money(s.priceFinalPaise)}{s.balanceDuePaise > 0 && <> · <span className="due">{money(s.balanceDuePaise)} due</span></>}</span></div>
+            {open === s.id && <div className="reveal" style={{ marginTop: 14 }}><SubscriptionPanel key={s.id} id={s.id} isAdmin={isAdmin} onChange={load} /></div>}
+          </li>); })}
+        <li className="tl-item start"><i className="dot" aria-hidden="true" /><div className="tl-top"><div><h3>Joined the studio</h3>
+          <div className="when">{p.createdAt ? fmtDate(p.createdAt) : ""}{subs.length === 0 ? " · no membership yet" : ""}</div></div></div></li>
+      </ol>
+      <div className="folds">
+        <Measurements personId={id} />
+        {isAdmin && <RewardsCard personId={id} />}
+      </div>
+    </section>
+    </div>
   </>);
 }
 

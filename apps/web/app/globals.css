@@ -918,3 +918,46 @@ label.check:has(input:disabled) { opacity: .55; }
 .sess span { color: var(--fg); font-weight: 500; }
 @media (max-width: 700px) { .sess span { display: none; } }
 .banner .line button, .banner .line a { margin-left: 6px; }
+
+/* Member profile: two-column editorial layout */
+.pf2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 48px; align-items: start; max-width: 1200px; }
+.pf2-left { display: flex; flex-direction: column; gap: 28px; padding-right: 40px; border-right: 1px solid var(--line); min-width: 0; }
+.pf2-right { min-width: 0; }
+.pf2 .crumbs { margin: 0; }
+.pf2 .banner { margin: 0; gap: 20px; align-items: flex-start; }
+.pf2 .banner .mono { width: 64px; height: 64px; font-size: 24px; }
+.pf2 .banner h1 { font-size: 32px; line-height: 1.1; margin: 0 0 6px; }
+.pf2 .banner .mcode { font: 500 13px var(--figure); color: var(--mute); letter-spacing: .02em; border: 0; padding: 0; background: none; }
+.spec { margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.spec > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; }
+.spec > div + div { border-top: 1px solid var(--line); }
+.spec dt { font-size: 13px; color: var(--mute); } .spec dd { margin: 0; font-size: 14.5px; font-variant-numeric: lining-nums tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.spec .bio { justify-content: flex-end; }
+.stats3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats3 .stat { margin: 0; padding: 0 16px; border-right: 1px solid var(--line); } .stats3 .stat:first-child { padding-left: 0; } .stats3 .stat:last-child { border-right: 0; padding-right: 0; }
+.stats3 .stat b.sm { font-size: 17px; padding-top: 9px; white-space: nowrap; }
+.duebox { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 24px; border-radius: 12px; background: rgba(60, 45, 20, .045); }
+.duebox span { display: block; font-size: 12.5px; color: var(--mute); }
+.duebox b { display: block; margin: 2px 0; font: 400 32px/1.1 var(--figure); font-variant-numeric: lining-nums tabular-nums; }
+.duebox small { font-size: 12.5px; color: var(--mute); }
+.duebox.owe { background: rgba(170, 70, 50, .09); } .duebox.owe b { color: var(--brick); } .duebox.owe span, .duebox.owe small { color: #7d3b2c; }
+.duebox button { flex: none; border-radius: 999px; padding: 10px 20px; background: var(--brick); color: #fff; border: 0; cursor: pointer; font: 600 14px var(--body); }
+.duebox button:hover { opacity: .9; }
+.acts { justify-content: flex-start; gap: 20px; }
+.acts .bad { color: var(--brick); }
+.pf2-right .sec-head.first { margin-top: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); align-items: center; }
+.pf2-right .sec-head h2 { display: flex; align-items: center; gap: 10px; }
+.count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 999px; background: rgba(60, 45, 20, .07); font: 600 12px var(--body); }
+.pf2 .tl { margin: 26px 0 0 8px; }
+.pf2 .tl-item.live, .pf2 .tl-item.warn { margin: 0 0 22px; padding: 22px 24px; border-radius: 16px; background: rgba(60, 45, 20, .045); }
+.pf2 .tl-item.live .dot, .pf2 .tl-item.warn .dot { top: 28px; }
+.pf2 .tl-item.live::before, .pf2 .tl-item.warn::before { top: 42px; height: calc(100% - 4px); }
+.pf2 .tl-item.past { padding-bottom: 22px; }
+.pf2 .tl-item .meter, .pf2 .tl-item .row2 { max-width: none; }
+.pf2 .tl-item .meter { height: 8px; border-radius: 999px; overflow: hidden; margin-top: 16px; background: rgba(60, 45, 20, .1); } .pf2 .tl-item .meter i { border-radius: 999px; }
+.pf2 .tl-top { align-items: flex-start; }
+.folds { margin-top: 36px; border-bottom: 1px solid var(--line); }
+.folds .fold:first-child { border-top: 1px solid var(--line); }
+.folds .fold + .fold { border-top: 1px solid var(--line); }
+@media (max-width: 1000px) { .pf2 { grid-template-columns: minmax(0, 1fr); gap: 36px; } .pf2-left { padding-right: 0; border-right: 0; } }
+.pf2 .tl-item.past .row2 { margin-top: 4px; justify-content: flex-start; } .pf2 .tl-item.past .row2 span:empty { display: none; }
