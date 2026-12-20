@@ -155,7 +155,7 @@ export default function Register() {
         {pkg && <Field label="Starts" w={140} hint="Blank is today"><input type="date" value={f.startDate} onChange={set("startDate")} /></Field>}
       </div>
       {pkg && <div className="rgrid" style={{ marginTop: 14 }}>
-        <Field label="Paid now (₹)" w={110} err={payBad} hint={!payBad && paidPaise < pricePaise ? `${money(pricePaise - paidPaise)} stays due` : undefined}><input type="number" min="0" step="0.01" value={f.payAmount} onChange={set("payAmount")} /></Field>
+        <Field label="Paid now (₹)" w={110} err={payBad} hint={!payBad && paidPaise >= 1000000 ? `Reads as ${money(paidPaise)}. Check the digits.` : !payBad && paidPaise < pricePaise ? `${money(pricePaise - paidPaise)} stays due` : undefined}><input type="number" min="0" step="0.01" value={f.payAmount} onChange={set("payAmount")} /></Field>
         <div className="rf"><label>Mode</label><div className="seg" role="radiogroup" aria-label="Payment mode">{METHODS.map(([v, l]) => (
           <button key={v} type="button" role="radio" aria-checked={f.payMethod === v} className={f.payMethod === v ? "on" : ""} onClick={() => setF({ ...f, payMethod: v })}>{l}</button>))}</div></div>
         <Field label="Paid on" w={140}><input type="date" max={todayStr()} value={f.payDate || todayStr()} onChange={set("payDate")} /></Field>

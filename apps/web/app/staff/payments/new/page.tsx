@@ -65,7 +65,7 @@ export default function RecordPayment() {
     {sub && <section className="reg-sec"><h2>Payment</h2>
       <div className="rgrid">
         <div className="rf" style={{ width: 120 }}><label>Amount (₹)</label><input type="number" min="0" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
-          {bad ? <small className="msg">{bad}</small> : <small className="hint">{paise < sub.balanceDuePaise ? `${money(sub.balanceDuePaise - paise)} will stay due` : "Clears the balance"}</small>}</div>
+          {bad ? <small className="msg">{bad}</small> : paise >= 1000000 ? <small className="hint">Reads as {money(paise)}. Check the digits.</small> : <small className="hint">{paise < sub.balanceDuePaise ? `${money(sub.balanceDuePaise - paise)} will stay due` : "Clears the balance"}</small>}</div>
         <div className="rf"><label>Mode</label><div className="seg" role="radiogroup" aria-label="Payment mode">{METHODS.map(([v, l]) => (
           <button key={v} type="button" role="radio" aria-checked={f.method === v} className={f.method === v ? "on" : ""} onClick={() => setF({ ...f, method: v })}>{l}</button>))}</div></div>
         <div className="rf" style={{ width: 140 }}><label>Paid on</label><input type="date" max={todayStr()} value={f.date || todayStr()} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>

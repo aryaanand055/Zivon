@@ -8,7 +8,7 @@ const base = z.object({
   name: z.string().trim().min(1).max(100),
   code: z.string().trim().toUpperCase().max(12).nullable().default(null).transform((v) => v || null),
   category: z.string().trim().min(1).max(30).default("gym"),
-  pricePaise: z.number().int().min(0).max(100_000_000),
+  pricePaise: z.number().int().min(0).max(10_000_000, "A package price over ₹1,00,000 is probably an extra digit. Please check it."),
   durationDays: z.number().int().min(1).max(3650).nullable().default(null),
   sessionCount: z.number().int().min(1).max(10000).nullable().default(null),
   consumesSessionOnVisit: z.boolean().default(false),

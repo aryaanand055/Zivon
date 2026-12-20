@@ -13,7 +13,7 @@ import { InvoiceData, renderInvoice } from "./invoice-pdf";
 
 export const recordSchema = z.object({
   subscriptionId: z.string().uuid(),
-  amountPaise: z.number().int().min(1).max(100_000_000),
+  amountPaise: z.number().int().min(1).max(10_000_000, "That is over ₹1,00,000. Check for an extra digit."),
   method: z.enum(["cash", "upi", "card", "bank", "other"]),
   reference: z.string().trim().max(100).optional(),
   receivedAt: z.string().datetime().optional(),
