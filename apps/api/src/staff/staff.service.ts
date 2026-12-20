@@ -27,7 +27,7 @@ export const attendanceQuery = z.object({ from: day.optional(), to: day.optional
 
 @Injectable()
 export class StaffService {
-  constructor(private prisma: PrismaService, private audit: AuditService, private auth: AuthService, private people: PeopleService, private attendance: AttendanceService) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private auth: AuthService, private people: PeopleService, private attendanceSvc: AttendanceService) {}
 
   async list() {
     const rows = await this.prisma.person.findMany({
@@ -64,7 +64,7 @@ export class StaffService {
         credential: { create: { passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true } },
       },
     });
-    if (input.deviceUserId) await this.attendance.backfillUnknown(input.deviceUserId).catch(() => 0);
+    if (input.deviceUserId) await this.attendanceSvc.backfillUnknown(input.deviceUserId).catch(() => 0);
     await this.audit.log({ actorId, action: "staff.create", entityType: "person", entityId: p.id, after: { role: input.role, deviceUserId: input.deviceUserId ?? null }, ip });
     return { id: p.id, fullName: p.fullName, role: input.role, defaultPassword: password };
   }
@@ -82,7 +82,7 @@ export class StaffService {
     // A role change must take effect at once, so existing logins end.
     if (r && r !== before.staff!.role) await this.auth.revokeAll(id);
     const after = await this.staffOrThrow(id);
-    if (deviceUserId && deviceUserId !== before.staff!.deviceUserId) await this.attendance.backfillUnknown(deviceUserId).catch(() => 0);
+    if (deviceUserId && deviceUserId !== before.staff!.deviceUserId) await this.attendanceSvc.backfillUnknown(deviceUserId).catch(() => 0);
     await this.audit.log({
       actorId: actor.id, action: "staff.edit", entityType: "person", entityId: id,
       before: { fullName: before.fullName, phone: before.phone, email: before.email, role: before.staff!.role, deviceUserId: before.staff!.deviceUserId },
