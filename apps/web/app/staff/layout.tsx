@@ -16,7 +16,7 @@ const GROUPS: { title: string; icon: string; links: L[] }[] = [
   { title: "Reception", icon: "desk", links: [{ href: "/staff", label: "Today", icon: "today" }, { href: "/staff/members", label: "Members", icon: "members" }, { href: "/staff/attendance", label: "Check-ins", icon: "attendance", admin: true }] },
   { title: "Sales", icon: "money", links: [{ href: "/staff/payments", label: "Payments", icon: "payments", admin: true }, { href: "/staff/balances", label: "Unpaid balances", icon: "reports", admin: true }, { href: "/staff/packages", label: "Membership plans", icon: "packages" }, { href: "/staff/merch", label: "Shop", icon: "merch", admin: true }] },
   { title: "Engagement", icon: "community", links: [{ href: "/staff/announcements", label: "Announcements", icon: "announce", admin: true }, { href: "/staff/challenges", label: "Challenges", icon: "challenges", admin: true }, { href: "/staff/rewards", label: "Reward rules", icon: "rewards", admin: true }, { href: "/staff/store", label: "Rewards store", icon: "store", admin: true }] },
-  { title: "Studio admin", icon: "studio", links: [{ href: "/staff/reports", label: "Reports", icon: "reports", admin: true }, { href: "/staff/team", label: "Staff", icon: "team", admin: true }, { href: "/staff/settings", label: "Studio settings", icon: "settings" }] },
+  { title: "Studio admin", icon: "studio", links: [{ href: "/staff/reports", label: "Reports", icon: "reports", admin: true }, { href: "/staff/team", label: "Staff", icon: "team", admin: true }, { href: "/staff/settings", label: "Studio settings", icon: "settings" }, { href: "/staff/simulator", label: "Scan simulator", icon: "attendance", admin: true }] },
 ];
 const LINKS = GROUPS.flatMap((g) => g.links);
 

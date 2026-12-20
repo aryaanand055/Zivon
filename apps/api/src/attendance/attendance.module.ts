@@ -10,10 +10,11 @@ import { AttendanceController } from "./attendance.controller";
 import { AttendanceService } from "./attendance.service";
 import { DashboardController } from "./dashboard.controller";
 import { DevicesController } from "./devices.controller";
+import { SimulatorController } from "./simulator.controller";
 
 @Module({
   imports: [SubscriptionsModule, RewardsModule],
-  controllers: [AdmsController, AttendanceController, DevicesController, DashboardController],
+  controllers: [AdmsController, AttendanceController, DevicesController, DashboardController, SimulatorController],
   providers: [AttendanceService, AdmsService],
   exports: [AttendanceService],
 })

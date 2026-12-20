@@ -1028,3 +1028,8 @@ td .sel { padding-left: 8px; padding-right: 8px; margin: -6px 0; border-bottom-c
 button.sel { justify-content: space-between; background: transparent; color: var(--fg); background-size: 0; gap: 10px; transform: none; }
 button.sel::before { display: none; } button.sel:hover { background-size: 0; color: var(--fg); } button.sel:active { transform: none; }
 button.sel:disabled { opacity: .5; }
+
+.sim-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); } .sim-who b { font: 400 20px var(--display); }
+.sim-row { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 14px; align-items: flex-end; }
+.sim-res { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: rgba(170, 70, 50, .08); } .sim-res.good { background: rgba(111, 138, 106, .14); }
+.sim-res b { font: 400 20px var(--display); } .sim-res small { color: var(--mute); }
