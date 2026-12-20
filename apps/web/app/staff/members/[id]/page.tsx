@@ -7,6 +7,7 @@ import { useUser } from "../../../../lib/user-context";
 import { fmtDate } from "../../../../lib/member";
 import { Bar, NumSkel } from "../../../../components/skeleton";
 import { Pick, Stepper } from "../../../../components/inputs";
+import { useMembershipForm } from "../../../../lib/membership-form";
 
 interface Person { createdAt?: string; id: string; fullName: string; phone: string; email: string | null; dob: string | null; status: string; balanceDuePaise: number;
   member: { memberCode: string; deviceUserId: string | null; biometricConsentAt: string | null; guardianName: string | null; guardianContact: string | null } }
@@ -145,49 +146,22 @@ export default function Profile() {
 }
 
 function NewMembership({ personId, onDone, onCancel }: { personId: string; onDone: () => void; onCancel: () => void }) {
-  const isAdmin = useUser().role === "ADMIN";
-  const [pkgs, setPkgs] = useState<Pkg[]>([]);
-  const [trainers, setTrainers] = useState<{ id: string; fullName: string }[]>([]);
-  const [f, setF] = useState({ packageId: "", custom: false, name: "", price: "", days: "", sessions: "", trainerId: "", startDate: "", dtype: "", dvalue: "", free: false });
-  const [check, setCheck] = useState<{ errors: string[]; warnings: string[] }>({ errors: [], warnings: [] });
+  const m = useMembershipForm(personId);
   const [error, setError] = useState("");
-  useEffect(() => { api<Pkg[]>("/packages").then((x) => setPkgs(x.filter((y: any) => y.status === "active"))); api<any[]>("/people/trainers").then(setTrainers); }, []);
-  const pkg = pkgs.find((x) => x.id === f.packageId);
-  useEffect(() => {
-    if (f.custom || !f.packageId) return setCheck({ errors: [], warnings: [] });
-    api(`/subscriptions/check?personId=${personId}&packageId=${f.packageId}${f.startDate ? `&startDate=${f.startDate}` : ""}`).then(setCheck).catch(() => {});
-  }, [f.packageId, f.startDate, f.custom, personId]);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
-
-  const original = f.custom ? rupeesToPaise(f.price || "0") : pkg?.pricePaise ?? 0;
-  const dv = Number(f.dvalue || 0);
-  const final = f.free ? 0 : f.dtype === "percent" ? Math.round(original * (100 - dv) / 100) : f.dtype === "fixed" ? original - rupeesToPaise(String(dv)) : f.dtype === "price" ? rupeesToPaise(String(dv)) : original;
-
-  async function submit() {
-    setError("");
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setError(""); setBusy(true);
     try {
-      const discount = f.dtype && !f.free ? { type: f.dtype, value: f.dtype === "percent" ? dv : rupeesToPaise(String(dv)) } : undefined;
-      const custom = f.custom ? { name: f.name, pricePaise: original, durationDays: f.days ? Number(f.days) : null, sessionCount: f.sessions ? Number(f.sessions) : null } : undefined;
-      await api("/subscriptions", "POST", { personId, packageId: f.custom ? undefined : f.packageId, custom, trainerId: f.trainerId || undefined, startDate: f.startDate || undefined, discount, complimentary: f.free || undefined });
+      const r = await m.submit(personId);
+      if (r.paymentFailed) { setError("The membership was created but the payment wasn't recorded. Open the membership and record it there."); setBusy(false); setTimeout(onDone, 2500); return; }
       onDone();
-    } catch (e) { setError(errText(e)); }
+    } catch (e) { setError(errText(e)); setBusy(false); }
   }
   return (<div className="panel-box reveal">
-    <label className="check"><input type="checkbox" checked={f.custom} onChange={set("custom")} />Custom package (one-off duration or sessions)</label>
-    {!f.custom ? (<><label>Package</label><select value={f.packageId} onChange={set("packageId")}><option value="">Choose…</option>
-      {pkgs.map((x) => <option key={x.id} value={x.id}>{x.name} ({money(x.pricePaise)})</option>)}</select></>)
-      : (<div className="row"><div><label>Name</label><input value={f.name} onChange={set("name")} /></div><div><label>Price ₹ (GST included)</label><input type="number" value={f.price} onChange={set("price")} /></div>
-        <div><label>Days</label><Stepper  value={f.days} onChange={set("days")} /></div><div><label>Sessions</label><Stepper  value={f.sessions} onChange={set("sessions")} /></div></div>)}
-    {(pkg?.requiresTrainer || f.trainerId) && <><label>Trainer</label><select value={f.trainerId} onChange={set("trainerId")}><option value="">Choose…</option>{trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select></>}
-    {!pkg?.requiresTrainer && !f.custom && <p className="mute" />}
-    <div className="row"><div><label>Start date (blank = today)</label><input type="date" value={f.startDate} onChange={set("startDate")} /></div>
-      <div><label>Discount</label><Pick value={f.dtype} onChange={set("dtype")}><option value="">None</option><option value="percent">Percent off</option><option value="fixed">Amount off (₹)</option><option value="price">Set final price (₹)</option></Pick></div></div>
-    {f.dtype && <><label>{f.dtype === "percent" ? "Percent" : "Rupees"}</label><Stepper  value={f.dvalue} onChange={set("dvalue")} /></>}
-    {isAdmin && <label className="check"><input type="checkbox" checked={f.free} onChange={set("free")} />Complimentary (free)</label>}
-    {check.errors.map((m) => <p key={m} className="err">{m}</p>)}{check.warnings.map((m) => <p key={m} className="mute">{m}</p>)}
-    <p>{f.dtype || f.free ? <>Original {money(original)} → final <strong>{money(final)}</strong></> : <>Price <strong>{money(original)}</strong></>} (GST included). Activates when at least half is paid.</p>
+    <h2 style={{ marginTop: 0 }}>New membership</h2>
+    {m.fields}
     {error && <p className="err">{error}</p>}
-    <p><button disabled={check.errors.length > 0 || (!f.custom && !f.packageId)} onClick={submit}>Create membership</button>{" "}<button className="ghost" onClick={onCancel}>Cancel</button></p>
+    <p className="mf-actions"><button disabled={!m.valid || busy} onClick={save}>{busy ? "Saving…" : "Add membership"}</button><button className="ghost" onClick={onCancel}>Cancel</button></p>
   </div>);
 }
 

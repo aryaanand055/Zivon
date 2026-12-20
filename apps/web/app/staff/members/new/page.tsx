@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { defaultPassword, normalizePhone } from "@zivon/shared";
-import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
+import { api, errText, money } from "../../../../lib/api";
+import { useMembershipForm } from "../../../../lib/membership-form";
 
 const blank = { fullName: "", phone: "", email: "", dob: "", gender: "", emergencyContact: "", guardianName: "", guardianContact: "", guardianConsent: false, biometricConsent: false, deviceUserId: "",
   packageId: "", trainerId: "", startDate: "", payAmount: "", payMethod: "cash", payDate: "", payRef: "" };
@@ -46,24 +47,16 @@ export default function Register() {
   const [f, setF] = useState(blank);
   const [touched, setTouched] = useState<Partial<Record<keyof F, boolean>>>({});
   const [clashes, setClashes] = useState<Clash[]>([]);
-  const [pkgs, setPkgs] = useState<Pkg[]>([]);
-  const [trainers, setTrainers] = useState<{ id: string; fullName: string }[]>([]);
+  const m = useMembershipForm();
   const [error, setError] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const minor = f.dob ? ageOf(f.dob) < 18 : false;
   const pr = problems(f, minor);
-  const pkg = pkgs.find((x) => x.id === f.packageId);
-  const pricePaise = pkg?.pricePaise ?? 0;
-  const paidPaise = f.payAmount === "" ? 0 : rupeesToPaise(f.payAmount);
-  const payBad = !pkg ? undefined : isNaN(paidPaise) || paidPaise < 0 ? "Enter an amount" : paidPaise > pricePaise ? `More than the price (${money(pricePaise)})` : undefined;
-
   useEffect(() => { fetch("/api/health/ready").catch(() => {}); // wake the server while the form is being filled
-    api<Pkg[]>("/packages").then((x) => setPkgs(x.filter((y) => y.status === "active"))).catch(() => {}); api<{ id: string; fullName: string }[]>("/people/trainers").then(setTrainers).catch(() => {}); }, []);
+  }, []);
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
-  const choosePkg = (e: React.ChangeEvent<HTMLSelectElement>) => { const p = pkgs.find((x) => x.id === e.target.value);
-    setF({ ...f, packageId: e.target.value, trainerId: "", payAmount: p ? String(p.pricePaise / 100) : "" }); };
   const blur = (k: keyof F) => () => setTouched((t) => ({ ...t, [k]: true }));
   const err = (k: keyof F) => (touched[k] ? pr[k] : undefined);
   const clash = (field: string) => clashes.find((c) => c.field === field);
@@ -87,8 +80,7 @@ export default function Register() {
 
   const keys: (keyof F)[] = ["fullName", "phone", "email", "dob", ...(minor ? (["guardianName", "guardianContact"] as (keyof F)[]) : [])];
   const detailsBad = keys.some((k) => pr[k]) || clashes.some((c) => c.field !== "deviceUserId") || !!pr.deviceUserId || !!clash("deviceUserId");
-  const needsTrainer = !!pkg?.requiresTrainer && !f.trainerId;
-  const canSubmit = !detailsBad && f.biometricConsent && (!minor || f.guardianConsent) && !needsTrainer && !payBad;
+  const canSubmit = !detailsBad && f.biometricConsent && (!minor || f.guardianConsent) && (!m.chosen || m.valid);
 
   function submit() {
     setTouched((t) => ({ ...t, ...Object.fromEntries(keys.map((k) => [k, true])) }));
@@ -96,24 +88,18 @@ export default function Register() {
     if (!canSubmit) return;
     setError("");
     const phone = normalizePhone(f.phone);
-    setDone({ id: null, memberCode: null, fullName: f.fullName.trim(), phone, defaultPassword: defaultPassword(phone), membership: pkg?.name ?? null, membershipState: pkg ? "saving" : "none",
-      paid: pkg ? paidPaise : 0, payState: pkg && paidPaise > 0 ? "saving" : "none", paymentId: null });
+    setDone({ id: null, memberCode: null, fullName: f.fullName.trim(), phone, defaultPassword: defaultPassword(phone), membership: m.pkg?.name ?? null, membershipState: m.chosen ? "saving" : "none",
+      paid: m.chosen ? m.paidPaise : 0, payState: m.chosen && m.final > 0 && m.paidPaise > 0 ? "saving" : "none", paymentId: null });
     const body = { ...f, phone, email: f.email.trim(), gender: f.gender || undefined, emergencyContact: f.emergencyContact || undefined, deviceUserId: f.deviceUserId || undefined,
       guardianName: minor ? f.guardianName : undefined, guardianContact: minor ? f.guardianContact : undefined, guardianConsent: minor ? f.guardianConsent : undefined,
       packageId: undefined, trainerId: undefined, startDate: undefined, payAmount: undefined, payMethod: undefined, payDate: undefined, payRef: undefined };
     api<{ id: string; memberCode: string; fullName: string; defaultPassword: string }>("/people/members", "POST", body).then(async (r) => {
       setDone((d) => d && { ...d, id: r.id, memberCode: r.memberCode, defaultPassword: r.defaultPassword });
-      if (pkg) {
-        let subId = "";
-        try { const sub = await api<{ id: string }>("/subscriptions", "POST", { personId: r.id, packageId: pkg.id, trainerId: f.trainerId || undefined, startDate: f.startDate || undefined }); subId = sub.id;
-          setDone((d) => d && { ...d, membershipState: "saved" });
-        } catch { setDone((d) => d && { ...d, membershipState: "failed", payState: d.payState === "none" ? "none" : "failed" }); return; }
-        if (paidPaise > 0) {
-          try { const pay = await api<{ payment: { id: string } }>("/payments", "POST", { subscriptionId: subId, amountPaise: paidPaise, method: f.payMethod, reference: f.payRef || undefined,
-              receivedAt: f.payDate ? new Date(`${f.payDate}T12:00:00+05:30`).toISOString() : undefined });
-            setDone((d) => d && { ...d, payState: "saved", paymentId: pay.payment.id });
-          } catch { setDone((d) => d && { ...d, payState: "failed" }); }
-        }
+      if (m.chosen) {
+        try {
+          const res = await m.submit(r.id);
+          setDone((d) => d && { ...d, membershipState: "saved", payState: res.paymentFailed ? "failed" : res.paymentId ? "saved" : "none", paymentId: res.paymentId });
+        } catch { setDone((d) => d && { ...d, membershipState: "failed", payState: "none" }); }
       }
     }).catch((e) => { setDone(null); setError(`Couldn't save: ${errText(e)}`); });
   }
@@ -148,19 +134,7 @@ export default function Register() {
     </section>
 
     <section className="reg-sec"><h2>Membership <span className="mute">optional, can be added later</span></h2>
-      <div className="rgrid">
-        <Field label="Package" w={300}><select value={f.packageId} onChange={choosePkg}><option value="">No membership yet</option>
-          {pkgs.map((p) => <option key={p.id} value={p.id}>{p.code ? `${p.code} · ` : ""}{p.name} · ₹{(p.pricePaise / 100).toLocaleString("en-IN")}</option>)}</select></Field>
-        {pkg?.requiresTrainer && <Field label="Trainer" w={170} err={touched.trainerId && needsTrainer ? "Choose a trainer" : undefined}><select value={f.trainerId} onChange={set("trainerId")} onBlur={blur("trainerId")}><option value="">Choose…</option>{trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select></Field>}
-        {pkg && <Field label="Starts" w={140} hint="Blank is today"><input type="date" value={f.startDate} onChange={set("startDate")} /></Field>}
-      </div>
-      {pkg && <div className="rgrid" style={{ marginTop: 14 }}>
-        <Field label="Paid now (₹)" w={110} err={payBad} hint={!payBad && paidPaise >= 1000000 ? `Reads as ${money(paidPaise)}. Check the digits.` : !payBad && paidPaise < pricePaise ? `${money(pricePaise - paidPaise)} stays due` : undefined}><input type="number" min="0" step="0.01" value={f.payAmount} onChange={set("payAmount")} /></Field>
-        <div className="rf"><label>Mode</label><div className="seg" role="radiogroup" aria-label="Payment mode">{METHODS.map(([v, l]) => (
-          <button key={v} type="button" role="radio" aria-checked={f.payMethod === v} className={f.payMethod === v ? "on" : ""} onClick={() => setF({ ...f, payMethod: v })}>{l}</button>))}</div></div>
-        <Field label="Paid on" w={140}><input type="date" max={todayStr()} value={f.payDate || todayStr()} onChange={set("payDate")} /></Field>
-        {f.payMethod !== "cash" && <Field label="Reference" w={150}><input value={f.payRef} onChange={set("payRef")} placeholder="Txn or last 4" /></Field>}
-      </div>}
+      {m.fields}
     </section>
 
     <section className="reg-sec"><h2>Entry and consent</h2>

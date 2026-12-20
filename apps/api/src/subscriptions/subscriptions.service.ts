@@ -19,6 +19,7 @@ export const createSchema = z.object({
   startDate: date.optional(),
   discount: z.object({ type: z.enum(["percent", "fixed", "price"]), value: z.number().int().min(0) }).optional(),
   complimentary: z.boolean().optional(),
+  remarks: z.string().trim().max(300).optional(),
 }).refine((v) => !!v.packageId !== !!v.custom, { message: "Choose a package or define a custom one" });
 export type CreateInput = z.infer<typeof createSchema>;
 
@@ -114,7 +115,7 @@ export class SubscriptionsService {
           priceFinalPaise: final, isComplimentary: !!input.complimentary, createdBy: actor.id,
         },
       });
-      await tx.subscriptionEvent.create({ data: { subscriptionId: s.id, action: "created", staffId: actor.id, afterJson: { status: s.status, priceFinalPaise: final } } });
+      await tx.subscriptionEvent.create({ data: { subscriptionId: s.id, action: "created", staffId: actor.id, reason: input.remarks || null, afterJson: { status: s.status, priceFinalPaise: final } } });
       return s;
     });
     await this.audit.log({ actorId: actor.id, action: "subscription.create", entityType: "subscription", entityId: sub.id, after: { personId: person.id, package: pkg.name, priceFinalPaise: final, discount: input.discount ?? null, complimentary: !!input.complimentary }, ip });
