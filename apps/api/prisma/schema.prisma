@@ -306,6 +306,10 @@ model Subscription {
   discountValue          Int?               @map("discount_value")
   priceFinalPaise        Int                @map("price_final_paise")
   isComplimentary        Boolean            @default(false) @map("is_complimentary")
+  // A balance the studio has accepted it will never collect. Reduces what is still due.
+  writtenOffPaise        Int                @default(0) @map("written_off_paise")
+  writtenOffAt           DateTime?          @map("written_off_at")
+  writtenOffReason       String?            @map("written_off_reason")
   createdBy              String             @map("created_by") @db.Uuid
   createdAt              DateTime           @default(now()) @map("created_at")
   updatedAt              DateTime           @updatedAt @map("updated_at")

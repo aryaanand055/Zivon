@@ -53,18 +53,27 @@ export class DashboardController {
     };
   }
 
-  private dues(open: { id: string; packageName: string; priceFinalPaise: number; payments: Parameters<typeof netPaid>[0]; person: { id: string; fullName: string } }[]) {
-    return open.map((s) => ({ subscriptionId: s.id, personId: s.person.id, name: s.person.fullName, packageName: s.packageName, duePaise: s.priceFinalPaise - netPaid(s.payments) }))
+  private dues(open: { id: string; packageName: string; priceFinalPaise: number; writtenOffPaise: number; status: string; endDate: Date | null; payments: Parameters<typeof netPaid>[0]; person: { id: string; fullName: string } }[]) {
+    return open.map((s) => ({ subscriptionId: s.id, personId: s.person.id, name: s.person.fullName, packageName: s.packageName, status: s.status, endDate: s.endDate,
+      activeNow: ["active", "paused", "scheduled"].includes(s.status), duePaise: s.priceFinalPaise - s.writtenOffPaise - netPaid(s.payments) }))
       .filter((b) => b.duePaise > 0).sort((a, b) => b.duePaise - a.duePaise);
   }
 
-  /** Every unpaid balance, largest first, for the Balances due page. */
+  /** Every unpaid balance (largest first) and every balance the studio wrote off, for the Unpaid balances page. */
   @Roles("ADMIN") @Get("balances")
   async balances() {
     await this.subs.syncStatuses();
-    const open = await this.prisma.subscription.findMany({ where: { status: { in: ["pending", "scheduled", "active", "paused", "expired", "exhausted"] }, priceFinalPaise: { gt: 0 } }, include: { payments: { include: { refunds: true } }, person: { select: { id: true, fullName: true } } } });
+    const include = { payments: { include: { refunds: true } }, person: { select: { id: true, fullName: true } } };
+    const [open, off] = await Promise.all([
+      this.prisma.subscription.findMany({ where: { status: { in: ["pending", "scheduled", "active", "paused", "expired", "exhausted"] }, priceFinalPaise: { gt: 0 } }, include }),
+      this.prisma.subscription.findMany({ where: { writtenOffPaise: { gt: 0 } }, include, orderBy: { writtenOffAt: "desc" } }),
+    ]);
     const rows = this.dues(open);
-    return { count: rows.length, totalPaise: rows.reduce((t, b) => t + b.duePaise, 0), rows };
+    return {
+      count: rows.length, totalPaise: rows.reduce((t, b) => t + b.duePaise, 0), rows,
+      activeCount: rows.filter((r) => r.activeNow).length, activePaise: rows.filter((r) => r.activeNow).reduce((t, b) => t + b.duePaise, 0),
+      writtenOff: off.map((s) => ({ subscriptionId: s.id, personId: s.person.id, name: s.person.fullName, packageName: s.packageName, amountPaise: s.writtenOffPaise, at: s.writtenOffAt, reason: s.writtenOffReason })),
+    };
   }
 
   // B2: a trainer's own clients with sessions left and expiry.

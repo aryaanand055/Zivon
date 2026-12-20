@@ -25,6 +25,16 @@ export class SubscriptionsController {
   @Get(":id")
   get(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string) { return this.svc.get(id, u); }
 
+  @Roles("ADMIN") @Post(":id/write-off") @HttpCode(200)
+  writeOff(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
+    const reason = typeof (body as { reason?: unknown })?.reason === "string" ? (body as { reason: string }).reason : "";
+    if (reason.trim().length < 3) throw new BadRequestException({ code: "VALIDATION", message: "Give a short reason" });
+    return this.svc.writeOff(id, reason, u, req.ip);
+  }
+
+  @Roles("ADMIN") @Post(":id/undo-write-off") @HttpCode(200)
+  undoWriteOff(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Req() req: Request) { return this.svc.undoWriteOff(id, u, req.ip); }
+
   @Roles("ADMIN") @Post(":id/adjust") @HttpCode(200)
   adjust(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
     return this.svc.adjust(id, parse(adjustSchema, body), u, req.ip);

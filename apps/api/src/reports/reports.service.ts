@@ -137,8 +137,8 @@ export class ReportsService {
       where: { status: { in: ["pending", "scheduled", "active", "paused", "expired", "exhausted"] }, priceFinalPaise: { gt: 0 }, isComplimentary: false },
       include: { payments: { include: { refunds: true } }, person: { select: { fullName: true, phone: true, member: { select: { memberCode: true } } } } },
     });
-    const rows = subs.map((s) => ({ s, paid: netPaid(s.payments) })).filter((x) => x.s.priceFinalPaise - x.paid > 0)
-      .map(({ s, paid }) => ({ member: s.person.fullName, code: s.person.member?.memberCode ?? null, phone: s.person.phone, package: s.packageName, status: s.status, price: s.priceFinalPaise, paid, due: s.priceFinalPaise - paid }))
+    const rows = subs.map((s) => ({ s, paid: netPaid(s.payments) })).filter((x) => x.s.priceFinalPaise - x.s.writtenOffPaise - x.paid > 0)
+      .map(({ s, paid }) => ({ member: s.person.fullName, code: s.person.member?.memberCode ?? null, phone: s.person.phone, package: s.packageName, status: s.status, price: s.priceFinalPaise, paid, due: s.priceFinalPaise - s.writtenOffPaise - paid }))
       .sort((a, b) => b.due - a.due);
     return {
       ...this.head("balances", p),

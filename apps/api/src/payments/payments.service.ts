@@ -43,7 +43,7 @@ export class PaymentsService {
       if (actor.role === "TRAINER" && sub.trainerId !== actor.id && sub.createdBy !== actor.id) throw new ForbiddenException({ code: "FORBIDDEN", message: "Not your client" });
       if (sub.status === "cancelled") throw new BadRequestException({ code: "CANCELLED", message: "This membership is cancelled" });
       if (sub.priceFinalPaise === 0) throw new BadRequestException({ code: "NOTHING_DUE", message: "This membership is free, so there is nothing to pay" });
-      const balance = sub.priceFinalPaise - netPaid(sub.payments);
+      const balance = sub.priceFinalPaise - sub.writtenOffPaise - netPaid(sub.payments);
       if (input.amountPaise > balance) throw new BadRequestException({ code: "OVERPAYMENT", message: `Amount is more than the balance due (${balance / 100})` });
 
       const payment = await tx.payment.create({

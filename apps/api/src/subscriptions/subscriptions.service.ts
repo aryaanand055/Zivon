@@ -166,7 +166,7 @@ export class SubscriptionsService {
   private shape(s: Awaited<ReturnType<SubscriptionsService["load"]>>, actor: Actor) {
     const paid = netPaid(s.payments);
     const { payments, events, sessionUses, ...rest } = s;
-    const base = { ...rest, sessionUses, sessionsUsed: sessionUses.length, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid) };
+    const base = { ...rest, sessionUses, sessionsUsed: sessionUses.length, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - s.writtenOffPaise - paid) };
     // Trainers see the balance and can record payments, but not the payment history.
     return actor.role === "ADMIN" ? { ...base, payments, events } : { ...base, events };
   }
@@ -183,11 +183,30 @@ export class SubscriptionsService {
     return rows.map((s) => {
       const paid = netPaid(s.payments);
       const { payments, _count, ...rest } = s;
-      return { ...rest, sessionsUsed: _count.sessionUses, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid) };
+      return { ...rest, sessionsUsed: _count.sessionUses, paidPaise: paid, balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - s.writtenOffPaise - paid) };
     });
   }
 
   /** Admin changes (each needs a reason and is logged as a subscription event). */
+  /** The studio accepts that the remaining balance will not be collected. Keeps the amount so it can be undone. */
+  async writeOff(id: string, reason: string, actor: Actor, ip?: string) {
+    const s = await this.prisma.subscription.findUnique({ where: { id }, include: { payments: { include: { refunds: true } } } });
+    if (!s) throw new NotFoundException({ code: "NOT_FOUND", message: "Membership not found" });
+    const due = s.priceFinalPaise - s.writtenOffPaise - netPaid(s.payments);
+    if (due <= 0) throw new BadRequestException({ code: "NOTHING_DUE", message: "There is no balance to write off" });
+    await this.prisma.subscription.update({ where: { id }, data: { writtenOffPaise: s.writtenOffPaise + due, writtenOffAt: new Date(), writtenOffReason: reason.trim() } });
+    await this.audit.log({ actorId: actor.id, action: "subscription.write_off", entityType: "subscription", entityId: id, before: { writtenOffPaise: s.writtenOffPaise }, after: { writtenOffPaise: s.writtenOffPaise + due, reason }, ip });
+    return { ok: true, writtenOffPaise: s.writtenOffPaise + due };
+  }
+
+  async undoWriteOff(id: string, actor: Actor, ip?: string) {
+    const s = await this.prisma.subscription.findUnique({ where: { id } });
+    if (!s) throw new NotFoundException({ code: "NOT_FOUND", message: "Membership not found" });
+    await this.prisma.subscription.update({ where: { id }, data: { writtenOffPaise: 0, writtenOffAt: null, writtenOffReason: null } });
+    await this.audit.log({ actorId: actor.id, action: "subscription.write_off_undo", entityType: "subscription", entityId: id, before: { writtenOffPaise: s.writtenOffPaise }, after: { writtenOffPaise: 0 }, ip });
+    return { ok: true };
+  }
+
   async adjust(id: string, a: z.infer<typeof adjustSchema>, actor: Actor, ip?: string) {
     const s = await this.prisma.subscription.findUnique({ where: { id } });
     if (!s) throw new NotFoundException({ code: "NOT_FOUND", message: "Membership not found" });

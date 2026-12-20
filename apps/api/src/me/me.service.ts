@@ -67,7 +67,7 @@ export class MeService {
         daysLeft: s.endDate && ["active", "paused"].includes(s.status) ? Math.max(0, Math.round((s.endDate.getTime() - todayIst().getTime()) / 86400_000)) : null,
         sessionsTotal: s.sessionsTotal, sessionsUsed: s.sessionsTotal != null ? used : null, sessionsLeft: s.sessionsTotal != null ? Math.max(0, s.sessionsTotal - used) : null,
         trainer: s.trainer?.fullName ?? null, pricePaise: s.priceFinalPaise, paidPaise: paid,
-        balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - paid), complimentary: s.isComplimentary,
+        balanceDuePaise: s.status === "cancelled" ? 0 : Math.max(0, s.priceFinalPaise - s.writtenOffPaise - paid), complimentary: s.isComplimentary,
         payments: s.payments.map((p) => ({
           id: p.id, amountPaise: p.amountPaise, method: p.method, receivedAt: p.receivedAt, status: p.status,
           refundedPaise: p.refunds.reduce((t, r) => t + r.amountPaise, 0), invoiceNumber: p.invoice?.invoiceNumber ?? null,

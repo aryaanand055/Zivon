@@ -148,7 +148,7 @@ export class PeopleService {
     if (actor.role === "TRAINER" && !(await this.prisma.subscription.findFirst({ where: { personId: id, trainerId: actor.id }, select: { id: true } })))
       throw new ForbiddenException({ code: "FORBIDDEN", message: "Only the member's own trainer or an admin can open this profile" });
     const subs = await this.prisma.subscription.findMany({ where: { personId: id, status: { notIn: ["cancelled", "expired"] } }, include: { payments: { include: { refunds: true } } } });
-    const balanceDuePaise = subs.reduce((s, x) => s + Math.max(0, x.priceFinalPaise - netPaid(x.payments)), 0);
+    const balanceDuePaise = subs.reduce((s, x) => s + Math.max(0, x.priceFinalPaise - x.writtenOffPaise - netPaid(x.payments)), 0);
     return { ...p, balanceDuePaise };
   }
 
