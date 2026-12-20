@@ -295,6 +295,11 @@ export class AttendanceService {
     });
     await this.audit.log({ actorId: actor.id, action: "attendance.void", entityType: "attendance_session", entityId: id, before: { status: before.status, checkInAt: before.checkInAt }, after: { reason, reversed: impact }, ip });
     await this.rewards.afterAttendance(before.personId);
+    // A voided visit that was still open must leave the live gym and entrance screen too.
+    if (before.status === "open") {
+      const p = await this.prisma.person.findUnique({ where: { id: before.personId }, select: { fullName: true, staff: { select: { personId: true } } } });
+      if (p) this.events.scans.next({ type: "check_out", sessionId: id, personId: before.personId, name: p.fullName, isStaff: !!p.staff, notice: null, at: new Date() });
+    }
     return { id, status: "voided", ...impact };
   }
 
