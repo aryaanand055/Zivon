@@ -994,3 +994,15 @@ label.check:has(input:disabled) { opacity: .55; }
 .mf-sum { margin: 0; font-size: 14px; color: var(--mute); } .mf-sum strong { color: var(--fg); font-weight: 500; }
 .mf small.err { display: block; margin-top: 4px; font-size: 12.5px; } .mf small.hint { display: block; margin-top: 4px; font-size: 12.5px; color: var(--mute); }
 .mf-actions { display: flex; gap: 10px; margin-top: 18px; }
+
+.mf label { margin: 0 0 6px; line-height: 20px; padding: 0; }
+.mf-n { margin-top: 0; width: 24px; height: 24px; }
+.mf-body { gap: 16px; }
+.mf-row { gap: 14px 20px; } .mf-row > div { flex: 0 1 auto; }
+.mf-row .w-date { width: 160px; } .mf-row .w-amt { width: 120px; }
+.mf select { max-width: 100%; }
+.mf input[type="number"] { text-align: left; }
+.mf-card { grid-template-columns: repeat(auto-fit, minmax(110px, auto)); gap: 12px 32px; justify-content: start; padding: 14px 18px; }
+.mf-card dd.num { font-size: 18px; }
+.mf input, .mf select { margin: 0; } .mf-body { gap: 14px; } .mf-step { gap: 14px; }
+.mf-body { gap: 0; } .mf-body > * + * { margin-top: 14px; } .mf-body > label + * { margin-top: 0; } .mf input[type="text"], .mf input:not([type]) { height: 40px; }

@@ -7,7 +7,7 @@ export interface Pkg { id: string; name: string; pricePaise: number; requiresTra
 const METHODS = [["cash", "Cash"], ["upi", "UPI"], ["card", "Card"], ["bank", "Bank"]] as const;
 export const todayStr = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const addDaysStr = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getTime() + n * 86_400_000).toISOString().slice(0, 10);
-const durText = (days: number | null) => days == null ? "No end date" : days % 365 === 0 ? `${days / 365} year${days === 365 ? "" : "s"}` : days % 30 === 0 ? `${days / 30} month${days === 30 ? "" : "s"}` : `${days} days`;
+const durText = (days: number | null) => days == null ? "No end date" : days % 365 === 0 ? `${days / 365} year${days === 365 ? "" : "s"}` : days % 30 === 0 ? `${days / 30} month${days === 30 ? "" : "s"}` : `${days} day${days === 1 ? "" : "s"}`;
 
 const blank = { packageId: "", trainerId: "", startDate: "", discount: "", paid: "", paidTouched: false, paidDate: "", method: "cash", remarks: "" };
 
@@ -76,34 +76,33 @@ export function useMembershipForm(personId?: string) {
             <div><dt>Duration</dt><dd>{durText(pkg.durationDays)}</dd></div>
             {pkg.sessionCount != null && <div><dt>Sessions</dt><dd>{pkg.sessionCount}</dd></div>}
             {pkg.requiresTrainer && <div><dt>Trainer</dt><dd>Required</dd></div>}
-            <div><dt>Runs</dt><dd>{fmtDate(start)}{pkg.durationDays ? ` to ${fmtDate(addDaysStr(start, pkg.durationDays - 1))}` : ""}</dd></div>
+            {pkg.durationDays ? <div><dt>Ends</dt><dd>{fmtDate(addDaysStr(start, pkg.durationDays - 1))}</dd></div> : null}
           </dl></div></div>
 
         <div className="mf-step"><span className="mf-n">3</span>
           <div className="mf-body">
             <div className="mf-row">
-              <div><label htmlFor="mf-start">Start date</label><input id="mf-start" type="date" value={s.startDate || todayStr()} onChange={(e) => set({ startDate: e.target.value })} /></div>
-              <div><label htmlFor="mf-disc">Discount (₹ off)</label><input id="mf-disc" type="number" min="0" step="1" placeholder="0" value={s.discount} onChange={(e) => set({ discount: e.target.value })} />{discBad && <small className="err">{discBad}</small>}</div>
+              <div className="w-date"><label htmlFor="mf-start">Start date</label><input id="mf-start" type="date" value={s.startDate || todayStr()} onChange={(e) => set({ startDate: e.target.value })} /></div>
+              <div className="w-amt"><label htmlFor="mf-disc">Discount (₹)</label><input id="mf-disc" type="number" min="0" step="1" placeholder="0" value={s.discount} onChange={(e) => set({ discount: e.target.value })} />{discBad && <small className="err">{discBad}</small>}</div>
             </div>
             {pkg.requiresTrainer && <div className="mf-row"><div><label htmlFor="mf-tr">Trainer</label><select id="mf-tr" value={s.trainerId} onChange={(e) => set({ trainerId: e.target.value })}><option value="">Choose…</option>
               {trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select></div></div>}
             {final === 0 ? <p className="mf-note">Nothing to pay. This membership is free after the discount.</p> : (<>
               <div className="mf-row">
-                <div><label htmlFor="mf-paid">Amount paid (₹)</label><input id="mf-paid" type="number" min="0" step="0.01" value={paidStr} onChange={(e) => set({ paid: e.target.value, paidTouched: true })} />
+                <div className="w-amt"><label htmlFor="mf-paid">Amount paid (₹)</label><input id="mf-paid" type="number" min="0" step="0.01" value={paidStr} onChange={(e) => set({ paid: e.target.value, paidTouched: true })} />
                   {paidBad ? <small className="err">{paidBad}</small> : s.paidTouched && paidPaise >= 1000000 ? <small className="hint">Reads as {money(paidPaise)}. Check the digits.</small> : null}</div>
-                <div><label htmlFor="mf-pd">Paid on</label><input id="mf-pd" type="date" max={todayStr()} value={paidDate} onChange={(e) => set({ paidDate: e.target.value })} />{dateBad && <small className="err">{dateBad}</small>}</div>
+                <div className="w-date"><label htmlFor="mf-pd">Paid on</label><input id="mf-pd" type="date" max={todayStr()} value={paidDate} onChange={(e) => set({ paidDate: e.target.value })} />{dateBad && <small className="err">{dateBad}</small>}</div>
               </div>
               {paidPaise > 0 && <div className="mf-row"><div><label>Paid by</label><div className="seg" role="radiogroup" aria-label="Payment mode">{METHODS.map(([v, l]) => (
                 <button key={v} type="button" role="radio" aria-checked={s.method === v} className={s.method === v ? "on" : ""} onClick={() => set({ method: v })}>{l}</button>))}</div></div></div>}
             </>)}
-            <p className="mf-sum">{discPaise > 0 && !discBad ? <>{money(price)} − {money(discPaise)} = <strong>{money(final)}</strong>. </> : <>To pay <strong>{money(final)}</strong>. </>}
-              {final > 0 && !paidBad && (paidPaise >= final ? "Paid in full." : <><strong>{money(final - paidPaise)}</strong> will stay due. {paidPaise * 2 < final ? "It activates once at least half is paid." : ""}</>)}</p>
+            {final > 0 && !paidBad && paidPaise < final && <p className="mf-sum"><strong>{money(final - paidPaise)}</strong> will stay due.{paidPaise * 2 < final ? " It activates once at least half is paid." : ""}</p>}
             {check.errors.map((m) => <p key={m} className="err">{m}</p>)}{check.warnings.map((m) => <p key={m} className="mute">{m}</p>)}
           </div></div>
 
         <div className="mf-step"><span className="mf-n">4</span>
           <div className="mf-body"><label htmlFor="mf-rem">Remarks <span className="mute">optional</span></label>
-            <input id="mf-rem" maxLength={300} value={s.remarks} placeholder="Anything worth noting about this sale" onChange={(e) => set({ remarks: e.target.value })} /></div></div>
+            <input id="mf-rem" maxLength={300} value={s.remarks} onChange={(e) => set({ remarks: e.target.value })} /></div></div>
       </>)}
     </div>
   );
