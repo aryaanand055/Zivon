@@ -49,6 +49,16 @@ export class AttendanceService {
     }
   }
 
+  /** When a device user ID is linked to a person, scans already sent under that ID (stored as unknown_user) are processed now, oldest first. */
+  async backfillUnknown(deviceUserId: string) {
+    const rows = await this.prisma.rawScanEvent.findMany({ where: { deviceUserId, processResult: "unknown_user" }, select: { id: true }, orderBy: { scannedAt: "asc" }, take: 500 });
+    if (!rows.length) return 0;
+    const ids = rows.map((r) => r.id);
+    await this.prisma.rawScanEvent.updateMany({ where: { id: { in: ids } }, data: { processedAt: null, processResult: null } });
+    await this.processPending(ids);
+    return ids.length;
+  }
+
   async processRaw(rawId: string) {
     const raw = await this.prisma.rawScanEvent.findUniqueOrThrow({ where: { id: rawId } });
     if (raw.processedAt) return raw.processResult;

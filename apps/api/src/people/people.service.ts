@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { defaultPassword, normalizePhone, Role } from "@zivon/shared";
 import { AuditService } from "../audit/audit.service";
+import { AttendanceService } from "../attendance/attendance.service";
 import { AuthService } from "../auth/auth.service";
 import { ageOn, memberCode, netPaid, todayIst } from "../common/billing";
 import { nextCounter } from "../common/counter";
@@ -48,7 +49,7 @@ export const statusSchema = z.object({ status: z.enum(["active", "suspended", "a
 
 @Injectable()
 export class PeopleService {
-  constructor(private prisma: PrismaService, private audit: AuditService, private auth: AuthService) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private auth: AuthService, private attendance: AttendanceService) {}
 
   /** Existing people that clash with the given identifiers (phone, email, device user id). */
   async conflicts(q: { phone?: string; email?: string; deviceUserId?: string }, exceptId?: string) {
@@ -106,6 +107,7 @@ export class PeopleService {
           include: { member: true },
         });
       });
+      if (input.deviceUserId) await this.attendance.backfillUnknown(input.deviceUserId).catch(() => 0);
       await this.audit.log({ actorId, action: "member.register", entityType: "person", entityId: person.id, after: { memberCode: person.member!.memberCode, guardianConsent: input.guardianConsent ?? null }, ip });
       return { id: person.id, memberCode: person.member!.memberCode, fullName: person.fullName, defaultPassword: password };
     } catch (e: any) {
@@ -166,6 +168,7 @@ export class PeopleService {
       },
     });
     const after = await this.prisma.person.findUniqueOrThrow({ where: { id }, include: { member: true } });
+    if (deviceUserId && deviceUserId !== before.member?.deviceUserId) await this.attendance.backfillUnknown(deviceUserId).catch(() => 0);
     await this.audit.log({ actorId, action: "member.edit", entityType: "person", entityId: id, before: this.pick(before), after: this.pick(after), ip });
     return after;
   }
