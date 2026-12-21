@@ -44,6 +44,7 @@ export default function Login() {
             <input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder=" " required />
             <label htmlFor="pw">Password</label>
           </div>
+          <p className="mute hint">First time? Your password is ZIVON followed by the last 4 digits of your phone number, like ZIVON1234. You will be asked to change it.</p>
           <label className="remember"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span className="box" aria-hidden="true" />Remember me</label>
           {error && <p className="err" role="alert">{error}</p>}
           <p><button disabled={busy}>{busy ? "Logging in…" : "Log in"}</button></p>

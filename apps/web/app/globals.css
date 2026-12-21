@@ -1033,3 +1033,4 @@ button.sel:disabled { opacity: .5; }
 .sim-row { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 14px; align-items: flex-end; }
 .sim-res { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: rgba(170, 70, 50, .08); } .sim-res.good { background: rgba(111, 138, 106, .14); }
 .sim-res b { font: 400 20px var(--display); } .sim-res small { color: var(--mute); }
+.auth .hint { font-size: 12.5px; line-height: 1.5; margin: -4px 0 14px; max-width: 360px; }
