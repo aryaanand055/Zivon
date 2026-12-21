@@ -14,7 +14,7 @@ import { InvoiceData, renderInvoice } from "./invoice-pdf";
 export const recordSchema = z.object({
   subscriptionId: z.string().uuid(),
   amountPaise: z.number().int().min(1).max(10_000_000, "That is over ₹1,00,000. Check for an extra digit."),
-  method: z.enum(["cash", "upi", "card", "bank", "other"]),
+  method: z.enum(["cash", "upi", "card", "credit_card", "debit_card", "bank", "other"]),
   reference: z.string().trim().max(100).optional(),
   receivedAt: z.string().datetime().optional(),
 });
@@ -22,7 +22,7 @@ export const voidSchema = z.object({ reason: z.string().trim().min(3).max(300) }
 export const refundSchema = z.object({ amountPaise: z.number().int().min(1), reason: z.string().trim().min(3).max(300), notes: z.string().trim().max(500).optional() });
 export const listSchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  method: z.enum(["cash", "upi", "card", "bank", "other"]).optional(), status: z.enum(["recorded", "voided"]).optional(), personId: z.string().uuid().optional(),
+  method: z.enum(["cash", "upi", "card", "credit_card", "debit_card", "bank", "other"]).optional(), status: z.enum(["recorded", "voided"]).optional(), personId: z.string().uuid().optional(),
 });
 type Actor = { id: string; role: Role };
 
@@ -85,14 +85,8 @@ export class PaymentsService {
         await this.merch.cancelOrderTx(tx, p.merchOrderId!, `Payment voided: ${reason}`, actor.id);
         return { id, status: "voided", membershipBackToPending: false };
       }
-      // If paid money falls below half again, an activated membership goes back to pending.
-      const sub = await tx.subscription.findUniqueOrThrow({ where: { id: p.subscriptionId }, include: { payments: { include: { refunds: true } } } });
-      let reverted = false;
-      if (["active", "scheduled"].includes(sub.status) && !sub.isComplimentary && netPaid(sub.payments) < Math.ceil(sub.priceFinalPaise / 2)) {
-        await tx.subscription.update({ where: { id: sub.id }, data: { status: "pending" } });
-        await tx.subscriptionEvent.create({ data: { subscriptionId: sub.id, action: "deactivated_by_void", reason, staffId: actor.id, beforeJson: { status: sub.status }, afterJson: { status: "pending" } } });
-        reverted = true;
-      }
+      // A voided payment raises the balance due. The membership itself keeps running.
+      const reverted = false;
       return { id, status: "voided", membershipBackToPending: reverted };
     });
     await this.audit.log({ actorId: actor.id, action: "payment.void", entityType: "payment", entityId: id, after: { reason }, ip });

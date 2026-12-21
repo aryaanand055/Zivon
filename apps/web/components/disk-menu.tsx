@@ -24,9 +24,9 @@ export function DiskMenu({ groups, isCurrent, onOpenChange }: Props) {
 
   const setO = (v: boolean) => { setOpen(v); onOpenChange?.(v); };
   const enter = () => { clearTimeout(timer.current); setO(true); };
-  const leave = (ms = 380) => { clearTimeout(timer.current); timer.current = setTimeout(() => { setO(false); setHot(null); }, ms); };
-  const pick = (k: number | null) => { clearTimeout(timer.current); setHot(k); };
-  const unpick = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setHot(null), 320); };
+  const leave = (ms = 380) => { clearTimeout(timer.current); timer.current = setTimeout(() => { timer.current = undefined; setO(false); setHot(null); }, ms); };
+  const pick = (k: number | null) => { clearTimeout(timer.current); timer.current = undefined; setHot(k); };
+  const unpick = () => { clearTimeout(timer.current); timer.current = setTimeout(() => { timer.current = undefined; setHot(null); }, 320); };
 
   // Safe triangle: while the pointer heads from the open category toward its pages, ignore the other categories it crosses on the way.
   const pos = useRef<{ x: number; y: number; px: number; py: number }>({ x: 0, y: 0, px: 0, py: 0 });
@@ -88,6 +88,20 @@ export function DiskMenu({ groups, isCurrent, onOpenChange }: Props) {
     setPlace((p) => ({ ...p, ...next }));
   }, [hot, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The menu stays while the pointer is anywhere inside its circle, even over empty parts. It closes only once the pointer is outside it.
+  const hotNow = useRef<number | null>(null); hotNow.current = hot;
+  useEffect(() => {
+    if (!open) return;
+    const mv = (e: MouseEvent) => {
+      pos.current.x = e.clientX; pos.current.y = e.clientY;
+      const R = (hotNow.current !== null ? 285 : 172) + 6;
+      if (Math.hypot(e.clientX, window.innerHeight - e.clientY) <= R) { clearTimeout(timer.current); timer.current = undefined; }
+      else if (!timer.current) leave();
+    };
+    window.addEventListener("mousemove", mv);
+    return () => window.removeEventListener("mousemove", mv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setO(false); setHot(null); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

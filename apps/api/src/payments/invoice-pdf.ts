@@ -59,7 +59,7 @@ export function renderInvoice(d: InvoiceData): Promise<Buffer> {
     const o = d.voided ? 24 : 0;
 
     // Document facts in one row
-    const method = d.payment.method === "upi" ? "UPI" : d.payment.method.charAt(0).toUpperCase() + d.payment.method.slice(1);
+    const method = d.payment.method === "upi" ? "UPI" : d.payment.method.charAt(0).toUpperCase() + d.payment.method.slice(1).replace("_", " ");
     const fy = 128 + o;
     [["Receipt no.", d.invoice.number], ["Date", fmtDate(d.invoice.issuedAt)], ["Payment mode", method], ["Reference", d.payment.reference || "None"]].forEach(([k, v], i) => {
       const x = L + i * 128; cap(k, x, fy, 120); t(v, x, fy + 12, { w: 120 });

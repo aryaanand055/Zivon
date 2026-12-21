@@ -1,4 +1,5 @@
 "use client";
+import { METHODS, methodLabel } from "../../../../lib/method";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -203,7 +204,7 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
       {d.sessionUses.length > 0 && <span className="mute"> · used on {d.sessionUses.map((u) => `${u.usedOn.slice(5, 10)}${u.source === "manual" ? " (by staff)" : ""}`).join(", ")}</span>}</p>)}
     {d.balanceDuePaise > 0 && d.status !== "cancelled" && (<div className="row">
       <div><label>Amount ₹</label><input type="number" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
-      <div><label>Method</label><Pick value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m}>{m}</option>)}</Pick></div>
+      <div><label>Method</label><Pick value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{[...METHODS.map((x) => x[0]), "other"].map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}</Pick></div>
       <div><label>Reference</label><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} /></div>
       <div style={{ alignSelf: "end" }}><button onClick={() => run(async () => { const r = await api<any>("/payments", "POST", { subscriptionId: id, amountPaise: rupeesToPaise(pay.amount), method: pay.method, reference: pay.reference || undefined });
         if (r.gstinMissing) setMsg("Payment recorded. Set the studio GSTIN in Settings so invoices show it."); }, "Payment recorded, invoice issued")}>Record payment</button></div></div>)}

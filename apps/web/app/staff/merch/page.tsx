@@ -1,4 +1,5 @@
 "use client";
+import { METHODS, methodLabel } from "../../../lib/method";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../lib/api";
 import { PageSkel, TableSkel } from "../../../components/skeleton";
@@ -91,7 +92,7 @@ function Sale({ products, run }: { products: Product[]; run: Run }) {
           <td><input aria-label={`Quantity of ${p.name} ${v.label}`} type="number" min={0} max={v.stock} style={{ width: 70 }} disabled={v.stock === 0} value={cart[v.id] ?? ""} onChange={(e) => set(v.id, Math.min(+e.target.value, v.stock))} /></td></tr>))}
       </tbody></table>)}
     <div className="row" style={{ marginTop: 14 }}>
-      <div><label htmlFor="pm">Paid by</label><Pick id="pm" value={method} onChange={(e) => setMethod(e.target.value)}>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m} value={m}>{m.toUpperCase() === "UPI" ? "UPI" : m[0].toUpperCase() + m.slice(1)}</option>)}</Pick></div>
+      <div><label htmlFor="pm">Paid by</label><Pick id="pm" value={method} onChange={(e) => setMethod(e.target.value)}>{[...METHODS.map((x) => x[0]), "other"].map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}</Pick></div>
       <div><label htmlFor="rf">Reference (optional)</label><input id="rf" value={ref} onChange={(e) => setRef(e.target.value)} /></div>
     </div>
     <p style={{ display: "flex", gap: 14, alignItems: "center" }}><button disabled={!who || lines.length === 0} onClick={submit}>Record sale</button><strong className="num">Total {money(total)}</strong><span className="mute">GST included</span></p>

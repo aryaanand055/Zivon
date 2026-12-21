@@ -7,7 +7,7 @@ import { MemberFinder } from "../../../../components/search";
 
 interface Hit { id: string; fullName: string; memberCode: string | null; phone: string; status: string }
 interface Sub { id: string; packageName: string; status: string; startDate: string; endDate: string | null; priceFinalPaise: number; paidPaise: number; balanceDuePaise: number }
-const METHODS = [["cash", "Cash"], ["upi", "UPI"], ["card", "Card"], ["bank", "Bank"]] as const;
+import { METHODS } from "../../../../lib/method";
 const todayStr = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
 /** Record a payment against a membership that still has a balance: find the person, pick the membership, enter the amount. */

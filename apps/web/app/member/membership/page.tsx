@@ -5,7 +5,7 @@ import { fmtDate, Membership, STATUS_TEXT } from "../../../lib/member";
 
 interface Pkg { id: string; name: string; pricePaise: number; durationDays: number | null; sessionCount: number | null; benefits: string | null; category: string }
 interface Studio { name: string; phone: string; address: string }
-const METHOD: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", bank: "Bank transfer", other: "Other" };
+const METHOD: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", credit_card: "Credit card", debit_card: "Debit card", bank: "Bank transfer", other: "Other" };
 
 export default function MembershipPage() {
   const [subs, setSubs] = useState<Membership[] | null>(null);

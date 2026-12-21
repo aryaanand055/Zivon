@@ -40,7 +40,7 @@ function Field({ label, w, err, ok, hint, children }: { label: string; w: number
     {err ? <small className="msg" role="alert">{err}</small> : hint ? <small className="hint">{hint}</small> : null}</div>);
 }
 
-const METHODS = [["cash", "Cash"], ["upi", "UPI"], ["card", "Card"], ["bank", "Bank"]] as const;
+import { METHODS } from "../../../../lib/method";
 const todayStr = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
 export default function Register() {
@@ -137,10 +137,15 @@ export default function Register() {
       {m.fields}
     </section>
 
-    <section className="reg-sec"><h2>Entry and consent</h2>
-      <div className="rgrid"><Field label="Device user ID" w={170} err={fieldErr("deviceUserId", "deviceUserId")} hint="Optional, from enrolment"><input value={f.deviceUserId} onChange={set("deviceUserId")} onBlur={blur("deviceUserId")} /></Field></div>
-      <label className="check"><input type="checkbox" checked={f.biometricConsent} onChange={set("biometricConsent")} />The client agrees to fingerprint and face data being used for gym entry</label>
-      {minor && <label className="check"><input type="checkbox" checked={f.guardianConsent} onChange={set("guardianConsent")} />The guardian also agrees (client is under 18)</label>}
+    <section className="reg-sec mf"><div className="mf-step"><span className="mf-n">5</span>
+      <div className="mf-body">
+        <div><h2 style={{ margin: "0 0 10px", fontSize: 15 }}>Entry and consent</h2>
+          <div className="rgrid"><Field label="Device user ID" w={170} err={fieldErr("deviceUserId", "deviceUserId")} hint="Optional, from enrolment"><input value={f.deviceUserId} onChange={set("deviceUserId")} onBlur={blur("deviceUserId")} /></Field></div></div>
+        <label className={"consent" + (f.biometricConsent ? " on" : "")}><input type="checkbox" checked={f.biometricConsent} onChange={set("biometricConsent")} /><span className="cbox" aria-hidden="true" />
+          <span className="ctext">The client agrees to fingerprint and face data being used for gym entry</span>{!f.biometricConsent && <em className="creq">Tick to continue</em>}</label>
+        {minor && <label className={"consent" + (f.guardianConsent ? " on" : "")}><input type="checkbox" checked={f.guardianConsent} onChange={set("guardianConsent")} /><span className="cbox" aria-hidden="true" />
+          <span className="ctext">The guardian also agrees (client is under 18)</span>{!f.guardianConsent && <em className="creq">Tick to continue</em>}</label>}
+      </div></div>
     </section>
     {error && <p className="err">{error}</p>}
     <p style={{ marginTop: 18 }}><button disabled={!canSubmit} onClick={submit}>Register</button></p>

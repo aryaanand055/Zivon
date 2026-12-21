@@ -107,7 +107,8 @@ export class SubscriptionsService {
       const s = await tx.subscription.create({
         data: {
           personId: person.id, packageId: pkg!.id, trainerId: input.trainerId ?? null,
-          status: free ? (start <= today ? "active" : "scheduled") : "pending",
+          // A membership starts on its start date whatever has been paid; the unpaid part is tracked as a balance.
+          status: start <= today ? "active" : "scheduled",
           startDate: start, endDate: pkg!.durationDays ? addDays(start, pkg!.durationDays - 1) : null,
           sessionsTotal: pkg!.sessionCount, packageName: pkg!.name, durationDays: pkg!.durationDays,
           consumesSessionOnVisit: pkg!.consumesSessionOnVisit, gstRateBp,

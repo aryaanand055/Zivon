@@ -5,7 +5,7 @@ import { api, money, rupeesToPaise } from "./api";
 import { fmtDate } from "./member";
 
 export interface Pkg { id: string; name: string; pricePaise: number; requiresTrainer: boolean; durationDays: number | null; sessionCount: number | null; status?: string; code?: string | null }
-const METHODS = [["cash", "Cash"], ["upi", "UPI"], ["card", "Card"], ["bank", "Bank"]] as const;
+import { METHODS } from "./method";
 export const todayStr = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const addDaysStr = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const durText = (days: number | null) => days == null ? "No end date" : days % 365 === 0 ? `${days / 365} year${days === 365 ? "" : "s"}` : days % 30 === 0 ? `${days / 30} month${days === 30 ? "" : "s"}` : `${days} day${days === 1 ? "" : "s"}`;
@@ -97,7 +97,7 @@ export function useMembershipForm(personId?: string) {
               {paidPaise > 0 && <div className="mf-row"><div><label>Paid by</label><div className="seg" role="radiogroup" aria-label="Payment mode">{METHODS.map(([v, l]) => (
                 <button key={v} type="button" role="radio" aria-checked={s.method === v} className={s.method === v ? "on" : ""} onClick={() => set({ method: v })}>{l}</button>))}</div></div></div>}
             </>)}
-            {final > 0 && !paidBad && paidPaise < final && <p className="mf-sum"><strong>{money(final - paidPaise)}</strong> will stay due.{paidPaise * 2 < final ? " It activates once at least half is paid." : ""}</p>}
+            {final > 0 && !paidBad && paidPaise < final && <p className="mf-sum"><strong>{money(final - paidPaise)}</strong> will stay due.</p>}
             {check.errors.map((m) => <p key={m} className="err">{m}</p>)}{check.warnings.map((m) => <p key={m} className="mute">{m}</p>)}
           </div></div>
 

@@ -1,4 +1,5 @@
 "use client";
+import { methodLabel } from "../../../lib/method";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errText, money } from "../../../lib/api";
@@ -29,7 +30,7 @@ export default function Payments() {
     <div className="filters" role="search" aria-label="Filter payments">
       <div><label htmlFor="pf">From</label><input id="pf" type="date" value={f.from} onChange={set("from")} /></div>
       <div><label htmlFor="pt">To</label><input id="pt" type="date" value={f.to} onChange={set("to")} /></div>
-      <div><label htmlFor="pm">Method</label><Pick id="pm" value={f.method} onChange={set("method")}><option value="">All</option>{["cash", "upi", "card", "bank", "other"].map((m) => <option key={m}>{m}</option>)}</Pick></div>
+      <div><label htmlFor="pm">Method</label><Pick id="pm" value={f.method} onChange={set("method")}><option value="">All</option>{["cash", "upi", "credit_card", "debit_card", "card", "bank", "other"].map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}</Pick></div>
       <div><label htmlFor="ps">Status</label><Pick id="ps" value={f.status} onChange={set("status")}><option value="">All</option><option>recorded</option><option>voided</option></Pick></div>
       <div className="fit"><button type="button" className="link" onClick={() => setF(blank)} disabled={!Object.values(f).some(Boolean)}>Clear</button></div>
     </div>
@@ -41,7 +42,7 @@ export default function Payments() {
           <td className="inv">{p.invoice?.invoiceNumber}{p.status === "voided" && <> <span className="pill off">void</span></>}</td>
           <td className="num">{p.receivedAt.slice(0, 10)}</td>
           <td><Link href={`/staff/members/${p.subscription.person.id}`}>{p.subscription.person.fullName}</Link></td>
-          <td>{p.subscription.packageName}</td><td className="amt">{money(p.amountPaise)}</td><td>{p.method}</td>
+          <td>{p.subscription.packageName}</td><td className="amt">{money(p.amountPaise)}</td><td>{methodLabel(p.method)}</td>
           <td><div className="acts"><a href={`/api/payments/${p.id}/invoice.pdf`} target="_blank">PDF</a>
             <button className="link" onClick={async () => { setErr(""); try { await api(`/payments/${p.id}/resend`, "POST"); setMsg("Invoice email queued"); } catch (e) { setErr(errText(e)); } }}>Resend</button></div></td></tr>))}
       </tbody></table>

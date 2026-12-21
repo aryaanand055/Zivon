@@ -30,7 +30,7 @@ export const stockSchema = z.object({ delta: z.number().int().min(-100_000).max(
 export const saleSchema = z.object({
   personId: z.string().uuid(),
   items: z.array(z.object({ variantId: z.string().uuid(), qty: z.number().int().min(1).max(50) })).min(1).max(20),
-  method: z.enum(["cash", "upi", "card", "bank", "other"]),
+  method: z.enum(["cash", "upi", "card", "credit_card", "debit_card", "bank", "other"]),
   reference: z.string().trim().max(100).optional(),
 });
 export const statusSchema = z.object({ status: z.enum(["preparing", "ready", "collected"]) });

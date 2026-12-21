@@ -72,10 +72,10 @@ export class ReportsService {
   async paymentsByMethod(p: Period): Promise<Report> {
     const { start, end } = this.bounds(p);
     const pays = await this.prisma.payment.findMany({ where: { status: "recorded", receivedAt: { gte: start, lt: end } }, include: { refunds: true } });
-    const rows = (["cash", "upi", "card", "bank", "other"] as const).map((m) => {
+    const rows = (["cash", "upi", "credit_card", "debit_card", "card", "bank", "other"] as const).map((m) => {
       const a = pays.filter((x) => x.method === m);
       const collected = sum(a.map((x) => x.amountPaise)), refunded = sum(a.flatMap((x) => x.refunds.map((r) => r.amountPaise)));
-      return { method: m.toUpperCase(), payments: a.length, collected, refunded, net: collected - refunded };
+      return { method: m === "upi" ? "UPI" : m === "card" ? "CARD (EARLIER ENTRIES)" : m.toUpperCase().replace("_", " "), payments: a.length, collected, refunded, net: collected - refunded };
     });
     const total = sum(rows.map((r) => r.net));
     return {
