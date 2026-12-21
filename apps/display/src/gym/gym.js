@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {buildCharacter,randomOptions,ANIMS,ENTRANCES,EXITS,createEffect} from './blocky.js';
+import {buildCharacter,randomOptions,ANIMS,playBlended,ENTRANCES,EXITS,createEffect} from './blocky.js';
 import {EXPR,resolveFace} from './faces.js';
 import {buildWorld,FLOOR_GAP,VIEW} from './scene.js';
 const PI=Math.PI;
@@ -62,11 +62,11 @@ export class Gym{
    else if(p.state==='exit'){p.spec.fn(c,p.t,p.P);this.fxCheck(p);if(p.t>=p.spec.dur(p.P)){this.dispose(p)}}
    else if(p.state==='walk'||p.state==='leave'){
     let step=p.speed*dt;while(step>0&&p.path&&p.path.length){const tgt=p.path[0];const d=tgt.clone().sub(p.pos);d.y=0;const L=d.length();if(L<=step){p.pos.copy(tgt);p.path.shift();step-=L}else{d.multiplyScalar(step/L);p.pos.add(d);p.yaw=turn(p.yaw,angTo(d.x,d.z),Math.min(1,dt*10));step=0}}
-    p.walkT+=dt;c.position.copy(p.pos);c.rotation.y=p.yaw;ANIMS.walk(J,p.walkT*(p.speed/1.4),b);
+    p.walkT+=dt;c.position.copy(p.pos);c.rotation.y=p.yaw;playBlended(J,'walk',p.walkT*(p.speed/1.4),b,dt);
     if(p.path&&!p.path.length){p.path=null;const cb=p.cb;p.cb=null;if(cb)cb()}}
    else if(p.state==='do'||p.state==='social'){
-    c.position.copy(p.pos);if(p.state==='social'){p.yaw=turn(p.yaw,p.faceYaw,Math.min(1,dt*8));ANIMS[p.socialAnim](J,p.t+p.ph,b);p.socialT-=dt;if(p.socialT<=0){p.state='do';this.ex(p,EXPR[p.anim])}}
-    else{p.yaw=turn(p.yaw,p.targetYaw??p.yaw,Math.min(1,dt*6));ANIMS[p.anim](J,p.t+p.ph,b);
+    c.position.copy(p.pos);if(p.state==='social'){p.yaw=turn(p.yaw,p.faceYaw,Math.min(1,dt*8));playBlended(J,p.socialAnim,p.t+p.ph,b,dt);p.socialT-=dt;if(p.socialT<=0){p.state='do';this.ex(p,EXPR[p.anim])}}
+    else{p.yaw=turn(p.yaw,p.targetYaw??p.yaw,Math.min(1,dt*6));playBlended(J,p.anim,p.t+p.ph,b,dt);
      p.exprT-=dt;if(p.exprT<=0){p.exprT=this.R(8,14);const hard=['run','squat','press','curl','punch','cycle','jumpingjack'].includes(p.anim);if(!p.tiredShown&&hard&&p.t>p.stay*0.7){p.tiredShown=true;this.ex(p,EXPR.tired)}else this.ex(p,EXPR[p.anim])}
      if(p.t>p.stay&&p.role!=='staff'||p.role==='staff'&&p.t>p.stay){this.think(p)}}
     c.rotation.y=p.yaw}

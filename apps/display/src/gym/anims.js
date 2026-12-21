@@ -33,6 +33,16 @@ export const ANIMS={
  cycle:(J,t,b)=>{reset(J,b);J.hips.position.y=b-0.13;J.legL.rotation.x=-1.1+0.5*sin(t*5);J.legR.rotation.x=-1.1-0.5*sin(t*5);J.armL.rotation.x=-0.95;J.armR.rotation.x=-0.95;J.torso.rotation.x=0.3;J.head.rotation.x=-0.2;J.hips.position.x=0},
  spin:(J,t,b)=>{reset(J,b);J.hips.rotation.y=t*6;out(J,1.2);J.hips.position.y=b+0.02},
 };
+// Blended playback: when the clip changes, ease from the pose the joints are in now to the new clip over `dur` seconds.
+const snapPose=J=>{const o={};for(const k of JOINTS)o[k]=[J[k].rotation.x,J[k].rotation.y,J[k].rotation.z];o.hips_p=[J.hips.position.x,J.hips.position.y,J.hips.position.z];return o};
+export function playBlended(J,name,t,b,dt,dur=0.4){
+ let s=J.__bl;
+ if(!s||s.name!==name){s=J.__bl={name,snap:snapPose(J),k:0}}
+ ANIMS[name](J,t,b);
+ if(s.k<1){s.k=Math.min(1,s.k+(dt||0.016)/dur);const e=ease(s.k),f=s.snap;
+  for(const k of JOINTS){const r=J[k].rotation,a=f[k];r.set(a[0]+(r.x-a[0])*e,a[1]+(r.y-a[1])*e,a[2]+(r.z-a[2])*e)}
+  const p=J.hips.position,a=f.hips_p;p.set(a[0]+(p.x-a[0])*e,a[1]+(p.y-a[1])*e,a[2]+(p.z-a[2])*e)}
+}
 export const ANIM_NAMES=Object.keys(ANIMS);
 export const GYM_ANIMS=['squat','curl','press','punch','jumpingjack','stretch','sit','drink','clap'];
 
@@ -44,7 +54,7 @@ const dist=P=>P.from.distanceTo(P.to);
 const dirAngle=P=>Math.atan2(P.to.x-P.from.x,P.to.z-P.from.z);
 const lerpPos=(c,P,u)=>c.position.set(P.from.x+(P.to.x-P.from.x)*u,0,P.from.z+(P.to.z-P.from.z)*u);
 const turn=(a,b,u)=>{let d=((b-a+PI)%(2*PI)+2*PI)%(2*PI)-PI;return a+d*u};
-const pose=(c,name,t)=>ANIMS[name](c.userData.J,t,c.userData.baseY);
+const pose=(c,name,t)=>{c.userData.J.__bl=null;ANIMS[name](c.userData.J,t,c.userData.baseY)};
 const show=(c)=>{c.scale.set(c.userData.s0.x,c.userData.s0.y,c.userData.s0.z);c.visible=true};
 const prep=(c)=>{if(!c.userData.s0)c.userData.s0=c.scale.clone();show(c);c.rotation.set(0,0,0)};
 

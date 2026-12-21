@@ -56,7 +56,7 @@ export function CharacterPreview({ look, anim = "idle", height = 340, play = nul
           const spec = ((playing.kind === "entrance" ? Z.ENTRANCES : Z.EXITS) as Record<string, { dur(P: unknown): number; fn(c: unknown, t: number, P: unknown): void }>)[playing.id];
           const P = playing.kind === "entrance" ? { from: mk(-2.8, 0, 1.0), to: mk(0, 0, 0), face: 0.5 } : { from: mk(0, 0, 0), to: mk(2.8, 0, -1.0), face: 0.5 };
           if (spec) { const total = spec.dur(P) + 0.9; if (t > total) t = 0; spec.fn(ch, t, P); }
-        } else if (ch) { ch.rotation.y = yaw; const anims = Z.ANIMS as Record<string, (j: unknown, t: number, b: number) => void>; const fn = anims[name] ?? anims.idle; fn(ch.userData.J, t, ch.userData.baseY); }
+        } else if (ch) { ch.rotation.y = yaw; const known = name in (Z.ANIMS as object); Z.playBlended(ch.userData.J, known ? name : "idle", t, ch.userData.baseY, dt); }
         r.render(scene, cam); raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
