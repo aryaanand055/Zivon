@@ -35,13 +35,15 @@ export function AvatarHero(p: HeroProps) {
       <div className="hello">
         <h1>{hello}, {p.name.split(" ")[0]}</h1>
       </div>
-      <div className="stage" style={{ height: h + 56, paddingTop: 36 }} onClick={() => pose(POSES[n.current++ % POSES.length])}>
+      <div className="stage" style={{ "--h": h } as React.CSSProperties} onClick={() => pose(POSES[n.current++ % POSES.length])}>
+        <div className="fig" style={{ height: h + 20 }}>
         {p.look ? <Preview look={p.look} anim={anim} height={h} /> : <div className="still"><div className="skel" style={{ width: "46%", height: "70%", borderRadius: "40% 40% 18% 18%" }} /></div>}
         <svg className="ring" viewBox="0 0 200 70" fill="none" aria-hidden="true">
           <ellipse cx="100" cy="35" rx="96" ry="30" stroke="rgba(255,255,255,.12)" strokeWidth="2" />
           <ellipse cx="100" cy="35" rx="96" ry="30" stroke="#e8cd83" strokeWidth="2.5" strokeLinecap="round" pathLength={100}
             strokeDasharray={`${arc} 100`} style={{ transition: "stroke-dasharray 1.4s cubic-bezier(.22,.8,.24,1)", filter: "drop-shadow(0 0 4px rgba(232,205,131,.8))" }} />
         </svg>
+        </div>
         <div className="chips">
           <Link className="chip-glass l t1" href="/member/membership" onClick={(e) => e.stopPropagation()}>
             <b>{p.membershipBig == null ? "–" : <CountUp value={p.membershipBig} />}</b><span>{p.membershipBig == null ? "no active plan" : p.membershipUnit}</span></Link>
