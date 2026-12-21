@@ -22,7 +22,7 @@ export class MailService {
   async studio(): Promise<Studio> {
     const s = await this.settings.all();
     return {
-      name: String(s.studio_name ?? "Zivon Fitness Studio"), phone: String(s.studio_phone ?? ""), address: String(s.studio_address ?? ""),
+      name: String(s.studio_name ?? "Zivon Fitness Studio"), phone: String(s.studio_phone || "9894499999, 9994179939"), address: String(s.studio_address || "7, Manikaraj Thottam, Kalapatti Main Rd, Coimbatore 641048"),
       webUrl: process.env.PUBLIC_WEB_URL || "https://www.zivonfitness.com",
     };
   }
