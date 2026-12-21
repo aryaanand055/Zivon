@@ -25,9 +25,10 @@ export function AvatarHero(p: HeroProps) {
   useEffect(() => {
     setH(Math.max(320, Math.min(470, Math.round(window.innerHeight * 0.52))));
     const a = setTimeout(() => setArc(p.xpPct), 500);
-    const w = setTimeout(() => pose("wave", 2400), 1400); // one greeting as the page settles
-    return () => { clearTimeout(a); clearTimeout(w); clearTimeout(timer.current); };
+        return () => { clearTimeout(a); clearTimeout(timer.current); };
   }, [p.xpPct]);
+  // one greeting once the character has stepped out of the portal
+  useEffect(() => { if (!p.look) return; const w = setTimeout(() => pose("wave", 2400), 3500); return () => clearTimeout(w); }, [!!p.look]); // eslint-disable-line react-hooks/exhaustive-deps
   const hour = new Date().getHours();
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
@@ -37,7 +38,7 @@ export function AvatarHero(p: HeroProps) {
       </div>
       <div className="stage" style={{ "--h": h } as React.CSSProperties} onClick={() => pose(POSES[n.current++ % POSES.length])}>
         <div className="fig" style={{ height: h + 20 }}>
-        {p.look ? <Preview look={p.look} anim={anim} height={h} /> : <div className="still"><div className="skel" style={{ width: "46%", height: "70%", borderRadius: "40% 40% 18% 18%" }} /></div>}
+        {p.look ? <Preview look={p.look} anim={anim} height={h} intro /> : <div className="still"><div className="skel" style={{ width: "46%", height: "70%", borderRadius: "40% 40% 18% 18%" }} /></div>}
         <svg className="ring" viewBox="0 0 200 70" fill="none" aria-hidden="true">
           <ellipse cx="100" cy="35" rx="96" ry="30" stroke="rgba(255,255,255,.12)" strokeWidth="2" />
           <ellipse cx="100" cy="35" rx="96" ry="30" stroke="#e8cd83" strokeWidth="2.5" strokeLinecap="round" pathLength={100}
