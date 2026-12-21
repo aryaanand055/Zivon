@@ -239,7 +239,7 @@ tr:last-child td { border-bottom: 0; }
 .hero .fig::before { content: ""; position: absolute; left: 50%; bottom: 6%; width: 78%; aspect-ratio: 2.6; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(232,205,131,0.5) 0%, rgba(232,205,131,0.390) 12%, rgba(232,205,131,0.250) 28%, rgba(232,205,131,0.125) 46%, rgba(232,205,131,0.040) 66%, rgba(232,205,131,0) 100%); filter: blur(6px); }
 .hero .still { position: absolute; inset: 0; display: grid; place-items: center; }
 .hero .ring { position: absolute; left: 50%; bottom: 3%; width: 64%; transform: translateX(-50%); pointer-events: none; overflow: visible; }
-.hero .chips { position: absolute; inset: 0; pointer-events: none; }
+.hero .hero-chips { position: absolute; inset: 0; pointer-events: none; }
 .chip-glass { position: absolute; pointer-events: auto; min-width: 92px; padding: 12px 16px; border-radius: 20px; background: rgba(255,255,255,.07); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); border: 1px solid rgba(255,255,255,.14); border-top-color: rgba(255,255,255,.28); box-shadow: 0 14px 30px -16px rgba(30,20,2,.8); color: var(--fg); text-decoration: none; display: block; transition: transform .25s var(--ease); }
 .chip-glass:hover { transform: translateY(-3px); color: var(--fg); }
 .chip-glass b { display: block; font-weight: 400; font-size: 32px; line-height: 1; color: var(--accent-hi); }
@@ -1083,7 +1083,7 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .hero .hello h1 { font-size: 30px; }
   .hero .stage { height: auto; max-width: none; width: 100%; padding-bottom: 6px; }
   .hero .fig { margin-top: 0; }
-  .hero .chips { position: static; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 20px 0; pointer-events: auto; }
+  .hero .hero-chips { position: static; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 20px 0; pointer-events: auto; }
   .hero .chip-glass { position: static; text-align: center; animation: none; }
   .chip-glass b { font-size: 34px; }
   .chip-glass span { display: block; font-size: 12.5px; }
@@ -1101,4 +1101,12 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .m-main img, .m-main canvas, .m-main svg { max-width: 100%; }
   .m-main table { font-size: 14px; }
   .m-list li { padding: 12px 0; }
+  .m-shell.t-dark::before, .m-shell.t-dark::after { display: none; }
+  .m-main { overflow-x: clip; }
+  .m-main .tiles, .m-main .merch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .m-main .ms-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .m-main .toolbar > div, .m-main .filters > div { min-width: 0; flex: 1 1 130px; }
+  .m-stepper h2 { min-width: 0; flex: 1; }
+  .m-main .row { grid-template-columns: minmax(0, 1fr); }
+  .m-main p, .m-main li, .m-main h2 { overflow-wrap: anywhere; }
 }

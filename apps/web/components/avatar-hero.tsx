@@ -44,7 +44,7 @@ export function AvatarHero(p: HeroProps) {
             strokeDasharray={`${arc} 100`} style={{ transition: "stroke-dasharray 1.4s cubic-bezier(.22,.8,.24,1)", filter: "drop-shadow(0 0 4px rgba(232,205,131,.8))" }} />
         </svg>
         </div>
-        <div className="chips">
+        <div className="hero-chips">
           <Link className="chip-glass l t1" href="/member/membership" onClick={(e) => e.stopPropagation()}>
             <b>{p.membershipBig == null ? "–" : <CountUp value={p.membershipBig} />}</b><span>{p.membershipBig == null ? "no active plan" : p.membershipUnit}</span></Link>
           <Link className="chip-glass r t1" href="/member/rewards" onClick={(e) => e.stopPropagation()}>
