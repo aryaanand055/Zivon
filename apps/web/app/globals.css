@@ -1109,3 +1109,7 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .m-main .row { grid-template-columns: minmax(0, 1fr); }
   .m-main p, .m-main li, .m-main h2 { overflow-wrap: anywhere; }
 }
+
+/* No text selection or long-press callout in the apps; form fields stay editable. */
+.m-shell, .shell, .auth { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; }

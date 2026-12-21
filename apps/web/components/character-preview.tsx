@@ -40,8 +40,11 @@ export function CharacterPreview({ look, anim = "idle", height = 340, play = nul
       setCam();
       api.current = { setLook: build, setAnim: (a) => { name = a; t = 0; },
         setPlay: (p) => { playing = p; t = 0; setCam(); if (!p && ch) { ch.position.set(0, 0, 0); ch.scale.set(1, 1, 1); ch.visible = true; } } };
-      const down = (e: PointerEvent) => { drag = true; lastX = e.clientX; r.domElement.setPointerCapture(e.pointerId); };
-      const move = (e: PointerEvent) => { if (drag) { yaw += (e.clientX - lastX) * 0.01; lastX = e.clientX; } };
+      const down = (e: PointerEvent) => { drag = true; moved = 0; lastX = e.clientX; r.domElement.setPointerCapture(e.pointerId); };
+      let moved = 0;
+      const move = (e: PointerEvent) => { if (drag) { const dx = e.clientX - lastX; yaw += dx * 0.012; moved += Math.abs(dx); lastX = e.clientX; } };
+      const swallow = (e: Event) => { if (moved > 6) { e.stopPropagation(); } moved = 0; };
+      el.addEventListener("click", swallow, true);
       const up = () => { drag = false; };
       r.domElement.addEventListener("pointerdown", down); r.domElement.addEventListener("pointermove", move); r.domElement.addEventListener("pointerup", up);
       r.domElement.style.touchAction = "pan-y"; r.domElement.style.cursor = "grab";
@@ -55,7 +58,7 @@ export function CharacterPreview({ look, anim = "idle", height = 340, play = nul
         if (ch && playing) {
           const spec = ((playing.kind === "entrance" ? Z.ENTRANCES : Z.EXITS) as Record<string, { dur(P: unknown): number; fn(c: unknown, t: number, P: unknown): void }>)[playing.id];
           const P = playing.kind === "entrance" ? { from: mk(-2.8, 0, 1.0), to: mk(0, 0, 0), face: 0.5 } : { from: mk(0, 0, 0), to: mk(2.8, 0, -1.0), face: 0.5 };
-          if (spec) { const total = spec.dur(P) + 0.9; if (t > total) t = 0; spec.fn(ch, t, P); }
+          if (spec) { const total = spec.dur(P) + 0.9; if (t > total) t = 0; spec.fn(ch, t, P); ch.rotation.y += yaw - 0.5; }
         } else if (ch) { ch.rotation.y = yaw; const known = name in (Z.ANIMS as object); Z.playBlended(ch.userData.J, known ? name : "idle", t, ch.userData.baseY, dt); }
         r.render(scene, cam); raf = requestAnimationFrame(loop);
       };
