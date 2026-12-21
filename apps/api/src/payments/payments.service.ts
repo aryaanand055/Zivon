@@ -58,7 +58,7 @@ export class PaymentsService {
       });
       const status = await this.subs.activateIfPaid(tx, sub.id, actor.id);
       if (sub.person.email)
-        await tx.emailOutbox.create({ data: { to: sub.person.email, template: "invoice_issued", payloadJson: { invoiceNumber: invoice.invoiceNumber, paymentId: payment.id, name: sub.person.fullName } } });
+        await tx.emailOutbox.create({ data: { to: sub.person.email, template: "invoice_issued", payloadJson: { invoiceNumber: invoice.invoiceNumber, paymentId: payment.id, name: sub.person.fullName, amountPaise: input.amountPaise } } });
       await this.notes.notify({
         personId: sub.personId, type: "payment", email: false, link: "/member/membership", dedupeKey: `payment:${payment.id}`,
         title: `Payment of ₹${(input.amountPaise / 100).toLocaleString("en-IN")} received`, body: `Receipt ${invoice.invoiceNumber} for ${sub.packageName}.`,

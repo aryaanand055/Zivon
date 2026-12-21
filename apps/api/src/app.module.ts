@@ -12,6 +12,7 @@ import { AuthModule } from "./auth/auth.module";
 import { JwtAuthGuard, RolesGuard } from "./auth/guards";
 import { AnnouncementsModule } from "./announcements/announcements.module";
 import { DisplayModule } from "./display/display.module";
+import { MailModule } from "./mail/mail.module";
 import { MerchModule } from "./merch/merch.module";
 import { MeModule } from "./me/me.module";
 import { NotificationsModule } from "./notifications/notifications.service";
@@ -46,7 +47,7 @@ class HealthController {
   imports: [
     ThrottlerModule.forRoot({ throttlers: [{ limit: Number(process.env.THROTTLE_LIMIT ?? 300), ttl: 60_000 }], skipIf: () => process.env.NODE_ENV === "test" }),
     PrismaModule, AuditModule, EventsModule, SettingsModule, AuthModule, PackagesModule, PeopleModule, SubscriptionsModule, PaymentsModule, AttendanceModule,
-    NotificationsModule, MeModule, AnnouncementsModule, DisplayModule, RewardsModule, SocialModule, MerchModule, StaffModule, ReportsModule,
+    NotificationsModule, MeModule, AnnouncementsModule, DisplayModule, RewardsModule, SocialModule, MerchModule, StaffModule, ReportsModule, MailModule,
   ],
   controllers: [HealthController],
   providers: [

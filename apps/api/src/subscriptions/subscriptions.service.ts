@@ -119,6 +119,9 @@ export class SubscriptionsService {
       return s;
     });
     await this.audit.log({ actorId: actor.id, action: "subscription.create", entityType: "subscription", entityId: sub.id, after: { personId: person.id, package: pkg.name, priceFinalPaise: final, discount: input.discount ?? null, complimentary: !!input.complimentary }, ip });
+    if (person.email)
+      await this.prisma.emailOutbox.create({ data: { to: person.email, template: "subscription_created", payloadJson: {
+        name: person.fullName, packageName: pkg.name, startDate: start.toISOString().slice(0, 10), endDate: sub.endDate ? sub.endDate.toISOString().slice(0, 10) : null, pricePaise: final, duePaise: free ? 0 : final } } }).catch(() => undefined);
     return sub;
   }
 
