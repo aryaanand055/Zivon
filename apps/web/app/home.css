@@ -24,7 +24,7 @@ html:has(.zr) { background: #0b0807; }
 /* nav */
 .zr-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 34px; padding: 22px var(--pad);
   background: linear-gradient(180deg, rgba(11,8,7,.85), rgba(11,8,7,0)); }
-.zr-nav .mark { font: 400 40px/1 var(--f-sign); color: var(--cream); text-decoration: none; margin-right: auto; opacity: 0; transform: translateY(-6px); transition: opacity .5s, transform .5s var(--ease); }
+.zr-nav .mark { font: 600 30px/1 "Playfair Display", var(--f-serif); letter-spacing: .04em; color: var(--cream); text-decoration: none; margin-right: auto; opacity: 0; transform: translateY(-6px); transition: opacity .5s, transform .5s var(--ease); }
 .zr.past .zr-nav .mark { opacity: 1; transform: none; }
 .zr-nav nav { display: flex; gap: 30px; }
 .zr-nav nav a { position: relative; font: 500 12.5px/1 var(--f-text); letter-spacing: .02em; color: var(--cream); text-decoration: none; padding: 6px 0; }
