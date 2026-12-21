@@ -21,7 +21,7 @@ export const metadata = {
   icons: { icon: "/icon.svg" },
   openGraph: { title: "Zivon", description: "Your Zivon Fitness Studio membership, visits and rewards.", siteName: "Zivon" },
 };
-export const viewport = { themeColor: "#0e0d0b", viewportFit: "cover" as const };
+export const viewport = { themeColor: "#0e0d0b", viewportFit: "cover" as const, width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (<html lang="en-IN"><body>{children}</body></html>);
 }
