@@ -1049,33 +1049,32 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .m-main::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(96px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #0e0d0b 38%, rgba(14,13,11,0)); pointer-events: none; z-index: 4; }
 
   .dock { display: block; }
-  .dock-btn { position: fixed; z-index: 8; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 22px 0 8px; border-radius: 28px; background: #17150f; border: 1px solid rgba(232,205,131,.34); color: var(--fg); font: 500 15px/1 var(--body); letter-spacing: .02em; box-shadow: 0 14px 34px -10px rgba(0,0,0,.85), 0 0 0 6px #0e0d0b; transition: padding .3s var(--ease), background .3s; -webkit-tap-highlight-color: transparent; position: fixed; }
-  .dock-btn:hover, .dock-btn:active { background: #17150f; color: var(--fg); }
+  .dock-scrim { position: fixed; inset: 0; z-index: 6; background: rgba(8,7,5,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .35s var(--ease), visibility 0s .35s; }
+  .dock.open .dock-scrim { opacity: 1; visibility: visible; transition: opacity .35s var(--ease); }
+  /* One surface: the pill is the closed state of the sheet. Width, height and corner radius animate, so the menu grows out of the button. */
+  .dock-card { position: fixed; z-index: 8; left: 0; right: 0; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom)); width: 172px; height: 56px; border-radius: 28px; overflow: hidden; background: #17150f; border: 1px solid rgba(232,205,131,.34); box-shadow: 0 14px 34px -10px rgba(0,0,0,.85), 0 0 0 6px #0e0d0b; transition: width .46s var(--ease), height .46s var(--ease), border-radius .46s var(--ease), box-shadow .3s; }
+  .dock.open .dock-card { width: calc(100% - 28px); height: min(590px, calc(100svh - 90px - env(safe-area-inset-bottom))); border-radius: 26px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.9); }
+  .dock-btn { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 20px 0 7px; background: none; border: 0; border-radius: 0; color: var(--fg); font: 500 15px/1 var(--body); letter-spacing: .02em; box-shadow: none; -webkit-tap-highlight-color: transparent; background-image: none; }
+  .dock-btn:hover, .dock-btn:active { background: none; color: var(--fg); transform: none; }
   .dock-btn::before { display: none; }
-  .dock-out { border-radius: 25px; } .dock-out::before { display: none; }
   .dock-btn .orb { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #f2dc9c, var(--accent) 62%, #8a6a22); display: grid; place-items: center; position: relative; flex: none; box-shadow: 0 0 18px rgba(232,205,131,.45); }
-  .dock-btn .orb i { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: #17130a; transition: transform .35s var(--ease); }
+  .dock-btn .orb i { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: #17130a; transition: transform .4s var(--ease); }
   .dock-btn .orb i:first-child { transform: translateY(-4px); } .dock-btn .orb i:last-child { transform: translateY(4px); }
   .dock.open .orb i:first-child { transform: rotate(45deg); } .dock.open .orb i:last-child { transform: rotate(-45deg); }
-  .dock-btn .cur { min-width: 56px; text-align: left; }
-  .dock-btn .dot { position: absolute; top: 8px; left: 38px; width: 11px; height: 11px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px #17150f; }
-
-  .dock-index { position: fixed; inset: 0; z-index: 7; background: #0e0d0b; opacity: 0; visibility: hidden; transform: translateY(24px); transition: opacity .3s var(--ease), transform .4s var(--ease), visibility 0s .4s; }
-  .dock.open .dock-index { opacity: 1; visibility: visible; transform: none; transition: opacity .3s var(--ease), transform .4s var(--ease); }
-  .dock-scroll { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(28px + env(safe-area-inset-top)) 24px calc(120px + env(safe-area-inset-bottom)); }
-  .dock-index h2 { margin: 26px 0 6px; font: 600 12px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
-  .dock-index h2:first-child { margin-top: 0; }
-  .dock-index ul { list-style: none; margin: 0; padding: 0; }
-  .dock-index li { border-bottom: 1px solid var(--line); opacity: 0; transform: translateY(14px); }
-  .dock.open .dock-index li { opacity: 1; transform: none; transition: opacity .4s var(--ease), transform .5s var(--ease); transition-delay: calc(var(--n) * 35ms + 80ms); }
-  .dock-index li a { display: grid; grid-template-columns: 34px 1fr; column-gap: 6px; align-items: baseline; padding: 13px 0; color: var(--fg); text-decoration: none; min-height: 56px; }
-  .dock-index .no { font: 400 12px/1 var(--figure); color: var(--mute); letter-spacing: .06em; }
-  .dock-index .nm { font: 300 32px/1.1 var(--display); letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
-  .dock-index .nm b { font: 600 12px/1 var(--body); background: var(--accent); color: var(--on-accent); padding: 4px 8px; border-radius: 10px; }
-  .dock-index .ht { grid-column: 2; font-size: 13.5px; color: var(--mute); margin-top: 2px; }
-  .dock-index li a[aria-current="page"] .nm { color: var(--accent-hi); }
-  .dock-index li a[aria-current="page"] .no::before { content: "● "; color: var(--accent); }
-  .dock-out { margin-top: 30px; background: none; color: var(--mute); border: 1px solid var(--line-strong); color: var(--mute); width: 100%; height: 50px; border-radius: 25px; }
+  .dock-btn .cur { white-space: nowrap; }
+  .dock-btn .dot { position: absolute; top: 9px; left: 36px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px #17150f; }
+  .dock.open .dock-btn .dot { display: none; }
+  .dock-scroll { position: absolute; left: 0; right: 0; top: 0; bottom: 58px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 22px 10px; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+  .dock.open .dock-scroll { opacity: 1; visibility: visible; transition: opacity .3s var(--ease) .16s; }
+  .dock-scroll h2 { margin: 18px 0 2px; font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .dock-scroll h2:first-child { margin-top: 0; }
+  .dock-scroll ul { list-style: none; margin: 0; padding: 0; }
+  .dock-scroll li a { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--fg); text-decoration: none; font: 400 16px/1.2 var(--body); }
+  .dock-scroll li a[aria-current="page"] { color: var(--accent-hi); }
+  .dock-scroll li a[aria-current="page"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .dock-scroll li b { font: 600 11px/1 var(--body); background: var(--accent); color: var(--on-accent); padding: 3px 7px; border-radius: 9px; }
+  .dock-out { margin: 10px 0 8px; background: none; border: 0; color: var(--mute); padding: 0; min-height: 36px; font: 400 15px/1 var(--body); justify-content: flex-start; }
+  .dock-out::before { display: none; }
 
   /* Avatar: figure first, numbers underneath in a row so nothing covers it. */
   .hero { margin: 0 -16px 4px; }
