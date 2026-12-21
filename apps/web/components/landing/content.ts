@@ -37,7 +37,7 @@ export const FAQS = [
   { q: "What are your opening hours?", a: "We are open every day, from 5:30 am to 12 noon and again from 4 pm to 9 pm." },
   { q: "How do I join, and what does it cost?", a: "Memberships are set up in person at the studio, so you can look around first. Visit our center for the best packages, or call or WhatsApp us on +91 98944 99999." },
   { q: "Do you offer personal training?", a: "Yes. Personal training is one-on-one with a certified trainer, and plans are built around your body type, BMI and metabolism." },
-  { q: "Which classes do you run?", a: "Strength training, cardio, personal training, yoga, Zumba and CrossFit. Online sessions are available too." },
+  { q: "Which classes do you run?", a: "Strength training, cardio, personal training, yoga, Zumba, dance fitness and CrossFit. Online sessions are available too." },
   { q: "Where are you?", a: "Kalapatti Main Rd, Sharp Nagar, Nehru Nagar West, Coimbatore, Tamil Nadu. Use the directions link on this page to open us in Google Maps." },
 ];
 
@@ -62,5 +62,6 @@ export const SERVICES = [
   { n: "04", name: "Yoga", text: "Slower sessions for flexibility, balance and a calmer mind." },
   { n: "05", name: "Online sessions", text: "Join live from home when you can't make it to the studio." },
   { n: "06", name: "Zumba", text: "Dance-led cardio that feels more like a party than a workout." },
-  { n: "07", name: "CrossFit", text: "Mixed, full-body sessions that keep every workout fresh and challenging." },
+  { n: "07", name: "Dance fitness", text: "Easy-to-follow dance routines set to music that burn calories and lift your mood." },
+  { n: "08", name: "CrossFit", text: "Mixed, full-body sessions that keep every workout fresh and challenging." },
 ];
