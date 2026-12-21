@@ -1053,7 +1053,7 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .dock.open .dock-scrim { opacity: 1; visibility: visible; transition: opacity .35s var(--ease); }
   /* One surface: the pill is the closed state of the sheet. Width, height and corner radius animate, so the menu grows out of the button. */
   .dock-card { position: fixed; z-index: 8; left: 0; right: 0; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom)); width: 172px; height: 56px; border-radius: 28px; overflow: hidden; background: #17150f; border: 1px solid rgba(232,205,131,.34); box-shadow: 0 14px 34px -10px rgba(0,0,0,.85), 0 0 0 6px #0e0d0b; transition: width .46s var(--ease), height .46s var(--ease), border-radius .46s var(--ease), box-shadow .3s; }
-  .dock.open .dock-card { width: calc(100% - 28px); height: min(590px, calc(100svh - 90px - env(safe-area-inset-bottom))); border-radius: 26px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.9); }
+  .dock.open .dock-card { width: calc(100% - 28px); height: min(424px, calc(100svh - 90px - env(safe-area-inset-bottom))); border-radius: 26px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.9); }
   .dock-btn { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 20px 0 7px; background: none; border: 0; border-radius: 0; color: var(--fg); font: 500 15px/1 var(--body); letter-spacing: .02em; box-shadow: none; -webkit-tap-highlight-color: transparent; background-image: none; }
   .dock-btn:hover, .dock-btn:active { background: none; color: var(--fg); transform: none; }
   .dock-btn::before { display: none; }
@@ -1064,16 +1064,14 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .dock-btn .cur { white-space: nowrap; }
   .dock-btn .dot { position: absolute; top: 9px; left: 36px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px #17150f; }
   .dock.open .dock-btn .dot { display: none; }
-  .dock-scroll { position: absolute; left: 0; right: 0; top: 0; bottom: 58px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 22px 10px; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+  .dock-scroll { position: absolute; left: 0; right: 0; top: 0; bottom: 58px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 4px; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
   .dock.open .dock-scroll { opacity: 1; visibility: visible; transition: opacity .3s var(--ease) .16s; }
-  .dock-scroll h2 { margin: 18px 0 2px; font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
-  .dock-scroll h2:first-child { margin-top: 0; }
-  .dock-scroll ul { list-style: none; margin: 0; padding: 0; }
-  .dock-scroll li a { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--fg); text-decoration: none; font: 400 16px/1.2 var(--body); }
-  .dock-scroll li a[aria-current="page"] { color: var(--accent-hi); }
-  .dock-scroll li a[aria-current="page"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-  .dock-scroll li b { font: 600 11px/1 var(--body); background: var(--accent); color: var(--on-accent); padding: 3px 7px; border-radius: 9px; }
-  .dock-out { margin: 10px 0 8px; background: none; border: 0; color: var(--mute); padding: 0; min-height: 36px; font: 400 15px/1 var(--body); justify-content: flex-start; }
+  .dock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .dock-grid a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 2px 12px; border-radius: 16px; color: var(--fg); text-decoration: none; font: 400 13px/1.2 var(--body); text-align: center; -webkit-tap-highlight-color: transparent; }
+  .dock-grid a .ic { color: var(--accent); }
+  .dock-grid a:active, .dock-grid a[aria-current="page"] { background: rgba(232,205,131,.1); color: var(--accent-hi); }
+  .dock-grid a b { position: absolute; top: 8px; right: calc(50% - 26px); font: 600 10.5px/1 var(--body); background: var(--accent); color: var(--on-accent); padding: 3px 6px; border-radius: 9px; }
+  .dock-out { display: block; width: 100%; margin: 4px 0 0; background: none; border: 0; color: var(--mute); padding: 0; min-height: 40px; font: 400 14px/1 var(--body); }
   .dock-out::before { display: none; }
 
   /* Avatar: figure first, numbers underneath in a row so nothing covers it. */

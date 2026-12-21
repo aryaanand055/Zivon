@@ -36,24 +36,24 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
   const startsWith = (...p: string[]) => (x: string) => p.some((q) => x.startsWith(q));
   const groups: DockGroup[] = [
     { title: "Train", items: [
-      { href: "/member", label: "Home", match: (x) => x === "/member" },
-      { href: "/member/visits", label: "Visits", match: startsWith("/member/visits") },
-      { href: "/member/body", label: "Body", match: startsWith("/member/body") },
+      { icon: "today", href: "/member", label: "Home", match: (x) => x === "/member" },
+      { icon: "attendance", href: "/member/visits", label: "Visits", match: startsWith("/member/visits") },
+      { icon: "reports", href: "/member/body", label: "Body", match: startsWith("/member/body") },
     ] },
     { title: "Play", items: [
-      { href: "/member/rewards", label: "Rewards", match: startsWith("/member/rewards") },
-      { href: "/member/character", label: "Character", match: startsWith("/member/character", "/member/wardrobe") },
-      { href: "/member/friends", label: "Friends", match: startsWith(...social) },
-      { href: "/member/achievements", label: "Achievements", match: startsWith("/member/achievements") },
+      { icon: "rewards", href: "/member/rewards", label: "Rewards", match: startsWith("/member/rewards") },
+      { icon: "team", href: "/member/character", label: "Character", match: startsWith("/member/character", "/member/wardrobe") },
+      { icon: "community", href: "/member/friends", label: "Friends", match: startsWith(...social) },
+      { icon: "challenges", href: "/member/achievements", label: "Achievements", match: startsWith("/member/achievements") },
     ] },
     { title: "Studio", items: [
-      { href: "/member/membership", label: "Membership", match: startsWith("/member/membership") },
-      { href: "/member/merch", label: "Merchandise", match: startsWith("/member/merch") },
-      { href: "/member/orders", label: "Orders", match: startsWith("/member/orders") },
+      { icon: "payments", href: "/member/membership", label: "Membership", match: startsWith("/member/membership") },
+      { icon: "merch", href: "/member/merch", label: "Merchandise", match: startsWith("/member/merch") },
+      { icon: "packages", href: "/member/orders", label: "Orders", match: startsWith("/member/orders") },
     ] },
     { title: "You", items: [
-      { href: "/member/notifications", label: "Alerts", match: startsWith("/member/notifications") },
-      { href: "/member/profile", label: "Profile", match: startsWith("/member/profile", "/member/more") },
+      { icon: "announce", href: "/member/notifications", label: "Alerts", match: startsWith("/member/notifications") },
+      { icon: "settings", href: "/member/profile", label: "Profile", match: startsWith("/member/profile", "/member/more") },
     ] },
   ];
   const logout = async () => { await api("/auth/logout", "POST"); router.replace("/login"); };

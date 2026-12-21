@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Ic } from "./nav-icons";
 
-export interface DockItem { href: string; label: string; match: (path: string) => boolean }
+export interface DockItem { href: string; label: string; icon: string; match: (path: string) => boolean }
 export interface DockGroup { title: string; items: DockItem[] }
 
 interface Props { groups: DockGroup[]; path: string; unread: number; onLogout: () => void }
@@ -26,17 +27,14 @@ export function MemberDock({ groups, path, unread, onLogout }: Props) {
       <div className="dock-scrim" onClick={() => setOpen(false)} />
       <div className="dock-card">
         <div className="dock-scroll" aria-hidden={!open}>
-          {groups.map((g) => (
-            <section key={g.title}>
-              <h2>{g.title}</h2>
-              <ul>{g.items.map((i) => (
-                <li key={i.href}>
-                  <Link href={i.href} tabIndex={open ? 0 : -1} aria-current={i.match(path) ? "page" : undefined}>
-                    {i.label}{i.href === "/member/notifications" && unread > 0 && <b>{unread}</b>}
-                  </Link></li>
-              ))}</ul>
-            </section>
-          ))}
+          <div className="dock-grid">
+            {all.map((i) => (
+              <Link key={i.href} href={i.href} tabIndex={open ? 0 : -1} aria-current={i.match(path) ? "page" : undefined}>
+                <Ic n={i.icon} size={22} />{i.label}
+                {i.href === "/member/notifications" && unread > 0 && <b>{unread}</b>}
+              </Link>
+            ))}
+          </div>
           <button type="button" className="dock-out ghost" tabIndex={open ? 0 : -1} onClick={onLogout}>Log out</button>
         </div>
         <button type="button" className="dock-btn" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((v) => !v)}>
