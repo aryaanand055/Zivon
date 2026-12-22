@@ -84,7 +84,7 @@ model Member {
   memberCode                   String    @unique @map("member_code")
   deviceUserId                 String?   @unique @map("device_user_id")
   profilePrivate               Boolean   @default(false) @map("profile_private")
-  showNameOnScreen             Boolean   @default(false) @map("show_name_on_screen")
+  showNameOnScreen             Boolean   @default(true) @map("show_name_on_screen")
   leaderboardVisible           Boolean   @default(true) @map("leaderboard_visible")
   attendanceVisibleToFriends   Boolean   @default(false) @map("attendance_visible_to_friends")
   measurementsVisibleToFriends Boolean   @default(false) @map("measurements_visible_to_friends")

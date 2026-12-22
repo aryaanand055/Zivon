@@ -8,7 +8,7 @@ interface Prof { fullName: string; memberCode: string; phone: string; email: str
   privacy: Record<"profilePrivate" | "showNameOnScreen" | "leaderboardVisible" | "attendanceVisibleToFriends" | "measurementsVisibleToFriends", boolean> }
 interface Studio { name: string; phone: string; address: string }
 const PRIVACY: { key: keyof Prof["privacy"]; label: string; hint: string }[] = [
-  { key: "showNameOnScreen", label: "Show my name on the gym screen", hint: "Off by default. Without it you appear as a character with no name." },
+  { key: "showNameOnScreen", label: "Show my name on the gym screen", hint: "On by default. Turn it off to appear as a character with no name." },
   { key: "leaderboardVisible", label: "Show me on leaderboards", hint: "Turn off to stay out of the weekly and monthly rankings." },
   { key: "profilePrivate", label: "Private profile", hint: "Other members can't find you by name." },
   { key: "attendanceVisibleToFriends", label: "Friends can see my visits", hint: "" },
