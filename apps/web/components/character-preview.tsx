@@ -44,11 +44,6 @@ export function CharacterPreview({ look, anim = "idle", height = 340, play = nul
         g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
       const portal = new THREE.Group(); portal.visible = INTRO > 0; scene.add(portal);
       const addM = (geo: any, mat: any) => { const m = new THREE.Mesh(geo, mat); portal.add(m); return m; };
-      const glowMat = new THREE.MeshBasicMaterial({ map: gradTex(false), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-      const disc = addM(new THREE.CircleGeometry(1.1, 48), glowMat); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.012;
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf2dc9c, transparent: true });
-      const ring1 = addM(new THREE.TorusGeometry(0.82, 0.035, 10, 64), ringMat); ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.02;
-      const ring2 = addM(new THREE.TorusGeometry(0.98, 0.016, 8, 64), ringMat); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.02;
       const beamMat = new THREE.MeshBasicMaterial({ map: gradTex(true), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const beam = addM(new THREE.CylinderGeometry(0.62, 0.8, 2.6, 40, 1, true), beamMat); beam.position.y = 1.3;
       const sparks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffe6a8, size: 0.05, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -85,9 +80,6 @@ export function CharacterPreview({ look, anim = "idle", height = 340, play = nul
           portal.visible = close < 1;
           const sc = eo(open) * (1 - close * close);
           portal.scale.set(sc, 1, sc);
-          ring1.rotation.z = u * 2.4; ring2.rotation.z = -u * 1.6;
-          const pulse = 0.85 + 0.15 * Math.sin(u * 9);
-          glowMat.opacity = pulse * (1 - close); ringMat.opacity = 1 - close;
           beamMat.opacity = Math.min(1, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.3) / 2.6)))) * 0.4;
           for (let i = 0; i < 30; i++) { const q = sph[i]; const life = ((u * q.v + q.o) % 2) / 2; sp[i * 3] = Math.cos(q.a + u) * q.r; sp[i * 3 + 1] = life * 2.2; sp[i * 3 + 2] = Math.sin(q.a + u) * q.r; }
           (sparks.geometry.attributes.position as any).needsUpdate = true;

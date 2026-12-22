@@ -1142,3 +1142,10 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
 .consent.on .cbox::after { content: ""; width: 7px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
 .consent .ctext { flex: 1; }
 .consent .creq { flex: none; font-style: normal; font-size: 12px; font-weight: 600; color: #7a5c1c; }
+
+/* Portal entrance: the existing ring and glow under the character are the portal. */
+@keyframes portal-ring { 0% { transform: translateX(-50%) scale(.2); opacity: 0; } 14% { transform: translateX(-50%) scale(1.08); opacity: 1; } 78% { transform: translateX(-50%) scale(1.08); opacity: 1; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes portal-glow { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 16% { opacity: 1.6; transform: translateX(-50%) scale(1.15); } 60% { opacity: 2; transform: translateX(-50%) scale(1.25); } 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
+.hero.portal .ring { animation: portal-ring 3.6s var(--ease) both; filter: drop-shadow(0 0 10px rgba(255,225,150,.9)); transform-origin: 50% 50%; }
+.hero.portal .fig::before { animation: portal-glow 3.6s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .hero.portal .ring, .hero.portal .fig::before { animation: none; } }

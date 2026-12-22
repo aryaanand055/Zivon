@@ -19,6 +19,7 @@ export function AvatarHero(p: HeroProps) {
   const [anim, setAnim] = useState("idle");
   const [h, setH] = useState(420);
   const [arc, setArc] = useState(0);
+  const [portal, setPortal] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pose = (name: string, ms = 2600) => { setAnim(name); clearTimeout(timer.current); timer.current = setTimeout(() => setAnim("idle"), ms); };
   const n = useRef(0);
@@ -28,11 +29,11 @@ export function AvatarHero(p: HeroProps) {
         return () => { clearTimeout(a); clearTimeout(timer.current); };
   }, [p.xpPct]);
   // one greeting once the character has stepped out of the portal
-  useEffect(() => { if (!p.look) return; const w = setTimeout(() => pose("wave", 2400), 3500); return () => clearTimeout(w); }, [!!p.look]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!p.look) return; setPortal(true); const o = setTimeout(() => setPortal(false), 3700); const w = setTimeout(() => pose("wave", 2400), 3500); return () => { clearTimeout(w); clearTimeout(o); }; }, [!!p.look]); // eslint-disable-line react-hooks/exhaustive-deps
   const hour = new Date().getHours();
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
-    <section className="hero" aria-label="Your character">
+    <section className={"hero" + (portal ? " portal" : "")} aria-label="Your character">
       <div className="hello">
         <h1>{hello}, {p.name.split(" ")[0]}</h1>
       </div>
