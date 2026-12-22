@@ -109,7 +109,7 @@ export class PeopleService {
       });
       if (input.deviceUserId) await this.attendance.backfillUnknown(input.deviceUserId).catch(() => 0);
       if (person.email)
-        await this.prisma.emailOutbox.create({ data: { to: person.email, template: "welcome", payloadJson: { name: person.fullName, memberCode: person.member!.memberCode } } }).catch(() => undefined);
+        await this.prisma.emailOutbox.create({ data: { to: person.email, template: "welcome", payloadJson: { name: person.fullName, memberCode: person.member!.memberCode, phone: input.phone, email: person.email, dob: input.dob, gender: input.gender, emergencyContact: input.emergencyContact, guardianName: input.guardianName ?? null, guardianContact: input.guardianContact ?? null } } }).catch(() => undefined);
       await this.audit.log({ actorId, action: "member.register", entityType: "person", entityId: person.id, after: { memberCode: person.member!.memberCode, guardianConsent: input.guardianConsent ?? null }, ip });
       return { id: person.id, memberCode: person.member!.memberCode, fullName: person.fullName, defaultPassword: password };
     } catch (e: any) {
