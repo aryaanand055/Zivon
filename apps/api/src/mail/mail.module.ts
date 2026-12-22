@@ -27,7 +27,7 @@ export class MailModule implements OnModuleInit, OnModuleDestroy {
   constructor(private mail: MailService) {}
   onModuleInit() {
     if (process.env.NODE_ENV === "test") return;
-    this.timer = setInterval(() => { this.mail.processQueue().catch((e) => console.error("mail queue failed", e)); }, 60_000);
+    this.timer = setInterval(() => { this.mail.processTests().then(() => this.mail.processQueue()).catch((e) => console.error("mail queue failed", e)); }, 60_000);
     this.timer.unref();
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }

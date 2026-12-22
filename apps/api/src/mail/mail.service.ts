@@ -32,6 +32,29 @@ export class MailService {
     return { enabled: this.enabled(), switchOn: process.env.MAIL_ENABLED === "true", provider: "brevo", keysSet: !!process.env.BREVO_API_KEY && !!process.env.MAIL_FROM_EMAIL, queue: Object.fromEntries(groups.map((g) => [g.status, g._count])) };
   }
 
+  /**
+   * One-off test emails: only rows inserted by hand with status "test". Works while MAIL_ENABLED is off
+   * and never touches the queued member mail ("pending").
+   */
+  async processTests() {
+    if (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM_EMAIL) return;
+    const rows = await this.prisma.emailOutbox.findMany({ where: { status: "test" }, take: 5 });
+    for (const r of rows) {
+      // Claim first so a row is never sent twice.
+      const claim = await this.prisma.emailOutbox.updateMany({ where: { id: r.id, status: "test" }, data: { status: "test_sending", attempts: { increment: 1 } } });
+      if (!claim.count) continue;
+      try {
+        const m = render(r.template, await this.studio(), r.payloadJson as any);
+        await this.deliver(r.to, m.subject, m.html, m.text);
+        await this.prisma.emailOutbox.update({ where: { id: r.id }, data: { status: "sent", sentAt: new Date() } });
+        this.log.log(`test email ${r.id} sent`);
+      } catch (e: any) {
+        this.log.warn(`test email ${r.id} failed: ${e?.message}`);
+        await this.prisma.emailOutbox.update({ where: { id: r.id }, data: { status: "test_failed" } });
+      }
+    }
+  }
+
   /** Sends up to one batch of pending emails. Does nothing while the switch is off. */
   async processQueue(): Promise<{ sent: number; failed: number; skipped?: string }> {
     if (!this.enabled()) return { sent: 0, failed: 0, skipped: "mail is switched off" };
