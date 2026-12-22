@@ -312,6 +312,7 @@ tr:last-child td { border-bottom: 0; }
 .m-chip:hover { background: var(--accent-wash); filter: none; } .m-chip[aria-pressed="true"]:hover { background: var(--accent-hi); }
 .m-stage { background: radial-gradient(closest-side at 50% 80%, rgba(201,162,75,.28), transparent 75%), var(--paper); border: 1px solid var(--line); border-radius: var(--r-hero); margin-bottom: 14px; overflow: hidden; }
 .m-sticky { position: sticky; top: 80px; z-index: 3; }
+@media (max-width: 760px) { .m-sticky { position: static; } }
 
 /* Reports and team */
 .report-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 24px; }
@@ -1097,6 +1098,23 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .m-subnav a { white-space: nowrap; }
   .m-main img, .m-main canvas, .m-main svg { max-width: 100%; }
   .m-main table { font-size: 14px; }
+  /* Character page: chips and swatches keep their own size, rows breathe, the stage stays put. */
+  .m-chip, .m-swatches button, .tabs button, .pick button { min-height: 0; }
+  .m-chip { padding: 9px 15px; margin: 0 8px 10px 0; font-size: 14px; line-height: 1.1; }
+  .m-swatches { gap: 12px; margin: 4px 0 2px; }
+  .m-swatches button { width: 34px; height: 34px; min-width: 34px; flex: none; }
+  .m-stage { margin-bottom: 10px; }
+  .m-main .m-stage + div { display: flex; flex-wrap: nowrap !important; overflow-x: auto; gap: 0; margin: 0 -16px 6px; padding: 2px 16px 4px; scrollbar-width: none; }
+  .m-main .m-stage + div::-webkit-scrollbar { display: none; }
+  .m-main .m-stage + div .m-chip { flex: none; margin-bottom: 4px; }
+  .m-main .m-stage ~ p.mute { margin: 6px 0 22px; text-align: center; }
+  .tabs { margin: 0 -16px 18px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; gap: 2px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { padding: 12px 14px; white-space: nowrap; min-height: 44px; }
+  .m-main .card > label { margin-top: 26px; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; }
+  .m-main .card > label:first-child { margin-top: 0; }
+  .m-main .card > label + div { margin-top: 8px; }
+  .tabs + .page-in > .card:first-child { border-top: 0; padding-top: 6px; }
   .m-list li { padding: 12px 0; }
   .m-shell.t-dark::before, .m-shell.t-dark::after { display: none; }
   .m-main { overflow-x: clip; }
