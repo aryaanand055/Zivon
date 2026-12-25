@@ -353,3 +353,15 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
 /* Hero tagline in the heavy serif of the title, and no scroll cue on phones */
 .hero-meta .tag { font: 800 clamp(22px, 2.3vw, 36px)/1.1 "Playfair Display", var(--f-serif); letter-spacing: -.005em; }
 @media (max-width: 759px) { .cue { display: none; } }
+
+.reel.clipfill .ch b { -webkit-mask: none; mask: none; clip-path: inset(0 100% 0 0); }
+.reel.clipfill.filled .ch b { clip-path: none; }
+/* Phones: instead of the ribbons, a quiet warm light drifts slowly behind the page. */
+.m-bg { display: none; }
+@media (max-width: 759px) {
+  .m-bg { display: block; position: fixed; inset: -20vh -30vw; z-index: 0; pointer-events: none;
+    background: radial-gradient(40vmax 34vmax at 30% 32%, rgba(214, 160, 70, .22), transparent 70%), radial-gradient(36vmax 30vmax at 72% 70%, rgba(122, 30, 40, .26), transparent 70%);
+    animation: mdrift 26s ease-in-out infinite alternate; will-change: transform; }
+  @keyframes mdrift { to { transform: translate3d(8vw, -6vh, 0) scale(1.08); } }
+}
+@media (prefers-reduced-motion: reduce) { .m-bg { animation: none; } }

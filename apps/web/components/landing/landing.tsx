@@ -68,6 +68,7 @@ export function Landing() {
   return (
     <div className={"zr" + (past ? " past" : "") + (ready ? " ready" : "") + (go0 ? " go" : "")}>
       <a className="skip" href="#content">Skip to content</a>
+      <div className="m-bg" aria-hidden="true" />
       <RibbonsGL layer="back" />
       <RibbonsGL layer="front" />
       <Cursor />
