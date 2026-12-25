@@ -69,7 +69,9 @@ export function Select(p: { value: string | number | undefined; // eslint-disabl
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const uid = useId();
-  const searchable = opts.length > 6;
+  // Phones get a sheet fixed to the bottom of the screen; a box hung off the field drifts when the page scrolls.
+  const [sheet, setSheet] = useState<{ title: string; lift: number; room: number } | null>(null);
+  const searchable = opts.length > (sheet ? 10 : 6);
   const shown = q ? opts.filter((o) => o.text.toLowerCase().includes(q.toLowerCase())) : opts;
 
   const place = () => {
@@ -78,7 +80,16 @@ export function Select(p: { value: string | number | undefined; // eslint-disabl
     const up = below < want && above > below;
     setPos({ left: r.left, top: up ? r.top - 6 : r.bottom + 6, width: Math.max(r.width, 200), up, max: Math.max(160, Math.min(340, (up ? above : below) - 16)) });
   };
-  useLayoutEffect(() => { if (open) place(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (open && !sheet) place(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open || !sheet) return;
+    // Hold the page still, and sit above the on-screen keyboard when the search box brings it up.
+    const was = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const vv = window.visualViewport;
+    const fit = () => { if (vv) setSheet((s) => s && { ...s, lift: Math.max(0, window.innerHeight - vv.height - vv.offsetTop), room: vv.height }); };
+    fit(); vv?.addEventListener("resize", fit); vv?.addEventListener("scroll", fit);
+    return () => { document.body.style.overflow = was; vv?.removeEventListener("resize", fit); vv?.removeEventListener("scroll", fit); };
+  }, [open, !!sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => { const t = e.target as Node; if (!btn.current?.contains(t) && !list.current?.contains(t)) close(); };
@@ -89,8 +100,13 @@ export function Select(p: { value: string | number | undefined; // eslint-disabl
   useEffect(() => { list.current?.querySelector<HTMLElement>('[data-hi="1"]')?.scrollIntoView({ block: "nearest" }); }, [hi, open, q]);
 
   function close() { setOpen(false); setQ(""); p.onBlur?.(); }
-  function openList(seed = "") { if (p.disabled) return; setQ(seed); setHi(Math.max(0, (seed ? opts : opts).findIndex((o) => o.value === cur))); setOpen(true); }
-  function choose(v: string) { p.onChange(ev(v)); setOpen(false); setQ(""); btn.current?.focus(); }
+  function openList(seed = "") {
+    if (p.disabled) return;
+    const label = btn.current?.parentElement?.querySelector("label")?.textContent?.trim();
+    setSheet(window.matchMedia("(max-width: 700px)").matches ? { title: p["aria-label"] || label || "Choose", lift: 0, room: window.innerHeight } : null);
+    setQ(seed); setHi(Math.max(0, (seed ? opts : opts).findIndex((o) => o.value === cur))); setOpen(true);
+  }
+  function choose(v: string) { p.onChange(ev(v)); setOpen(false); setQ(""); btn.current?.focus({ preventScroll: true }); }
   function key(e: React.KeyboardEvent) {
     if (!open) {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); openList(); }
@@ -112,13 +128,18 @@ export function Select(p: { value: string | number | undefined; // eslint-disabl
       onClick={() => (open ? close() : openList())} onKeyDown={key}>
       <span>{selected ? selected.label : "Choose…"}</span><i aria-hidden="true" />
     </button>
-    {open && pos && createPortal(
-      <div ref={list} id={uid} role="listbox" className={"sel-pop" + (pos.up ? " up" : "")} style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.max }} onKeyDown={key}>
-        {searchable && <input autoFocus className="sel-q" placeholder="Type to search" aria-label="Search options" value={q} onChange={(e) => { setQ(e.target.value); setHi(0); }} onKeyDown={key} />}
-        <div className="sel-opts" style={{ maxHeight: pos.max - (searchable ? 52 : 8) }}>
-          {shown.length === 0 ? <div className="sel-none">No match</div> : shown.map((o, i) => (
-            <div key={o.value + i} role="option" aria-selected={o.value === cur} data-hi={i === hi ? 1 : 0} className={"sel-o" + (o.value === cur ? " on" : "") + (i === hi ? " hi" : "")}
-              onPointerEnter={() => setHi(i)} onClick={() => choose(o.value)}>{o.label}</div>))}
+    {open && (sheet || pos) && createPortal(
+      <div ref={list} className={sheet ? "sel-sheet" : undefined}>
+        {sheet && <div className="sel-scrim" onClick={close} />}
+        <div id={uid} role="listbox" aria-label={sheet?.title} className={"sel-pop" + (!sheet && pos!.up ? " up" : "")}
+          style={sheet ? { bottom: sheet.lift, maxHeight: Math.round(sheet.room * 0.75) } : { left: pos!.left, top: pos!.top, width: pos!.width, maxHeight: pos!.max }} onKeyDown={key}>
+          {sheet && <div className="sel-head"><strong>{sheet.title}</strong><button type="button" onClick={close}>Close</button></div>}
+          {searchable && <input autoFocus={!sheet} className="sel-q" placeholder="Type to search" aria-label="Search options" value={q} onChange={(e) => { setQ(e.target.value); setHi(0); }} onKeyDown={key} />}
+          <div className="sel-opts" style={sheet ? undefined : { maxHeight: pos!.max - (searchable ? 52 : 8) }}>
+            {shown.length === 0 ? <div className="sel-none">No match</div> : shown.map((o, i) => (
+              <div key={o.value + i} role="option" aria-selected={o.value === cur} data-hi={i === hi ? 1 : 0} className={"sel-o" + (o.value === cur ? " on" : "") + (i === hi ? " hi" : "")}
+                onPointerEnter={() => setHi(i)} onClick={() => choose(o.value)}>{o.label}</div>))}
+          </div>
         </div>
       </div>, document.body)}
   </>);

@@ -1288,3 +1288,21 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
   .staff-dock .dock.open .dock-card { height: min(620px, calc(100svh - 90px - env(safe-area-inset-bottom))); }
   .staff-dock .dock-grid a { min-height: 76px; padding-top: 12px; padding-bottom: 10px; }
 }
+
+/* Phone dropdowns: a sheet from the bottom of the screen, so it never drifts with the page. */
+.sel-scrim { position: fixed; inset: 0; z-index: 2999; background: rgba(20, 16, 8, .45); touch-action: none; animation: sel-fade .2s both; }
+@keyframes sel-fade { from { opacity: 0; } }
+@keyframes sel-rise { from { transform: translateY(100%); } }
+.sel-sheet .sel-pop { left: 0; right: 0; border-width: 1px 0 0; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sel-rise .28s var(--ease, ease) both; }
+.sel-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px 20px; border-bottom: 1px solid var(--line); }
+.sel-head strong { font-size: 16px; font-weight: 600; }
+.sel-head button { flex: none; min-height: 40px; padding: 6px 14px; border: 0; background: none; background-image: none; box-shadow: none; color: #7a5c1c; font-weight: 600; font-size: 15px; }
+.sel-head button::before, .sel-head button::after { display: none; }
+.sel-head button:hover { background: none; color: #7a5c1c; transform: none; }
+.sel-sheet .sel-q { font-size: 16px; padding: 14px 20px; }
+.sel-sheet .sel-opts { flex: 1 1 auto; min-height: 0; padding: 6px 8px 14px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sel-sheet .sel-o { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 12px 14px; font-size: 16px; border-radius: 12px; }
+.sel-sheet .sel-o.hi { background: none; }
+.sel-sheet .sel-o.on { background: var(--accent-wash); }
+.sel-sheet .sel-o.on::after { content: "✓"; flex: none; }
+@media (prefers-reduced-motion: reduce) { .sel-scrim, .sel-sheet .sel-pop { animation: none; } }
