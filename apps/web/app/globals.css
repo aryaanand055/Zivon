@@ -1053,7 +1053,7 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .dock-scrim { position: fixed; inset: 0; z-index: 6; background: rgba(8,7,5,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .35s var(--ease), visibility 0s .35s; }
   .dock.open .dock-scrim { opacity: 1; visibility: visible; transition: opacity .35s var(--ease); }
   /* One surface: the pill is the closed state of the sheet. Width, height and corner radius animate, so the menu grows out of the button. */
-  .dock-card { position: fixed; z-index: 8; left: 0; right: 0; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom)); width: 172px; height: 56px; border-radius: 28px; overflow: hidden; background: #17150f; border: 1px solid rgba(232,205,131,.34); box-shadow: 0 14px 34px -10px rgba(0,0,0,.85), 0 0 0 6px #0e0d0b; transition: width .46s var(--ease), height .46s var(--ease), border-radius .46s var(--ease), box-shadow .3s; }
+  .dock-card { position: fixed; z-index: 8; left: 0; right: 0; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom)); width: 172px; height: 56px; border-radius: 28px; overflow: hidden; background: #17150f; border: 1px solid rgba(232,205,131,.34); box-shadow: 0 14px 34px -10px rgba(0,0,0,.85), 0 0 0 6px var(--dock-ring, #0e0d0b); transition: width .46s var(--ease), height .46s var(--ease), border-radius .46s var(--ease), box-shadow .3s; }
   .dock.open .dock-card { width: calc(100% - 28px); height: min(424px, calc(100svh - 90px - env(safe-area-inset-bottom))); border-radius: 26px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.9); }
   .dock-btn { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 20px 0 7px; background: none; border: 0; border-radius: 0; color: var(--fg); font: 500 15px/1 var(--body); letter-spacing: .02em; box-shadow: none; -webkit-tap-highlight-color: transparent; background-image: none; }
   .dock-btn:hover, .dock-btn:active { background: none; color: var(--fg); transform: none; }
@@ -1202,4 +1202,15 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
   .cp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cp-sec { padding-top: 6px; }
   .cp-sec h2 { font-size: 20px; margin-bottom: 12px; }
+}
+
+/* Staff portal on phones: the corner disk is hover based, so phones get the same tap menu as members. */
+.staff-dock { display: none; }
+@media (max-width: 700px) {
+  .staff-dock { display: block; --dock-ring: var(--bg); }
+  .staff-dock .dock { display: block; --fg: #f6f1e7; --mute: rgba(246,241,231,.74); --line: rgba(246,225,180,.12); --line-strong: rgba(246,225,180,.28); --accent-hi: #e8cd83; --accent-wash: rgba(201,162,75,.16); }
+  .shell .dk { display: none; }
+  .shell > main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .staff-dock .dock-h { margin: 20px 4px 4px; font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .staff-dock .dock-h:first-child, .staff-dock section:first-child .dock-h { margin-top: 0; }
 }
