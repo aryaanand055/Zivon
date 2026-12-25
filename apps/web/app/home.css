@@ -343,3 +343,10 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
 .coach-word { transform: translateX(calc(14% - 28% * var(--wp, .5))); will-change: transform; }
 /* Service numbers fill with gold as their card comes into focus */
 .svc-n { color: rgba(232, 196, 106, var(--b, 0)); transition: color .3s; }
+
+/* Phones: no ribbons, so the finale shows the logo itself */
+.finale-logo-m { display: none; }
+@media (max-width: 759px) {
+  .finale-stick { flex-direction: column; justify-content: center; gap: 28px; }
+  .finale-logo-m { display: block; width: min(72vw, 320px); height: auto; opacity: clamp(0, calc(var(--rv, 0) * 1.6 - .3), 1); transform: scale(calc(.9 + .1 * var(--rv, 0))); }
+}

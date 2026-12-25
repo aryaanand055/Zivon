@@ -134,7 +134,7 @@ export function Landing() {
 
         {/* the ribbons meet here and become the logo */}
         <section className="finale" data-rk="end" aria-label="The Zivon Fitness logo">
-          <div className="finale-stick"><p className="finale-line">Don&rsquo;t wish for it. Work for it.</p></div>
+          <div className="finale-stick"><img className="finale-logo-m" src="/zivon-logo.png" alt="" aria-hidden="true" width="1001" height="799" loading="lazy" /><p className="finale-line">Don&rsquo;t wish for it. Work for it.</p></div>
         </section>
 
         <footer className="zr-foot">

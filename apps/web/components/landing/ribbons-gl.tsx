@@ -11,12 +11,14 @@ import { Ribbons, FLOW, LOGO, WIDTH, TURNS, PHASE, SPEED, LW, LH, bezierSamples,
 let M = 96, C = 6; // rows along, columns across (fewer on phones)
 
 export function RibbonsGL({ layer = "back" }: { layer?: "back" | "front" }) {
-  const [mode, setMode] = useState<"gl" | "2d" | null>(null);
+  const [mode, setMode] = useState<"gl" | "2d" | "off" | null>(null);
   useEffect(() => {
+    // Phones get no ribbons at all (Arya, 2026-12-25): nothing is drawn or loaded below 760px wide.
+    if (innerWidth < 760) { setMode("off"); return; }
     try { const c = document.createElement("canvas"); setMode(c.getContext("webgl2") || c.getContext("webgl") ? "gl" : "2d"); } catch { setMode("2d"); }
     if ((navigator as any).connection?.saveData) setMode("2d");
   }, []);
-  if (mode === null) return null;
+  if (mode === null || mode === "off") return null;
   return mode === "gl" ? <Scene layer={layer} onFail={() => setMode("2d")} /> : layer === "back" ? <Ribbons /> : null;
 }
 
