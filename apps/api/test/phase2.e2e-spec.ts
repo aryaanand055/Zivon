@@ -220,6 +220,22 @@ describe("Phase 2: front desk, memberships, payments", () => {
     expect(await prisma.subscriptionEvent.count({ where: { subscriptionId: free.id } })).toBe(6);
   });
 
+  it("search forgives spelling and puts people likely to pay first", async () => {
+    const make = (n: number, fullName: string) => register(n, { fullName }).expect(201);
+    const paid = (await make(20, `Zyxwell Karthik ${tag}`)).body;
+    const owes = (await make(21, `Zyxwell Karthik ${tag}`)).body;
+    const gym = await pkg("Gym5", {});
+    await admin.post("/api/subscriptions").send({ personId: owes.id, packageId: gym.id }).expect(201);
+    const full = (await admin.post("/api/subscriptions").send({ personId: paid.id, packageId: gym.id }).expect(201)).body;
+    await admin.post("/api/payments").send({ subscriptionId: full.id, amountPaise: full.priceFinalPaise, method: "cash" }).expect(201);
+    const found = (await trainer.get(`/api/people?q=zyxwel kartik`).expect(200)).body;
+    expect(found.map((x: { id: string }) => x.id).slice(0, 2)).toEqual([owes.id, paid.id]);
+    expect(found[0].note).toMatch(/due$/);
+    expect(found[0].score).toBeUndefined();
+    for (const s of await prisma.subscription.findMany({ where: { personId: { in: [owes.id, paid.id] } } }))
+      await admin.post(`/api/subscriptions/${s.id}/adjust`).send({ action: "cancel", reason: "test cleanup" }).expect(200);
+  });
+
   it("trainers search members and can open any profile to sell or collect", async () => {
     const found = (await trainer.get(`/api/people?q=Mem`).expect(200)).body;
     expect(found.length).toBeGreaterThan(0);

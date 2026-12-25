@@ -1316,3 +1316,11 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
   .dock:not(.open) .dock-btn { width: 54px; right: auto; }
   .shell > main { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+
+/* Why a search result ranks where it does. */
+.why { display: inline-block; margin-left: 8px; font-style: normal; font-size: 12px; font-weight: 500; color: var(--mute); white-space: nowrap; }
+.why.hot { color: var(--warn, #b4501e); }
+@media (max-width: 700px) {
+  .sbar .sclr, .pal .sclr { min-height: 0 !important; width: 32px; height: 32px; flex: none; }
+  .pal-foot { display: none; }
+}

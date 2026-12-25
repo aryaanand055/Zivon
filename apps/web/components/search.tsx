@@ -22,7 +22,9 @@ export function SearchBar(p: { value: string; onChange: (v: string) => void; pla
   </div>);
 }
 
-export interface Person { id: string; fullName: string; phone: string; memberCode?: string | null; kind?: string; status?: string }
+export interface Person { id: string; fullName: string; phone: string; memberCode?: string | null; kind?: string; status?: string; note?: string | null }
+/** Why this person is near the top: money due and ending plans stand out. */
+export const Note = ({ text }: { text?: string | null }) => (text ? <em className={"why" + (/due|Ends|Ended/.test(text) ? " hot" : "")}>{text}</em> : null);
 const hl = (t: string, q: string) => {
   const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
   return i < 0 ? t : <>{t.slice(0, i)}<mark>{t.slice(i, i + q.length)}</mark>{t.slice(i + q.length)}</>;
@@ -61,7 +63,7 @@ export function MemberFinder(p: { onPick: (h: Person) => void; filter?: (h: Pers
         {hits === null ? <div className="pal-none">Searching…</div>
           : hits.length === 0 ? <div className="pal-none">No member matches “{s}”</div>
           : hits.map((h, i) => (<button type="button" role="option" aria-selected={i === sel} key={h.id} className={"pal-row" + (i === sel ? " sel" : "")} onMouseEnter={() => setSel(i)} onClick={() => pick(h)}>
-              <span className="av">{initials(h.fullName)}</span><span className="pn">{hl(h.fullName, s)}</span><small>{h.memberCode ? hl(h.memberCode, s) : hl(h.phone, s)}</small></button>))}
+              <span className="av">{initials(h.fullName)}</span><span className="pn">{hl(h.fullName, s)}<Note text={h.note} /></span><small>{h.memberCode ? hl(h.memberCode, s) : hl(h.phone, s)}</small></button>))}
       </div>)}
       {s.length >= 2 && hits && hits.length > 0 && (<div className="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> choose</span><span className="pc">{hits.length} {hits.length === 1 ? "match" : "matches"}</span></div>)}
     </div>

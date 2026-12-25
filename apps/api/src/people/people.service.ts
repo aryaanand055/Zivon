@@ -7,6 +7,7 @@ import { AttendanceService } from "../attendance/attendance.service";
 import { AuthService } from "../auth/auth.service";
 import { ageOn, memberCode, netPaid, todayIst } from "../common/billing";
 import { nextCounter } from "../common/counter";
+import { likelihood, matchScore } from "./rank";
 import { PrismaService } from "../prisma/prisma.service";
 
 const phone = z.string().transform(normalizePhone).refine((p) => /^\d{10}$/.test(p), "Enter a 10-digit phone number");
@@ -118,31 +119,38 @@ export class PeopleService {
     }
   }
 
-  /** Search for the front desk. Trainers get only what they need to find someone and sell. */
+  /**
+   * Search for the front desk. Spelling slips still match, and among similar matches the people most likely to be buying
+   * or paying come first (see rank.ts). Trainers get only what they need to find someone and sell.
+   */
   async search(q: string | undefined, status: string | undefined, role: Role) {
-    const term = q?.trim();
-    const digits = term?.replace(/\D/g, "");
+    const term = q?.trim().slice(0, 80);
+    const scope = { kind: "member" as const, ...(status ? { status: status as never } : {}) };
+    let match = new Map<string, number>();
+    if (term) {
+      const all = await this.prisma.person.findMany({ where: scope, select: { id: true, fullName: true, phone: true, email: true, member: { select: { memberCode: true } } } });
+      const scored = all.map((p) => [p.id, matchScore(term, { ...p, memberCode: p.member?.memberCode ?? null })] as const).filter(([, score]) => score > 0);
+      // Keep everything close enough to the best match that being likely to pay could still lift it into view.
+      const top = Math.max(0, ...scored.map(([, score]) => score));
+      match = new Map(scored.filter(([, score]) => score >= top - 60).sort((a, b) => b[1] - a[1]).slice(0, 800));
+    }
     const rows = await this.prisma.person.findMany({
-      where: {
-        kind: "member",
-        ...(status ? { status: status as never } : {}),
-        ...(term ? { OR: [
-          { fullName: { contains: term, mode: "insensitive" } },
-          { email: { contains: term, mode: "insensitive" } },
-          { member: { memberCode: { contains: term, mode: "insensitive" } } },
-          ...(digits && digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
-        ] } : {}),
-      },
-      include: { member: true, subscriptions: { where: { status: "active" }, select: { package: { select: { code: true, name: true } } } } },
+      where: { ...scope, ...(term ? { id: { in: [...match.keys()] } } : {}) },
+      include: { member: true, subscriptions: { include: { package: { select: { code: true, name: true } }, payments: { include: { refunds: true } } } } },
     });
-    // Members with an active membership first, then by member ID.
-    const out = rows.map((p) => ({
-      id: p.id, fullName: p.fullName, memberCode: p.member?.memberCode ?? null, phone: p.phone, status: p.status,
-      active: [...new Set(p.subscriptions.map((s) => s.package.code ?? s.package.name))],
-      ...(role === "ADMIN" ? { email: p.email, deviceUserId: p.member?.deviceUserId ?? null } : {}),
-    }));
-    out.sort((a, b) => (b.active.length > 0 ? 1 : 0) - (a.active.length > 0 ? 1 : 0) || (a.memberCode ?? "").localeCompare(b.memberCode ?? "", undefined, { numeric: true }));
-    return out.slice(0, 100);
+    const out = rows.map((p) => {
+      const { boost, note } = likelihood(p.subscriptions, p.status, p.createdAt);
+      return {
+        score: (match.get(p.id) ?? 0) + boost, note,
+        id: p.id, fullName: p.fullName, memberCode: p.member?.memberCode ?? null, phone: p.phone, status: p.status,
+        active: [...new Set(p.subscriptions.filter((s) => s.status === "active").map((s) => s.package.code ?? s.package.name))],
+        ...(role === "ADMIN" ? { email: p.email, deviceUserId: p.member?.deviceUserId ?? null } : {}),
+      };
+    });
+    const code = (a: { memberCode: string | null }, b: { memberCode: string | null }) => (a.memberCode ?? "").localeCompare(b.memberCode ?? "", undefined, { numeric: true });
+    // With nothing typed the list stays as it was: active members first, then by member ID.
+    out.sort(term ? (a, b) => b.score - a.score || code(a, b) : (a, b) => (b.active.length > 0 ? 1 : 0) - (a.active.length > 0 ? 1 : 0) || code(a, b));
+    return out.slice(0, 100).map(({ score: _score, ...row }) => row);
   }
 
   /** Full profile for front-desk staff: trainers sell and collect for any member. Measurements stay limited to their own PT clients. */

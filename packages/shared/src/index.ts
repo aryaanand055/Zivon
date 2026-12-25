@@ -40,3 +40,5 @@ export function levelFromXp(xp: number): number {
   while (xpForLevel(l + 1) <= xp) l++;
   return l;
 }
+
+export * from "./fuzzy";

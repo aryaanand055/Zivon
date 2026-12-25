@@ -1,4 +1,5 @@
 "use client";
+import { fuzzyScore } from "@zivon/shared";
 import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -72,7 +73,8 @@ export function Select(p: { value: string | number | undefined; // eslint-disabl
   // Phones get a sheet fixed to the bottom of the screen; a box hung off the field drifts when the page scrolls.
   const [sheet, setSheet] = useState<{ title: string; lift: number; room: number } | null>(null);
   const searchable = opts.length > (sheet ? 10 : 6);
-  const shown = q ? opts.filter((o) => o.text.toLowerCase().includes(q.toLowerCase())) : opts;
+  // Typing tolerates spelling slips; the closest matches come first.
+  const shown = q ? opts.map((o) => ({ o, s: o.text.toLowerCase().includes(q.toLowerCase()) ? 101 : fuzzyScore(q, o.text) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.o) : opts;
 
   const place = () => {
     const r = btn.current?.getBoundingClientRect(); if (!r) return;
