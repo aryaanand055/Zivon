@@ -1306,3 +1306,13 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
 .sel-sheet .sel-o.on { background: var(--accent-wash); }
 .sel-sheet .sel-o.on::after { content: "✓"; flex: none; }
 @media (prefers-reduced-motion: reduce) { .sel-scrim, .sel-sheet .sel-pop { animation: none; } }
+
+/* Phone menu rests as a round icon in the bottom-left corner and grows from there. */
+@media (max-width: 700px) {
+  .dock-card, .staff-dock .dock-card { left: 14px; right: auto; margin: 0; width: 56px; }
+  .dock.open .dock-card, .staff-dock .dock.open .dock-card { width: calc(100% - 28px); }
+  .dock-btn .cur { opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .dock.open .dock-btn .cur { opacity: 1; pointer-events: auto; }
+  .dock:not(.open) .dock-btn { width: 54px; right: auto; }
+  .shell > main { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
