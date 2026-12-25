@@ -1067,8 +1067,8 @@ html.dark-root, html.dark-root body { background: #0e0d0b; }
   .dock.open .dock-btn .dot { display: none; }
   .dock-scroll { position: absolute; left: 0; right: 0; top: 0; bottom: 58px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 4px; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
   .dock.open .dock-scroll { opacity: 1; visibility: visible; transition: opacity .3s var(--ease) .16s; }
-  .dock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .dock-grid a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 2px 12px; border-radius: 16px; color: var(--fg); text-decoration: none; font: 400 13px/1.2 var(--body); text-align: center; -webkit-tap-highlight-color: transparent; }
+  .dock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
+  .dock-grid a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding: 16px 6px 14px; min-height: 84px; border-radius: 16px; color: var(--fg); text-decoration: none; font: 400 13px/1.25 var(--body); text-align: center; -webkit-tap-highlight-color: transparent; }
   .dock-grid a .ic { color: var(--accent); }
   .dock-grid a:active, .dock-grid a[aria-current="page"] { background: rgba(232,205,131,.1); color: var(--accent-hi); }
   .dock-grid a b { position: absolute; top: 8px; right: calc(50% - 26px); font: 600 10.5px/1 var(--body); background: var(--accent); color: var(--on-accent); padding: 3px 6px; border-radius: 9px; }
@@ -1211,6 +1211,8 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
   .staff-dock .dock { display: block; --fg: #f6f1e7; --mute: rgba(246,241,231,.74); --line: rgba(246,225,180,.12); --line-strong: rgba(246,225,180,.28); --accent-hi: #e8cd83; --accent-wash: rgba(201,162,75,.16); }
   .shell .dk { display: none; }
   .shell > main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
-  .staff-dock .dock-h { margin: 20px 4px 4px; font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .staff-dock .dock-scroll { padding: 20px 16px 8px; }
+  .staff-dock section + section { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .staff-dock .dock-h { margin: 0 6px 10px; font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
   .staff-dock .dock-h:first-child, .staff-dock section:first-child .dock-h { margin-top: 0; }
 }
