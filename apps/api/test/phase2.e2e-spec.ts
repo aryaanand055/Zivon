@@ -165,7 +165,6 @@ describe("Phase 2: front desk, memberships, payments", () => {
     const sub = (await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: gym.id }).expect(201)).body;
 
     const stranger = await staff("trn2", "trainer", 8);
-    await stranger.agent.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 1000, method: "cash" }).expect(403); // not their client
     await trainer.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 200000, method: "cash" }).expect(400); // overpay
 
     const p1 = (await trainer.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 40000, method: "upi", reference: "UTR1" }).expect(201)).body;
@@ -221,12 +220,19 @@ describe("Phase 2: front desk, memberships, payments", () => {
     expect(await prisma.subscriptionEvent.count({ where: { subscriptionId: free.id } })).toBe(6);
   });
 
-  it("trainers search members but only open their own clients' profiles", async () => {
+  it("trainers search members and can open any profile to sell or collect", async () => {
     const found = (await trainer.get(`/api/people?q=Mem`).expect(200)).body;
     expect(found.length).toBeGreaterThan(0);
     expect(found[0].email).toBeUndefined();
     const m = (await register(10).expect(201)).body;
-    await trainer.get(`/api/people/${m.id}`).expect(403);
+    await trainer.get(`/api/people/${m.id}`).expect(200);
+    // a membership someone else sold: the trainer can still see the balance and collect it, without the payment history
+    const other = await pkg("Gym4", {});
+    const sold = (await admin.post("/api/subscriptions").send({ personId: m.id, packageId: other.id }).expect(201)).body;
+    expect((await trainer.get(`/api/subscriptions/${sold.id}`).expect(200)).body.payments).toBeUndefined();
+    const taken = (await trainer.post("/api/payments").send({ subscriptionId: sold.id, amountPaise: 1000, method: "cash" }).expect(201)).body;
+    await trainer.get(`/api/payments/${taken.payment.id}/invoice.pdf`).expect(200);
+    await admin.post(`/api/subscriptions/${sold.id}/adjust`).send({ action: "cancel", reason: "test cleanup" }).expect(200);
     const gym = await pkg("Gym3", {});
     await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: gym.id, trainerId }).expect(201);
     const prof = (await trainer.get(`/api/people/${m.id}`).expect(200)).body;

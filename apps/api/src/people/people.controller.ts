@@ -32,7 +32,7 @@ export class PeopleController {
   }
 
   @Roles("ADMIN", "TRAINER") @Get(":id")
-  profile(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string) { return this.svc.profile(id, u); }
+  profile(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string) { return this.svc.profile(id); }
 
   @Roles("ADMIN") @Patch(":id")
   edit(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {

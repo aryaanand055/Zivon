@@ -155,7 +155,7 @@ export class SubscriptionsService {
     return status;
   }
 
-  private async load(id: string, actor: Actor) {
+  private async load(id: string) {
     await this.syncStatuses();
     const s = await this.prisma.subscription.findUnique({
       where: { id },
@@ -164,7 +164,6 @@ export class SubscriptionsService {
         sessionUses: { where: { voidedAt: null }, orderBy: { usedOn: "asc" } } },
     });
     if (!s) throw new NotFoundException({ code: "NOT_FOUND", message: "Membership not found" });
-    if (actor.role === "TRAINER" && s.trainerId !== actor.id && s.createdBy !== actor.id) throw new ForbiddenException({ code: "FORBIDDEN", message: "Not your client" });
     return s;
   }
 
@@ -176,12 +175,12 @@ export class SubscriptionsService {
     return actor.role === "ADMIN" ? { ...base, payments, events } : { ...base, events };
   }
 
-  async get(id: string, actor: Actor) { return this.shape(await this.load(id, actor), actor); }
+  async get(id: string, actor: Actor) { return this.shape(await this.load(id), actor); }
 
   async listForPerson(personId: string, actor: Actor) {
     await this.syncStatuses(personId);
     const rows = await this.prisma.subscription.findMany({
-      where: { personId, ...(actor.role === "TRAINER" ? { OR: [{ trainerId: actor.id }, { createdBy: actor.id }] } : {}) },
+      where: { personId },
       include: { trainer: { select: { id: true, fullName: true } }, payments: { include: { refunds: true } }, _count: { select: { sessionUses: { where: { voidedAt: null } } } } },
       orderBy: { createdAt: "desc" },
     });

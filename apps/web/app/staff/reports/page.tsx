@@ -54,7 +54,7 @@ export default function Reports() {
       <div className="card scroll-x">
         <h2>{rep.title} <span className="mute" style={{ fontSize: 15, fontWeight: 400 }}>{rep.subtitle}</span></h2>
         {rep.rows.length === 0 ? <p className="empty">No data for this period.</p> : (
-          <table><thead><tr>{rep.columns.map((c) => <th key={c.key} className={c.type === "money" || c.type === "int" ? "r" : ""}>{c.label}</th>)}</tr></thead><tbody>
+          <table className="keep"><thead><tr>{rep.columns.map((c) => <th key={c.key} className={c.type === "money" || c.type === "int" ? "r" : ""}>{c.label}</th>)}</tr></thead><tbody>
             {rep.rows.map((r, i) => <tr key={i} style={r.status === "VOID" ? { color: "var(--mute)", textDecoration: "line-through" } : undefined}>
               {rep.columns.map((c) => <td key={c.key} className={c.type === "money" || c.type === "int" ? "r" : ""}>
                 {rep.key === "peak-hours" && c.key === "checkins" && <span className="bar" style={{ width: Math.max(2, (Number(r.checkins) / max) * 120) }} />}

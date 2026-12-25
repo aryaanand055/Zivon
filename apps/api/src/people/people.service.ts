@@ -145,12 +145,10 @@ export class PeopleService {
     return out.slice(0, 100);
   }
 
-  /** Full profile: admins always; trainers only for people they train (any subscription naming them). */
-  async profile(id: string, actor: { id: string; role: Role }) {
+  /** Full profile for front-desk staff: trainers sell and collect for any member. Measurements stay limited to their own PT clients. */
+  async profile(id: string) {
     const p = await this.prisma.person.findUnique({ where: { id }, include: { member: true, credential: { select: { mustChangePassword: true, lastLoginAt: true } } } });
     if (!p || p.kind !== "member") throw new NotFoundException({ code: "NOT_FOUND", message: "Member not found" });
-    if (actor.role === "TRAINER" && !(await this.prisma.subscription.findFirst({ where: { personId: id, trainerId: actor.id }, select: { id: true } })))
-      throw new ForbiddenException({ code: "FORBIDDEN", message: "Only the member's own trainer or an admin can open this profile" });
     const subs = await this.prisma.subscription.findMany({ where: { personId: id, status: { notIn: ["cancelled", "expired"] } }, include: { payments: { include: { refunds: true } } } });
     const balanceDuePaise = subs.reduce((s, x) => s + Math.max(0, x.priceFinalPaise - x.writtenOffPaise - netPaid(x.payments)), 0);
     return { ...p, balanceDuePaise };

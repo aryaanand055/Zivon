@@ -40,7 +40,6 @@ export class PaymentsService {
       await tx.$queryRaw`SELECT id FROM subscription WHERE id = ${input.subscriptionId}::uuid FOR UPDATE`;
       const sub = await tx.subscription.findUnique({ where: { id: input.subscriptionId }, include: { payments: { include: { refunds: true } }, person: true } });
       if (!sub) throw new NotFoundException({ code: "NOT_FOUND", message: "Membership not found" });
-      if (actor.role === "TRAINER" && sub.trainerId !== actor.id && sub.createdBy !== actor.id) throw new ForbiddenException({ code: "FORBIDDEN", message: "Not your client" });
       if (sub.status === "cancelled") throw new BadRequestException({ code: "CANCELLED", message: "This membership is cancelled" });
       if (sub.priceFinalPaise === 0) throw new BadRequestException({ code: "NOTHING_DUE", message: "This membership is free, so there is nothing to pay" });
       const balance = sub.priceFinalPaise - sub.writtenOffPaise - netPaid(sub.payments);

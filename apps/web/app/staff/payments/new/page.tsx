@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, errText, money, rupeesToPaise } from "../../../../lib/api";
 import { Bar } from "../../../../components/skeleton";
 import { MemberFinder } from "../../../../components/search";
+import { useUser } from "../../../../lib/user-context";
 
 interface Hit { id: string; fullName: string; memberCode: string | null; phone: string; status: string }
 interface Sub { id: string; packageName: string; status: string; startDate: string; endDate: string | null; priceFinalPaise: number; paidPaise: number; balanceDuePaise: number }
@@ -12,6 +13,7 @@ const todayStr = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0
 
 /** Record a payment against a membership that still has a balance: find the person, pick the membership, enter the amount. */
 export default function RecordPayment() {
+  const isAdmin = useUser().role === "ADMIN";
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [who, setWho] = useState<Hit | null>(null);
@@ -47,7 +49,7 @@ export default function RecordPayment() {
       <button className="ghost" onClick={() => { setDone(null); setWho(null); setQ(""); setSubs(null); setPick(""); }}>Another member</button></p></div>);
 
   return (<div className="reg">
-    <div className="page-head"><h1>Record payment</h1><Link className="seeall" href="/staff/payments">← All payments</Link></div>
+    <div className="page-head"><h1>Add receipt</h1>{isAdmin && <Link className="seeall" href="/staff/payments">← All payments</Link>}</div>
     <section className="reg-sec"><h2>Member</h2>
       {!who ? (<>
         <MemberFinder id="who" label="Member ID, name, phone or email" placeholder="Search by name, phone, email or member ID" autoFocus onPick={(h) => choose(h as Hit)} />
@@ -56,10 +58,11 @@ export default function RecordPayment() {
     </section>
 
     {who && <section className="reg-sec"><h2>Unpaid memberships</h2>
-      {!subs ? <Bar w={260} h={20} /> : subs.length === 0 ? <p className="mute">Nothing is due for {who.fullName}. Every membership is paid up.</p> : (
+      {!subs ? <Bar w={260} h={20} /> : subs.length === 0 ? <><p className="mute">Nothing is due for {who.fullName}.</p><p><Link href={`/staff/members/${who.id}?new=1`}><button>New membership</button></Link></p></> : (
         <ul className="roster" style={{ maxWidth: 620 }}>{subs.map((s) => (<li key={s.id}><label className="pickrow"><input type="radio" name="sub" checked={pick === s.id} onChange={() => selectSub(s)} />
           <span className="name">{s.packageName}<div className="mute">{s.startDate.slice(0, 10)}{s.endDate ? ` to ${s.endDate.slice(0, 10)}` : ""} · {s.status}</div></span>
           <span className="since num">{money(s.paidPaise)} of {money(s.priceFinalPaise)}</span><span className="num due">{money(s.balanceDuePaise)} due</span></label></li>))}</ul>)}
+      {subs && subs.length > 0 && <p style={{ margin: "14px 0 0" }}><Link href={`/staff/members/${who.id}?new=1`}>Sell a new membership instead</Link></p>}
     </section>}
 
     {sub && <section className="reg-sec"><h2>Payment</h2>

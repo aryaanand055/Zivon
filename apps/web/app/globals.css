@@ -1216,3 +1216,75 @@ input.bf, input[type=number].bf, input[type=date].bf { width: 100%; max-width: n
   .staff-dock .dock-h { margin: 0 6px 10px; font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
   .staff-dock .dock-h:first-child, .staff-dock section:first-child .dock-h { margin-top: 0; }
 }
+
+/* Staff portal on phones: full-width fields, even buttons, table rows as cards. */
+@media (max-width: 700px) {
+  .shell .sess { display: none; }
+  .shell > main { padding: 20px 16px calc(110px + env(safe-area-inset-bottom)); }
+  .shell main h1 { font-size: 28px; line-height: 1.15; }
+  .shell main h2 { font-size: 19px; }
+  .shell .page-head { align-items: center; gap: 12px; margin-bottom: 20px; }
+  .shell .head-acts { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .shell .head-acts > a { flex: 1; } .shell .head-acts button { width: 100%; }
+  .shell main button:not(.link):not(.small):not(.seg button):not(.pick button):not(.tabs button):not(.stp button):not(.report-pick button) { min-height: 44px; }
+  .shell main input:not([type=checkbox]):not([type=radio]), .shell main select, .shell main textarea { font-size: 16px; }
+  .shell main input:not([type=checkbox]):not([type=radio]):not(.stp input):not(.sent input) { min-height: 42px; }
+  .shell .rgrid { flex-direction: column; align-items: stretch; gap: 14px; }
+  .shell .rgrid > * { width: 100% !important; max-width: 100%; }
+  .shell .rgrid input:not([type=checkbox]):not(.stp input) { width: 100%; text-align: left; }
+  .shell .rf label { font-size: 13px; }
+  .shell .reg .rf small.hint, .shell .reg .rf small.msg { white-space: normal; }
+  .shell .mf-row > div, .shell .mf-row .w-date, .shell .mf-row .w-amt { flex: 1 1 100%; width: 100%; }
+  .shell label.consent { display: flex; align-items: flex-start; flex-wrap: wrap; margin: 14px 0 0; }
+  .shell .consent .ctext { flex: 1 1 0; min-width: 0; color: var(--fg); font-size: 14px; }
+  .shell .consent .creq { flex: 1 0 100%; padding-left: 40px; }
+  .shell main table.members > tbody > tr > td:nth-child(1) { font-size: 12px; font-weight: 400; color: var(--mute); padding-bottom: 0; }
+  .shell main table.members > tbody > tr > td:nth-child(2) { justify-content: flex-start; font-size: 17px; font-weight: 500; padding-top: 0; }
+  .shell main table.members > tbody > tr > td:nth-child(2)::before { display: none; }
+
+  .shell .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; overflow: visible; }
+  .shell .filters > div { min-width: 0; }
+  .shell .filters > div:has(.pick), .shell .filters > div:has(.search), .shell .filters > div:only-child { grid-column: 1 / -1; }
+  .shell .pick { flex-direction: row; flex-wrap: wrap; }
+  .shell .pick button { padding: 9px 13px; }
+  .shell .toolbar > div { flex: 1 1 130px; min-width: 0; }
+  .shell .toolbar > a { flex: 1; } .shell .toolbar > a button { width: 100%; }
+  .shell .report-pick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 20px; padding: 0 16px; gap: 20px; }
+  .shell .report-pick button { flex: none; white-space: nowrap; min-height: 44px; }
+  .shell .sum, .shell .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+  .shell .tally > div { padding: 0; }
+  .shell .tally b, .shell .sum b { font-size: 26px; }
+
+  .shell .hours-row { grid-template-columns: 1fr auto; gap: 10px; padding: 14px 0; }
+  .shell .hours-row .check { justify-self: end; }
+  .shell .hours-row .times { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+  .shell .hours-row .times input[type=time] { width: 100%; }
+  .shell .hours-row .times > span:nth-of-type(2) { grid-column: 1 / -1; margin: 0 !important; }
+
+  .shell main table:not(.keep), .shell main table:not(.keep) > tbody { display: block; width: 100%; overflow: visible; }
+  .shell main table:not(.keep) > thead { display: none; }
+  .shell main table:not(.keep) > tbody > tr { display: block; margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 253, 246, .75); }
+  .shell main table:not(.keep) > tbody > tr > td { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: auto; padding: 4px 0; border: 0; white-space: normal; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .shell main table:not(.keep) > tbody > tr > td:empty { display: none; }
+  .shell main table:not(.keep) > tbody > tr > td[data-label]:not([data-label=""])::before { content: attr(data-label); flex: none; font-size: 12px; font-weight: 400; color: var(--mute); text-align: left; }
+  .shell main table:not(.keep) > tbody > tr > td:first-child { display: block; text-align: left; font-size: 16px; font-weight: 500; padding: 0 0 6px; }
+  .shell main table:not(.keep) > tbody > tr > td:first-child::before { display: none; }
+  .shell main table:not(.keep) > tbody > tr > td[data-label=""]:not(:first-child), .shell main table:not(.keep) > tbody > tr > td:not([data-label]):not(:first-child) { justify-content: flex-start; flex-wrap: wrap; text-align: left; }
+  .shell main table:not(.keep) .acts { flex-wrap: wrap; margin-top: 4px; }
+  .shell main table:not(.keep) > tbody > tr > td input { width: 9em; text-align: right; }
+  .shell main .card.scroll-x { overflow-x: visible; }
+  .shell main .card.scroll-x:has(table.keep) { overflow-x: auto; }
+  .shell main table.keep th, .shell main table.keep td { padding-left: 4px; padding-right: 4px; font-size: 12.5px; }
+  .shell main table:not(.keep) > tbody > tr > td[data-label^="Reached"]:first-child { display: flex; }
+  .shell main table:not(.keep) > tbody > tr > td[data-label^="Reached"]:first-child::before { display: block; }
+
+  .staff-dock .dock-card { width: 224px; }
+  .staff-dock .dock.open .dock-card { width: calc(100% - 28px); }
+  .staff-dock .dock-btn .cur { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 700px) {
+  .shell .seg { display: flex; flex-wrap: wrap; gap: 8px; border: 0; overflow: visible; }
+  .shell .seg button, .shell .seg button + button { border: 1px solid var(--line-strong); border-radius: 10px; min-height: 40px; padding: 8px 14px; }
+  .staff-dock .dock.open .dock-card { height: min(620px, calc(100svh - 90px - env(safe-area-inset-bottom))); }
+  .staff-dock .dock-grid a { min-height: 76px; padding-top: 12px; padding-bottom: 10px; }
+}

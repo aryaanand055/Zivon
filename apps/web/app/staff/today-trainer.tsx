@@ -17,7 +17,7 @@ export default function TrainerToday() {
   };
   return (<>
     <div className="page-head"><h1>Your clients</h1>
-      <span><Link href="/staff/members/new"><button>Register client</button></Link></span></div>
+      <span className="head-acts"><Link href="/staff/payments/new"><button>Add receipt</button></Link><Link href="/staff/members/new"><button className="ghost">Register client</button></Link></span></div>
     {msg && <p className="ok">{msg}</p>}{error && <p className="err">{error}</p>}
     <section className="card">
       {!rows ? <TableSkel head={["Client", "Package", "Sessions left", "Ends", ""]} rows={4} /> : rows.length === 0 ? <p className="empty">No clients assigned to you yet. Pick yourself as the trainer when you sell a training package.</p> : (

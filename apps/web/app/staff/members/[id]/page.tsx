@@ -46,6 +46,7 @@ function BiometricId({ person, canEdit, onSaved }: { person: Person; canEdit: bo
 export default function Profile() {
   const { id } = useParams<{ id: string }>();
   const isAdmin = useUser().role === "ADMIN";
+  const [receipt, setReceipt] = useState<string | null>(null);
   const [p, setP] = useState<Person | null>(null);
   const [err, setErr] = useState("");
   const [subs, setSubs] = useState<Sub[] | null>(null);
@@ -56,6 +57,7 @@ export default function Profile() {
     try { setP(await api(`/people/${id}`)); setSubs(await api(`/subscriptions?personId=${id}`)); } catch (e) { setErr(errText(e)); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("new") === "1") setAdding(true); }, []);
   if (err) return <div className="card"><h1>Member</h1><p className="err">{err}</p></div>;
   if (!p || !subs) return (<div role="status" aria-label="Loading" className="pf2">
     <section className="pf2-left">
@@ -121,7 +123,8 @@ export default function Profile() {
     <section className="pf2-right" aria-label="Memberships and activity">
       <div className="sec-head first"><h2>Memberships <span className="count">{subs.length}</span></h2>
         {!adding && p.status !== "archived" && <button className="gold" onClick={() => setAdding(true)}>New membership</button>}</div>
-      {adding && <NewMembership personId={id} onDone={() => { setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
+      {receipt && <p className="ok">Payment recorded. <a href={`/api/payments/${receipt}/invoice.pdf`} target="_blank" rel="noreferrer">Open receipt</a></p>}
+      {adding && <NewMembership personId={id} onDone={(paymentId) => { setReceipt(paymentId ?? null); setAdding(false); load(); }} onCancel={() => setAdding(false)} />}
       <ol className="tl">
         {sorted.map((s) => { const pr = LIVE.includes(s.status) ? progress(s) : null; return (
           <li key={s.id} id={"sub-" + s.id} className={"tl-item " + (DOT[s.status] ?? "past")}>
@@ -146,7 +149,7 @@ export default function Profile() {
   </>);
 }
 
-function NewMembership({ personId, onDone, onCancel }: { personId: string; onDone: () => void; onCancel: () => void }) {
+function NewMembership({ personId, onDone, onCancel }: { personId: string; onDone: (paymentId?: string | null) => void; onCancel: () => void }) {
   const m = useMembershipForm(personId);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,8 +157,8 @@ function NewMembership({ personId, onDone, onCancel }: { personId: string; onDon
     setError(""); setBusy(true);
     try {
       const r = await m.submit(personId);
-      if (r.paymentFailed) { setError("The membership was created but the payment wasn't recorded. Open the membership and record it there."); setBusy(false); setTimeout(onDone, 2500); return; }
-      onDone();
+      if (r.paymentFailed) { setError("The membership was created but the payment wasn't recorded. Open the membership and record it there."); setBusy(false); setTimeout(() => onDone(), 2500); return; }
+      onDone(r.paymentId);
     } catch (e) { setError(errText(e)); setBusy(false); }
   }
   return (<div className="panel-box reveal">
@@ -185,6 +188,8 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
   const [pay, setPay] = useState({ amount: "", method: "cash", reference: "" });
   const [adj, setAdj] = useState({ action: "extend", value: "", reason: "" });
   const [msg, setMsg] = useState(""); const [error, setError] = useState("");
+  const [taken, setTaken] = useState<string | null>(null);
+  const me = useUser();
   const load = useCallback(async () => { const x = await api<Detail>(`/subscriptions/${id}`); setD(x); setPay((p) => ({ ...p, amount: String(x.balanceDuePaise / 100) })); }, [id]);
   useEffect(() => { load(); }, [load]);
   if (!d) return null;
@@ -200,13 +205,14 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
     <h2>{d.packageName} <span className="pill">{d.status}</span></h2>
     <p>Price {money(d.priceFinalPaise)} · paid {money(d.paidPaise)} · balance due <strong>{money(d.balanceDuePaise)}</strong></p>
     {d.sessionsTotal != null && (<p>Sessions: <strong>{d.sessionsTotal - d.sessionsUsed} left</strong> of {d.sessionsTotal}
-      {d.status === "active" && <> <button className="ghost small" onClick={() => run(() => api(`/attendance/subscriptions/${id}/use-session`, "POST"), "Session used")}>Use a session</button></>}
+      {d.status === "active" && (isAdmin || d.trainerId === me.id) && <> <button className="ghost small" onClick={() => run(() => api(`/attendance/subscriptions/${id}/use-session`, "POST"), "Session used")}>Use a session</button></>}
       {d.sessionUses.length > 0 && <span className="mute"> · used on {d.sessionUses.map((u) => `${u.usedOn.slice(5, 10)}${u.source === "manual" ? " (by staff)" : ""}`).join(", ")}</span>}</p>)}
     {d.balanceDuePaise > 0 && d.status !== "cancelled" && (<div className="row">
       <div><label>Amount ₹</label><input type="number" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
       <div><label>Method</label><Pick value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>{[...METHODS.map((x) => x[0]), "other"].map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}</Pick></div>
       <div><label>Reference</label><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} /></div>
       <div style={{ alignSelf: "end" }}><button onClick={() => run(async () => { const r = await api<any>("/payments", "POST", { subscriptionId: id, amountPaise: rupeesToPaise(pay.amount), method: pay.method, reference: pay.reference || undefined });
+        setTaken(r.payment.id);
         if (r.gstinMissing) setMsg("Payment recorded. Set the studio GSTIN in Settings so invoices show it."); }, "Payment recorded, invoice issued")}>Record payment</button></div></div>)}
     {d.payments && (<><h2 style={{ marginTop: 16 }}>Payments</h2><table><tbody>{d.payments.map((x) => (<tr key={x.id}>
       <td>{x.invoice?.invoiceNumber}{x.status === "voided" && <> <span className="pill off">void</span></>}</td><td>{x.receivedAt.slice(0, 10)}{payNote(x.reference) && <div className="mute pnote">{payNote(x.reference)}</div>}</td><td>{money(x.amountPaise)}{x.refunds.length ? <span className="mute"> (refunded {money(x.refunds.reduce((s, r) => s + r.amountPaise, 0))})</span> : null}</td><td>{x.method}</td>
@@ -232,6 +238,7 @@ function SubscriptionPanel({ id, isAdmin, onChange }: { id: string; isAdmin: boo
         </div></div>);
     })()}
     {error && <p className="err">{error}</p>}{msg && <p className="ok">{msg}</p>}
+    {taken && <p><a href={`/api/payments/${taken}/invoice.pdf`} target="_blank" rel="noreferrer">Open receipt</a></p>}
     {(() => { const ev = d.events.filter((e) => e.action !== "legacy_import"); return ev.length > 0 && (<><h2 style={{ marginTop: 16 }}>History</h2>
       {ev.map((e) => { const w = eventText(e.action, e.reason); return <p key={e.id} className="mute">{fmtDate(e.at)} · {w.title}{w.note ? ` (${w.note})` : ""}</p>; })}</>); })()}
   </div>);
