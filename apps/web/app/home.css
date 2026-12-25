@@ -350,3 +350,6 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
   .finale-stick { flex-direction: column; justify-content: center; gap: 28px; }
   .finale-logo-m { display: block; width: min(72vw, 320px); height: auto; opacity: clamp(0, calc(var(--rv, 0) * 1.6 - .3), 1); transform: scale(calc(.9 + .1 * var(--rv, 0))); }
 }
+/* Hero tagline in the heavy serif of the title, and no scroll cue on phones */
+.hero-meta .tag { font: 800 clamp(22px, 2.3vw, 36px)/1.1 "Playfair Display", var(--f-serif); letter-spacing: -.005em; }
+@media (max-width: 759px) { .cue { display: none; } }
