@@ -102,10 +102,10 @@ describe("Phase 4: member website", () => {
     await b.agent.get(`/api/me/payments/${pay.payment.id}/invoice.pdf`).expect(404);
     await b.agent.post(`/api/me/payments/${pay.payment.id}/resend`).expect(404);
     await a.agent.post(`/api/me/payments/${pay.payment.id}/resend`).expect(200);
-    // The member gets in-app notices for the payment and the activation.
+    // The member gets an in-app notice for the payment.
     const n = (await a.agent.get("/api/me/notifications").expect(200)).body;
-    expect(n.unread).toBe(2);
-    expect(n.items.map((x: any) => x.type).sort()).toEqual(["membership", "payment"]);
+    expect(n.unread).toBe(1);
+    expect(n.items.map((x: any) => x.type).sort()).toEqual(["payment"]);
     await a.agent.post("/api/me/notifications/read").send({}).expect(200);
     expect((await a.agent.get("/api/me/notifications").expect(200)).body.unread).toBe(0);
     await admin.post(`/api/payments/${pay.payment.id}/void`).send({ reason: "entered twice" }).expect(200);
@@ -173,11 +173,11 @@ describe("Phase 4: member website", () => {
   it("profile: contact edits are logged, privacy toggles save, deletion archives and blocks login", async () => {
     const a = await member(11);
     const prof = (await a.agent.get("/api/me/profile").expect(200)).body;
-    expect(prof).toMatchObject({ fullName: "M 11", privacy: { profilePrivate: false, showNameOnScreen: false, leaderboardVisible: true } });
+    expect(prof).toMatchObject({ fullName: "M 11", privacy: { profilePrivate: false, showNameOnScreen: true, leaderboardVisible: true } });
     await a.agent.patch("/api/people/me/contact").send({ email: `new11${tag}@test.local` }).expect(200);
     expect(await prisma.auditLog.count({ where: { entityId: a.id, action: "member.contact_change" } })).toBe(1);
     const priv = (await a.agent.patch("/api/me/privacy").send({ profilePrivate: true, leaderboardVisible: false }).expect(200)).body;
-    expect(priv).toMatchObject({ profilePrivate: true, leaderboardVisible: false, showNameOnScreen: false });
+    expect(priv).toMatchObject({ profilePrivate: true, leaderboardVisible: false, showNameOnScreen: true });
     await a.agent.patch("/api/me/privacy").send({ profilePrivate: "yes" }).expect(400);
     expect((await a.agent.get("/api/me/studio").expect(200)).body.name).toBeTruthy();
     await a.agent.post("/api/me/request-deletion").send({ password: "wrong" }).expect(403);

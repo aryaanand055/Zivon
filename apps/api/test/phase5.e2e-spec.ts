@@ -75,7 +75,7 @@ describe("Phase 5: virtual gym display feed", () => {
   });
 
   it("the snapshot lists who is inside with no private details; names only if the member opted in", async () => {
-    const hidden = await person("hid", 3, "member", { member: { create: { memberCode: `T-${tag}-3` } } });
+    const hidden = await person("hid", 3, "member", { member: { create: { memberCode: `T-${tag}-3`, showNameOnScreen: false } } });
     const shown = await person("shw", 4, "member", { member: { create: { memberCode: `T-${tag}-4`, showNameOnScreen: true } } });
     const staffP = await prisma.person.findUniqueOrThrow({ where: { phone: ph(2) } });
     for (const p of [hidden, shown, staffP]) await sessionFor(p.id);
@@ -103,7 +103,7 @@ describe("Phase 5: virtual gym display feed", () => {
   });
 
   it("scans reach the live feed as check-in and check-out with only a discreet notice", async () => {
-    const m = await person("liv", 5, "member", { member: { create: { memberCode: `T-${tag}-5` } } });
+    const m = await person("liv", 5, "member", { member: { create: { memberCode: `T-${tag}-5`, showNameOnScreen: false } } });
     const got: ScreenEvent[] = [];
     const sub = svc.stream().subscribe((e) => got.push(e));
     const base = { sessionId: "11111111-1111-4111-8111-111111111111", personId: m.id, name: m.fullName, isStaff: false, at: new Date() };

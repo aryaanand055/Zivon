@@ -221,7 +221,7 @@ describe("Phase 6: rewards, character, store", () => {
     expect(c0).toMatchObject({ entrance: "walk", exit: "walk", level: 4 });
     expect(c0.owned.map((o: any) => o.id)).toContain(starter);
     await m.agent.put("/api/me/character/equip").send({ slot: "outfit", itemId: starter }).expect(200);
-    await m.agent.put("/api/me/character/appearance").send({ hair: "afro", face: "cool", skin: shared.SKINS[4] }).expect(200);
+    await m.agent.put("/api/me/character/appearance").send({ hair: "afro", face: "smirk", skin: shared.SKINS[4] }).expect(200);
     await m.agent.put("/api/me/character/appearance").send({ hair: "mullet" }).expect(400);
     await m.agent.put("/api/me/character/appearance").send({ skin: 12345 }).expect(400);
     const hoodie = await item({ type: "outfit", name: `Hoodie ${tag}`, payload: { top: "hoodie", topColor: shared.PALETTE[8], bottom: "joggers" }, coinPrice: 40 });
@@ -237,7 +237,7 @@ describe("Phase 6: rewards, character, store", () => {
     await m.agent.put("/api/me/character/equip").send({ slot: "exit", itemId: dance }).expect(400); // an entrance, not a departure
     const done = (await m.agent.put("/api/me/character/equip").send({ slot: "entrance", itemId: dance }).expect(200)).body;
     expect(done.entrance).toBe("dance");
-    expect(done.look).toMatchObject({ hair: "afro", face: "cool", skin: shared.SKINS[4], top: "hoodie", bottom: "joggers", accessories: ["cap"] });
+    expect(done.look).toMatchObject({ hair: "afro", face: "smirk", skin: shared.SKINS[4], top: "hoodie", bottom: "joggers", accessories: ["cap"] });
     const eq = (await m.agent.put("/api/me/character/equip").send({ slot: "outfit", itemId: null }).expect(200)).body;
     expect(eq.look.top).not.toBe("hoodie");
     // The entrance screen sees the same look, entrance and title.

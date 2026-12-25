@@ -145,7 +145,7 @@ describe("Phase 2: front desk, memberships, payments", () => {
     await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: gym.id, complimentary: true }).expect(403);
     await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: gym.id, discount: { type: "percent", value: 120 } }).expect(400);
     const sub = (await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: gym.id, discount: { type: "percent", value: 10 } }).expect(201)).body;
-    expect(sub).toMatchObject({ status: "pending", priceOriginalPaise: 100000, priceFinalPaise: 90000, gstRateBp: 1800 });
+    expect(sub).toMatchObject({ status: "active", priceOriginalPaise: 100000, priceFinalPaise: 90000, gstRateBp: 1800 });
     await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: gym.id }).expect(409); // overlap with itself
     await trainer.post("/api/subscriptions").send({ personId: m.id, packageId: yoga.id }).expect(409); // excluded by gym
     await admin.patch(`/api/packages/${gym.id}`).send({ pricePaise: 500000 }).expect(200);
@@ -168,10 +168,10 @@ describe("Phase 2: front desk, memberships, payments", () => {
     await trainer.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 200000, method: "cash" }).expect(400); // overpay
 
     const p1 = (await trainer.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 40000, method: "upi", reference: "UTR1" }).expect(201)).body;
-    expect(p1.subscriptionStatus).toBe("pending"); // 40000 < 59000 (50%)
+    expect(p1.subscriptionStatus).toBe("active"); // runs from its start date whatever has been paid
     expect(p1.invoice.invoiceNumber).toMatch(/^ZIV-\d{4}-\d{2}-\d{5}$/);
     const p2 = (await trainer.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 20000, method: "cash" }).expect(201)).body;
-    expect(p2.subscriptionStatus).toBe("active"); // 60000 >= 59000
+    expect(p2.subscriptionStatus).toBe("active");
     expect(p2.invoice.seq).toBe(p1.invoice.seq + 1);
     expect(p2.invoice).toMatchObject({ taxablePaise: 16949, cgstPaise: 1525, sgstPaise: 1526 });
     expect(p2.balanceDuePaise).toBe(58000);
@@ -188,11 +188,11 @@ describe("Phase 2: front desk, memberships, payments", () => {
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
     await stranger.agent.get(`/api/payments/${p1.payment.id}/invoice.pdf`).expect(403);
 
-    // voiding the second payment drops paid below 50%: membership goes back to pending, invoice number stays
+    // voiding the second payment raises the balance due; the membership keeps running, invoice number stays
     await trainer.post(`/api/payments/${p2.payment.id}/void`).send({ reason: "typo" }).expect(403);
-    await admin.post(`/api/payments/${p2.payment.id}/void`).send({ reason: "wrong amount" }).expect(200).then((r) => expect(r.body.membershipBackToPending).toBe(true));
+    await admin.post(`/api/payments/${p2.payment.id}/void`).send({ reason: "wrong amount" }).expect(200).then((r) => expect(r.body.membershipBackToPending).toBe(false));
     await admin.post(`/api/payments/${p2.payment.id}/void`).send({ reason: "again" }).expect(400);
-    expect((await admin.get(`/api/subscriptions/${sub.id}`)).body.status).toBe("pending");
+    expect((await admin.get(`/api/subscriptions/${sub.id}`)).body).toMatchObject({ status: "active", balanceDuePaise: 78000 });
 
     // pay again, then refund: any refund cancels the membership
     const p3 = (await admin.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 30000, method: "card" }).expect(201)).body;
@@ -202,7 +202,7 @@ describe("Phase 2: front desk, memberships, payments", () => {
     await admin.post(`/api/payments/${p3.payment.id}/refund`).send({ amountPaise: 5000, reason: "client left", notes: "cash returned" }).expect(201);
     const after = (await admin.get(`/api/subscriptions/${sub.id}`)).body;
     expect(after.status).toBe("cancelled");
-    expect(after.events.map((e: { action: string }) => e.action)).toEqual(expect.arrayContaining(["created", "activated", "deactivated_by_void", "cancelled_by_refund"]));
+    expect(after.events.map((e: { action: string }) => e.action)).toEqual(expect.arrayContaining(["created", "cancelled_by_refund"]));
     await admin.post("/api/payments").send({ subscriptionId: sub.id, amountPaise: 100, method: "cash" }).expect(400);
   });
 
