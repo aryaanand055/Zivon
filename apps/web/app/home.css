@@ -365,3 +365,9 @@ html.js:has(.zr:not(.go)) { overflow: hidden; }
   @keyframes mdrift { to { transform: translate3d(8vw, -6vh, 0) scale(1.08); } }
 }
 @media (prefers-reduced-motion: reduce) { .m-bg { animation: none; } }
+
+/* Coaches: text only, no photos (Arya, 2026-12-31). One centred column. */
+.coaches { display: block; max-width: 760px; margin-inline: auto; text-align: center; }
+.coaches .lede, .coaches .who { margin-inline: auto; }
+/* Phones: the whole word fits the screen width */
+@media (max-width: 759px) { .reel { font-size: 34vw; letter-spacing: -.03em; } }

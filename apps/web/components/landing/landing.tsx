@@ -5,7 +5,6 @@ import { Cursor } from "./cursor";
 import { Quotes } from "./quotes";
 import { RibbonsGL } from "./ribbons-gl";
 import { Manifesto } from "./manifesto";
-import { CoachStage } from "./coach-stage";
 import { startFill } from "./title-fill";
 import { startGlare } from "./title-glare";
 import { ServicesPin } from "./services-pin";
@@ -42,7 +41,7 @@ export function Landing() {
     });
     me().then((u) => setApp(home(u))).catch(() => setApp(null));
     // Entrances follow the scroll: each block's --rv goes 0 to 1 while its top moves from the bottom of the screen to the middle.
-    const reveals = Array.from(document.querySelectorAll<HTMLElement>(".reveal, .pin, .coach-fig, .zr-foot, .finale"));
+    const reveals = Array.from(document.querySelectorAll<HTMLElement>(".reveal, .pin, .zr-foot, .finale"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const prev = new Map<HTMLElement, string>();
     const reveal = () => { const vh = innerHeight; const tops = reveals.map((el) => el.getBoundingClientRect().top); reveals.forEach((el, i) => { const v = (still ? 1 : Math.min(1, Math.max(0, (vh - tops[i]) / (vh * 0.5)))).toFixed(3); if (prev.get(el) !== v) { prev.set(el, v); el.style.setProperty("--rv", v); } }); };
@@ -97,10 +96,6 @@ export function Landing() {
         <ServicesPin />
 
         <section id="coaches" className="block coaches" data-rk="3" aria-labelledby="h-coaches">
-          <div className="coach-fig" aria-hidden="false">
-            <span className="coach-word" aria-hidden="true">CERTIFIED</span>
-            <CoachStage />
-          </div>
           <Reveal className="anim-slide">
             <h2 id="h-coaches">We care for you</h2>
             <p className="lede">Every coach here is certified, and your success is our goal. Coaches study your body type, BMI and metabolism before they write a plan, so the plan fits you instead of the other way round.</p>
