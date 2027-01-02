@@ -35,13 +35,14 @@ function leave(id,exit){
  const v=known.get(id);if(!v)return;known.delete(id);
  const p=gym.people.get(id);if(p&&p.deskStaff)hasDesk=false;
  gym.checkOut(id,{exit:exit||v.exit||'walk'})}
+if(q.get('test')==='1'&&token)import('./testpanel.js').then(m=>m.mountTestPanel({arrive:(v,o)=>arrive(v,o),leave:(id,x)=>leave(id,x),milestone:id=>milestone(id),randomOptions}));
 function milestone(id){const p=gym.people.get(id);if(p)gym.fxAt(p.pos.x,p.pos.z,'confetti')}
 
 // Rebuild from the server's list: no replays, anyone missing leaves, anyone new just appears.
 function applySnapshot(s){
  studio=s.studioName;welcome=s.welcome;
  const now=new Set(s.people.map(p=>p.id));
- for(const id of [...known.keys()])if(!now.has(id))leave(id);
+ for(const id of [...known.keys()])if(!now.has(id)&&!id.startsWith('test-'))leave(id);
  for(const v of s.people)arrive(v,{quiet:true});
  // Characters that never found a spot are not tracked; those that left the data are gone already.
 }

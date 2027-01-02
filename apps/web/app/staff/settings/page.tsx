@@ -86,6 +86,7 @@ export default function Settings() {
       <input readOnly value={`${typeof window === "undefined" ? "" : window.location.origin}/display/${screenToken}`} onFocus={(e) => e.currentTarget.select()} aria-label="Entrance screen link" />
       <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <a href={`/display/${screenToken}`} target="_blank" rel="noreferrer"><button type="button" className="ghost">Open screen</button></a>
+        <a href={`/display/${screenToken}?test=1`} target="_blank" rel="noreferrer"><button type="button" className="ghost">Test celebrations</button></a>
         <button type="button" className="ghost" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/display/${screenToken}`).then(() => { setError(""); setMsg("Link copied"); })}>Copy link</button>
         <button type="button" className="ghost" onClick={() => { if (confirm("Make a new link? The screen using the old link will stop working until you open the new one.")) guard(async () => setScreenToken((await api("/display/link/regenerate", "POST")).token), "New link made. Open it on the entrance PC."); }}>Make a new link</button></p>
     </div>)}
