@@ -276,21 +276,21 @@ function Measurements({ personId }: { personId: string }) {
 function RewardsCard({ personId }: { personId: string }) {
   const [r, setR] = useState<any>(null);
   const [adj, setAdj] = useState(false);
-  const [f, setF] = useState({ kind: "coin", amount: "", reason: "" });
+  const [f, setF] = useState({ kind: "xp", amount: "", reason: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const load = useCallback(() => api(`/rewards/member/${personId}`).then(setR).catch(() => {}), [personId]);
   useEffect(() => { load(); }, [load]);
   if (!r) return null;
   const apply = async () => { setErr(""); setMsg(""); try { setR(await api("/rewards/manual", "POST", { personId, kind: f.kind, amount: Math.round(+f.amount), reason: f.reason })); setF({ ...f, amount: "", reason: "" }); setMsg("Saved"); } catch (e) { setErr(errText(e)); } };
-  return (<details className="fold"><summary>Rewards<small>Level {r.level} · {r.xp} XP · {r.coins} coins</small></summary><div className="in">
+  return (<details className="fold"><summary>Rewards<small>Level {r.level} · {r.xp} XP</small></summary><div className="in">
     <p className="num">Streak {r.streak.current} {r.streak.current === 1 ? "week" : "weeks"} (best {r.streak.longest}) · {r.visitTotal} rewarded visits</p>
-    {!adj ? <p><button className="ghost small" onClick={() => setAdj(true)}>Adjust coins or XP</button></p> : (<div className="panel-box reveal">
-      <div className="row"><div><label>Adjust</label><Pick value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="coin">Coins</option><option value="xp">XP</option></Pick></div>
+    {!adj ? <p><button className="ghost small" onClick={() => setAdj(true)}>Adjust XP</button></p> : (<div className="panel-box reveal">
+      <div className="row"><div><label>Adjust</label><Pick value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="xp">XP</option></Pick></div>
         <div><label>Amount (negative takes away)</label><input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div></div>
       <label>Reason (required, the member sees it)</label><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
       <p style={{ display: "flex", gap: 10 }}><button onClick={apply} disabled={!f.amount || Number(f.amount) === 0 || f.reason.trim().length < 3}>Apply</button><button className="ghost" onClick={() => setAdj(false)}>Cancel</button></p>
       {err && <p className="err">{err}</p>}</div>)}
     {msg && <p className="ok">{msg}</p>}
-    {r.recent.length > 0 && (<table><tbody>{r.recent.slice(0, 8).map((l: any) => (<tr key={l.id}><td className="num">{l.at.slice(0, 10)}</td><td>{l.reason}</td><td className="amt">{l.amount > 0 ? "+" : ""}{l.amount} {l.kind === "xp" ? "XP" : "coins"}</td></tr>))}</tbody></table>)}
+    {r.recent.length > 0 && (<table><tbody>{r.recent.slice(0, 8).map((l: any) => (<tr key={l.id}><td className="num">{l.at.slice(0, 10)}</td><td>{l.reason}</td><td className="amt">{l.amount > 0 ? "+" : ""}{l.amount} XP</td></tr>))}</tbody></table>)}
   </div></details>);
 }

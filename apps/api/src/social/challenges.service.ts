@@ -16,12 +16,11 @@ export const challengeSchema = z.object({
   target: z.number().int().min(1).max(100000),
   startDate: day, endDate: day,
   rewardXp: z.number().int().min(0).max(100000).default(0),
-  rewardCoins: z.number().int().min(0).max(100000).default(0),
 }).refine((c) => c.endDate >= c.startDate, { message: "End date can't be before the start", path: ["endDate"] })
-  .refine((c) => c.rewardXp + c.rewardCoins > 0, { message: "Give the challenge an XP or coin reward", path: ["rewardXp"] });
+  .refine((c) => c.rewardXp > 0, { message: "Give the challenge an XP reward", path: ["rewardXp"] });
 export const challengeEdit = z.object({ name: z.string().trim().min(3).max(80).optional(), description: z.string().trim().max(500).nullable().optional() });
 
-type C = { id: string; name: string; description: string | null; metric: string; target: number; startDate: Date; endDate: Date; rewardXp: number; rewardCoins: number; cancelledAt: Date | null; settledAt: Date | null };
+type C = { id: string; name: string; description: string | null; metric: string; target: number; startDate: Date; endDate: Date; rewardXp: number; cancelledAt: Date | null; settledAt: Date | null };
 export type ChallengeState = "upcoming" | "running" | "ended" | "cancelled";
 export function stateOf(c: Pick<C, "startDate" | "endDate" | "cancelledAt">, today = todayIst()): ChallengeState {
   if (c.cancelledAt) return "cancelled";
@@ -40,7 +39,7 @@ export class ChallengesService {
   }
 
   private shape(c: C, extra: object = {}) {
-    return { id: c.id, name: c.name, description: c.description, metric: c.metric, target: c.target, startDate: isoDate(c.startDate), endDate: isoDate(c.endDate), rewardXp: c.rewardXp, rewardCoins: c.rewardCoins, state: stateOf(c), settled: !!c.settledAt, ...extra };
+    return { id: c.id, name: c.name, description: c.description, metric: c.metric, target: c.target, startDate: isoDate(c.startDate), endDate: isoDate(c.endDate), rewardXp: c.rewardXp, state: stateOf(c), settled: !!c.settledAt, ...extra };
   }
 
   // ---- member side (A14) ----
@@ -161,15 +160,14 @@ export class ChallengesService {
         if (!won) continue;
         const key = `challenge:${id}`;
         if (await this.prisma.rewardLedger.count({ where: { personId: e.personId, key } })) { winners.push(e.personId); continue; }
-        const rows = [] as { personId: string; kind: "xp" | "coin"; amount: number; key: string; reasonCode: string; note: string }[];
+        const rows = [] as { personId: string; kind: "xp"; amount: number; key: string; reasonCode: string; note: string }[];
         if (c.rewardXp) rows.push({ personId: e.personId, kind: "xp", amount: c.rewardXp, key, reasonCode: "award", note: c.name });
-        if (c.rewardCoins) rows.push({ personId: e.personId, kind: "coin", amount: c.rewardCoins, key, reasonCode: "award", note: c.name });
         await this.prisma.rewardLedger.createMany({ data: rows });
         winners.push(e.personId);
       }
       for (const pid of winners) {
         await this.rewards.reconcile(pid);
-        const bits = [c.rewardXp && `${c.rewardXp} XP`, c.rewardCoins && `${c.rewardCoins} coins`].filter(Boolean).join(" and ");
+        const bits = `${c.rewardXp} XP`;
         await this.notes.notify({ personId: pid, type: "challenge", link: "/member/challenges", dedupeKey: `chw:${id}:${pid}`, title: `You completed ${c.name}`, body: `You earned ${bits}.` });
       }
       for (const e of c.entries) if (!winners.includes(e.personId))

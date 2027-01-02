@@ -16,7 +16,6 @@ export const variantSchema = z.object({
   sku: z.string().trim().min(2).max(40).regex(/^[A-Za-z0-9._-]+$/, "SKU can use letters, numbers, dot, dash and underscore"),
   label: z.string().trim().min(1).max(60),
   pricePaise: money,
-  coinPrice: z.number().int().min(1).max(1_000_000).nullable().optional(),
   stock: z.number().int().min(0).max(100_000).optional(),
   lowStockAt: z.number().int().min(0).max(1000).optional(),
 });
@@ -56,7 +55,7 @@ export class MerchService {
     const p = await this.prisma.$transaction(async (tx) => {
       const prod = await tx.merchProduct.create({
         data: { name: b.name, description: b.description ?? null, sortOrder: (max._max.sortOrder ?? 0) + 1,
-          variants: { create: b.variants.map((v) => ({ sku: v.sku.toUpperCase(), label: v.label, pricePaise: v.pricePaise, coinPrice: v.coinPrice ?? null, stock: v.stock ?? 0, lowStockAt: v.lowStockAt ?? 3 })) } },
+          variants: { create: b.variants.map((v) => ({ sku: v.sku.toUpperCase(), label: v.label, pricePaise: v.pricePaise, stock: v.stock ?? 0, lowStockAt: v.lowStockAt ?? 3 })) } },
         include: { variants: true },
       });
       for (const v of prod.variants) if (v.stock > 0) await tx.merchStockMove.create({ data: { variantId: v.id, delta: v.stock, kind: "restock", note: "Opening stock", staffId: actor } });
@@ -81,7 +80,7 @@ export class MerchService {
     if (!(await this.prisma.merchProduct.findUnique({ where: { id: productId } }))) throw new NotFoundException({ code: "NOT_FOUND", message: "Product not found" });
     await this.assertSkusFree([b.sku.toUpperCase()]);
     const v = await this.prisma.$transaction(async (tx) => {
-      const v = await tx.merchVariant.create({ data: { productId, sku: b.sku.toUpperCase(), label: b.label, pricePaise: b.pricePaise, coinPrice: b.coinPrice ?? null, stock: b.stock ?? 0, lowStockAt: b.lowStockAt ?? 3 } });
+      const v = await tx.merchVariant.create({ data: { productId, sku: b.sku.toUpperCase(), label: b.label, pricePaise: b.pricePaise, stock: b.stock ?? 0, lowStockAt: b.lowStockAt ?? 3 } });
       if (v.stock > 0) await tx.merchStockMove.create({ data: { variantId: v.id, delta: v.stock, kind: "restock", note: "Opening stock", staffId: actor } });
       return v;
     });
@@ -95,7 +94,7 @@ export class MerchService {
     if (b.sku) { b.sku = b.sku.toUpperCase(); await this.assertSkusFree([b.sku], id); }
     // Old orders keep their own snapshot of name and price, so editing is safe.
     const v = await this.prisma.merchVariant.update({ where: { id }, data: b });
-    await this.audit.log({ actorId: actor, action: "merch.variant_update", entityType: "merch_variant", entityId: id, before: { pricePaise: before.pricePaise, coinPrice: before.coinPrice, active: before.active }, after: b, ip });
+    await this.audit.log({ actorId: actor, action: "merch.variant_update", entityType: "merch_variant", entityId: id, before: { pricePaise: before.pricePaise, active: before.active }, after: b, ip });
     return v;
   }
 
@@ -141,7 +140,7 @@ export class MerchService {
       if (!NEXT[o.status]?.includes(status)) throw new BadRequestException({ code: "BAD_STATUS", message: `An order that is ${o.status} can't be set to ${status}` });
       const done = await tx.merchOrder.update({ where: { id }, data: { status, ...(status === "ready" ? { readyAt: new Date() } : {}), ...(status === "collected" ? { closedAt: new Date() } : {}) } });
       if (status === "ready")
-        await this.notes.notify({ personId: o.personId, type: "merch", link: "/member/rewards?tab=orders", dedupeKey: `merch-ready:${id}`, title: `${o.lines[0]?.name ?? "Your order"} is ready`, body: `Order ${orderNo(o.number)} is waiting at the front desk.` }, tx);
+        await this.notes.notify({ personId: o.personId, type: "merch", link: "/member/orders", dedupeKey: `merch-ready:${id}`, title: `${o.lines[0]?.name ?? "Your order"} is ready`, body: `Order ${orderNo(o.number)} is waiting at the front desk.` }, tx);
       return done;
     });
     await this.audit.log({ actorId: actor, action: "merch.order_status", entityType: "merch_order", entityId: id, after: { status }, ip });
@@ -172,7 +171,7 @@ export class MerchService {
       await tx.memberStats.updateMany({ where: { personId: o.personId }, data: { coinBalance: sum._sum.amount ?? 0 } });
     }
     const done = await tx.merchOrder.update({ where: { id }, data: { status: "cancelled", closedAt: new Date(), cancelReason: reason } });
-    await this.notes.notify({ personId: o.personId, type: "merch", link: "/member/rewards?tab=orders", dedupeKey: `merch-cancel:${id}`, title: `Order ${orderNo(o.number)} was cancelled`, body: o.coins > 0 ? `${o.coins} coins were returned to you.` : "The front desk can tell you more." }, tx);
+    await this.notes.notify({ personId: o.personId, type: "merch", link: "/member/orders", dedupeKey: `merch-cancel:${id}`, title: `Order ${orderNo(o.number)} was cancelled`, body: o.coins > 0 ? `${o.coins} coins were returned to you.` : "The front desk can tell you more." }, tx);
     return done;
   }
 
@@ -219,41 +218,15 @@ export class MerchService {
 
   // ---------- member side (A13, A15) ----------
   async catalogue(personId: string) {
-    const [products, stats] = await Promise.all([
-      this.prisma.merchProduct.findMany({ where: { active: true }, include: { variants: { where: { active: true }, orderBy: { createdAt: "asc" } } }, orderBy: [{ sortOrder: "asc" }] }),
-      this.prisma.memberStats.findUnique({ where: { personId } }),
-    ]);
-    const coins = stats?.coinBalance ?? 0;
+    const products = await this.prisma.merchProduct.findMany({ where: { active: true }, include: { variants: { where: { active: true }, orderBy: { createdAt: "asc" } } }, orderBy: [{ sortOrder: "asc" }] });
     return {
-      coins,
       products: products.filter((p) => p.variants.length).map((p) => ({
         id: p.id, name: p.name, description: p.description,
         variants: p.variants.map((v) => ({
-          id: v.id, label: v.label, pricePaise: v.pricePaise, coinPrice: v.coinPrice, inStock: v.stock > 0, lowStock: v.stock > 0 && v.stock <= v.lowStockAt,
-          canRedeem: v.coinPrice != null && v.stock > 0 && coins >= v.coinPrice, tooExpensive: v.coinPrice != null && v.stock > 0 && coins < v.coinPrice,
+          id: v.id, label: v.label, pricePaise: v.pricePaise, inStock: v.stock > 0, lowStock: v.stock > 0 && v.stock <= v.lowStockAt,
         })),
       })),
     };
-  }
-
-  async redeem(personId: string, variantId: string, ip?: string) {
-    const out = await this.prisma.$transaction(async (tx) => {
-      // Same lock as the rewards engine and the digital store.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"rewards:" + personId}))`;
-      const v = await tx.merchVariant.findUnique({ where: { id: variantId }, include: { product: true } });
-      if (!v || !v.active || !v.product.active || v.coinPrice == null) throw new NotFoundException({ code: "NOT_FOUND", message: "That item can't be redeemed with coins" });
-      const sums = await tx.rewardLedger.aggregate({ where: { personId, kind: "coin" }, _sum: { amount: true } });
-      const balance = sums._sum.amount ?? 0;
-      if (balance < v.coinPrice) throw new BadRequestException({ code: "NOT_ENOUGH_COINS", message: `You need ${v.coinPrice - balance} more coins` });
-      const name = `${v.product.name} (${v.label})`;
-      const order = await tx.merchOrder.create({ data: { number: await nextCounter(tx, "merch_order"), personId, kind: "coins", coins: v.coinPrice, createdBy: personId, lines: { create: [{ variantId: v.id, name, qty: 1, unitPaise: v.pricePaise, unitCoins: v.coinPrice }] } } });
-      await this.takeStock(tx, [{ variantId: v.id, qty: 1, name }], order.id, "reserve", null);
-      await tx.rewardLedger.create({ data: { personId, kind: "coin", amount: -v.coinPrice, key: `merch:${order.id}`, reasonCode: "purchase", note: name } });
-      await tx.memberStats.updateMany({ where: { personId }, data: { coinBalance: balance - v.coinPrice } });
-      return { orderId: order.id, label: orderNo(order.number), item: name, coinsLeft: balance - v.coinPrice };
-    });
-    await this.audit.log({ actorId: personId, action: "merch.redeem", entityType: "merch_order", entityId: out.orderId, after: out, ip });
-    return out;
   }
 
   /** A15: merchandise orders and digital-store purchases, newest first. */

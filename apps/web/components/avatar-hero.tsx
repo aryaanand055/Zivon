@@ -11,7 +11,7 @@ const POSES = ["wave", "flex", "dance", "jump"];
 
 export interface HeroProps {
   name: string; memberCode: string; lastVisitAt: string | null; look: Record<string, unknown> | null;
-  level: number; xpPct: number; coins: number; streak: number; membershipBig: number | null; membershipUnit: string;
+  level: number; xpPct: number; streak: number; membershipBig: number | null; membershipUnit: string;
 }
 
 /** The member's own character, standing in gold light. Tap it for a pose. */
@@ -51,8 +51,6 @@ export function AvatarHero(p: HeroProps) {
             <b>{p.membershipBig == null ? "–" : <CountUp value={p.membershipBig} />}</b><span>{p.membershipBig == null ? "no active plan" : p.membershipUnit}</span></Link>
           <Link className="chip-glass r t1" href="/member/rewards" onClick={(e) => e.stopPropagation()}>
             <b><CountUp value={p.streak} /></b><span>week streak</span></Link>
-          <Link className="chip-glass r t2" href="/member/rewards" onClick={(e) => e.stopPropagation()}>
-            <b><CountUp value={p.coins} /></b><span>coins</span></Link>
         </div>
         <div className="badge">Level {p.level}</div>
       </div>

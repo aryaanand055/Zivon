@@ -1,4 +1,4 @@
-// Starting catalog for the digital store. Admins edit it in Store admin; it is only created when the catalog is empty.
+// Starting catalog of cosmetics and animations. Every item unlocks by level (or visits / streak); nothing is bought. Admins edit it in Unlocks admin; it is only created when the catalog is empty.
 type Seed = { type: string; name: string; payload: Record<string, unknown>; price: number; minLevel?: number; gating?: { type: string; value: number }; stock?: number; isDefault?: boolean; description?: string };
 const outfit = (name: string, payload: Record<string, unknown>, price: number, extra: Partial<Seed> = {}): Seed => ({ type: "outfit", name, payload: { dress: "none", topDesign: "none", ...payload }, price, ...extra });
 
@@ -50,3 +50,6 @@ export const CATALOG_SEED: Seed[] = [
   { type: "badge", name: "Star", payload: { text: "★ Star" }, price: 120 },
   { type: "badge", name: "Lightning", payload: { text: "⚡ Fast" }, price: 160 },
 ];
+
+/** The old coin price of an item decides the level it now unlocks at. Same tiers as the migration that converted the live catalog. */
+export const levelForPrice = (price: number): number | null => (price <= 0 ? null : price <= 100 ? 2 : price <= 200 ? 3 : price <= 300 ? 4 : price <= 400 ? 5 : price <= 500 ? 6 : price <= 800 ? 8 : 10);

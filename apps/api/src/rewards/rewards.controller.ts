@@ -19,13 +19,11 @@ export class MeRewardsController {
   @Get("character") character(@CurrentUser() u: AuthUser) { return this.chars.character(u.id); }
   @Put("character/appearance") appearance(@CurrentUser() u: AuthUser, @Body() b: unknown) { return this.chars.setAppearance(u.id, parse(appearanceSchema, b)); }
   @Put("character/equip") equip(@CurrentUser() u: AuthUser, @Body() b: unknown) { return this.chars.equip(u.id, parse(equipSchema, b)); }
-  @Get("store") store(@CurrentUser() u: AuthUser) { return this.chars.store(u.id); }
-  @Post("store/:id/buy") @HttpCode(200) buy(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Req() req: Request) { return this.chars.buy(u.id, id, req.ip); }
 }
 
-const ruleBody = z.object({ xp: z.number().int().min(0).max(1_000_000), coins: z.number().int().min(0).max(1_000_000), config: z.unknown().optional() });
+const ruleBody = z.object({ xp: z.number().int().min(0).max(1_000_000), config: z.unknown().optional() });
 const achBody = z.object({ name: z.string().trim().min(2).max(60), description: z.string().trim().min(2).max(160), ruleType: z.enum(["visits", "streak_weeks", "level"]), threshold: z.number().int().min(1).max(100000), active: z.boolean().optional() });
-const manualBody = z.object({ personId: z.string().uuid(), kind: z.enum(["xp", "coin"]), amount: z.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, "Amount can't be zero"), reason: z.string().trim().min(3).max(200) });
+const manualBody = z.object({ personId: z.string().uuid(), kind: z.literal("xp"), amount: z.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, "Amount can't be zero"), reason: z.string().trim().min(3).max(200) });
 
 /** Rewards settings (B16): admins only. */
 @Roles("ADMIN") @Controller("rewards")
@@ -41,7 +39,7 @@ export class RewardsAdminController {
     const schema = RULE_SCHEMAS[code as RuleCode].config;
     const config = schema ? parse(schema as z.ZodType, b.config) : null;
     const before = (await this.rewards.rules())[code as RuleCode];
-    await this.prisma.rewardRule.upsert({ where: { code }, create: { code, xp: b.xp, coins: b.coins, configJson: (config ?? undefined) as never }, update: { xp: b.xp, coins: b.coins, configJson: (config ?? undefined) as never } });
+    await this.prisma.rewardRule.upsert({ where: { code }, create: { code, xp: b.xp, configJson: (config ?? undefined) as never }, update: { xp: b.xp, configJson: (config ?? undefined) as never } });
     await this.audit.log({ actorId: u.id, action: "rewards.rule_change", entityType: "reward_rule", entityId: code, before, after: { ...b, config }, ip: req.ip });
     return (await this.rewards.rules())[code as RuleCode];
   }
@@ -76,7 +74,7 @@ export class RewardsAdminController {
     const row = await this.prisma.rewardLedger.create({ data: { personId: b.personId, kind: b.kind, amount: b.amount, key: `manual:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, reasonCode: "manual", note: b.reason, createdBy: u.id } });
     await this.rewards.reconcile(b.personId, { announce: false });
     await this.audit.log({ actorId: u.id, action: "rewards.manual", entityType: "person", entityId: b.personId, after: { kind: b.kind, amount: b.amount, reason: b.reason, ledgerId: row.id }, ip: req.ip });
-    await this.notes.notify({ personId: b.personId, type: "achievement", link: "/member/rewards", title: `${b.amount > 0 ? "+" : ""}${b.amount} ${b.kind === "xp" ? "XP" : "coins"}: ${b.reason}` });
+    await this.notes.notify({ personId: b.personId, type: "achievement", link: "/member/rewards", title: `${b.amount > 0 ? "+" : ""}${b.amount} XP: ${b.reason}` });
     return this.rewards.summary(b.personId);
   }
 

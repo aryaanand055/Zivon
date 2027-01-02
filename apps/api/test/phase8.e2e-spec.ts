@@ -22,15 +22,13 @@ describe("Phase 8: merchandise", () => {
     const a = request.agent(app.getHttpServer()); await a.post("/api/auth/login").send({ identifier: ph(n), password: PW }).expect(200);
     return a;
   };
-  const member = async (n: number, coins = 0) => {
+  const member = async (n: number) => {
     const r = await admin.post("/api/people/members").send({ fullName: `M ${n}`, phone: ph(n), dob: "1990-01-01", biometricConsent: true }).expect(201);
     ids.push(r.body.id);
     await prisma.credential.update({ where: { personId: r.body.id }, data: { passwordHash: await bcrypt.hash(PW, 4), mustChangePassword: false } });
-    if (coins) { await prisma.rewardLedger.create({ data: { personId: r.body.id, kind: "coin", amount: coins, key: `manual:t${n}`, reasonCode: "manual" } }); await prisma.memberStats.upsert({ where: { personId: r.body.id }, create: { personId: r.body.id, coinBalance: coins }, update: { coinBalance: coins } }); }
     const agent = request.agent(app.getHttpServer()); await agent.post("/api/auth/login").send({ identifier: ph(n), password: PW }).expect(200);
     return { id: r.body.id as string, agent };
   };
-  const coinSum = async (id: string) => (await prisma.rewardLedger.aggregate({ where: { personId: id, kind: "coin" }, _sum: { amount: true } }))._sum.amount ?? 0;
   const stockOf = async (id: string) => (await prisma.merchVariant.findUniqueOrThrow({ where: { id } })).stock;
 
   beforeAll(async () => {
@@ -61,8 +59,8 @@ describe("Phase 8: merchandise", () => {
   let M: string, S: string, L: string;
   it("admin creates a product with variants; trainers can't", async () => {
     const body = { name: `Tee ${tag}`, variants: [
-      { sku: `T${tag}-M`, label: "M / Black", pricePaise: 59900, coinPrice: 500, stock: 2 },
-      { sku: `T${tag}-L`, label: "L / Black", pricePaise: 59900, coinPrice: null, stock: 5 }] };
+      { sku: `T${tag}-M`, label: "M / Black", pricePaise: 59900, stock: 2 },
+      { sku: `T${tag}-L`, label: "L / Black", pricePaise: 59900, stock: 5 }] };
     await trainer.post("/api/merch/products").send(body).expect(403);
     const r = await admin.post("/api/merch/products").send(body).expect(201);
     [M, L] = [r.body.variants.find((v: any) => v.label.startsWith("M")).id, r.body.variants.find((v: any) => v.label.startsWith("L")).id];
@@ -77,45 +75,14 @@ describe("Phase 8: merchandise", () => {
     expect(await stockOf(L)).toBe(8);
   });
 
-  it("coin redemption reserves stock, spends coins, and cancel returns both", async () => {
-    const m = await member(10, 600);
+  it("members see the shelf with cash prices only; coin redemption is gone", async () => {
+    const m = await member(10);
     const cat = await m.agent.get("/api/me/merch").expect(200);
-    expect(cat.body.coins).toBe(600);
-    await m.agent.post(`/api/me/merch/${L}/redeem`).expect(404); // no coin price
-    const r = await m.agent.post(`/api/me/merch/${M}/redeem`).expect(200);
-    expect(r.body.coinsLeft).toBe(100);
-    expect(await stockOf(M)).toBe(1); expect(await coinSum(m.id)).toBe(100);
-    await m.agent.post(`/api/me/merch/${M}/redeem`).expect(400); // not enough coins
-    const orders = (await admin.get("/api/merch/orders?status=created").expect(200)).body.filter((o: any) => o.personId === m.id);
-    expect(orders).toHaveLength(1);
-    await admin.post(`/api/merch/orders/${r.body.orderId}/status`).send({ status: "ready" }).expect(200);
-    const notes = await m.agent.get("/api/me/notifications").expect(200);
-    expect(JSON.stringify(notes.body)).toContain("is ready");
-    await admin.post(`/api/merch/orders/${r.body.orderId}/cancel`).send({ reason: "changed mind" }).expect(200);
-    expect(await stockOf(M)).toBe(2); expect(await coinSum(m.id)).toBe(600);
-    expect((await prisma.memberStats.findUniqueOrThrow({ where: { personId: m.id } })).coinBalance).toBe(600);
-    const mine = await m.agent.get("/api/me/orders").expect(200);
-    expect(mine.body[0]).toMatchObject({ status: "cancelled", coins: 500 });
-  });
-
-  it("the last unit goes to only one of two members", async () => {
-    await prisma.merchVariant.update({ where: { id: M }, data: { stock: 1 } });
-    const a = await member(11, 500), b = await member(12, 500);
-    const res = await Promise.all([a.agent.post(`/api/me/merch/${M}/redeem`), b.agent.post(`/api/me/merch/${M}/redeem`)]);
-    expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
-    expect(await stockOf(M)).toBe(0);
-    const loser = res[0].status === 409 ? a : b;
-    expect(await coinSum(loser.id)).toBe(500);
-    await prisma.merchVariant.update({ where: { id: M }, data: { stock: 2 } });
-  });
-
-  it("collected orders can't be cancelled by staff; order flow moves forward only", async () => {
-    const m = await member(13, 500);
-    const r = await m.agent.post(`/api/me/merch/${M}/redeem`).expect(200);
-    await admin.post(`/api/merch/orders/${r.body.orderId}/status`).send({ status: "preparing" }).expect(200);
-    await admin.post(`/api/merch/orders/${r.body.orderId}/status`).send({ status: "collected" }).expect(200);
-    await admin.post(`/api/merch/orders/${r.body.orderId}/status`).send({ status: "ready" }).expect(400);
-    await admin.post(`/api/merch/orders/${r.body.orderId}/cancel`).send({ reason: "too late" }).expect(400);
+    expect(cat.body.coins).toBeUndefined();
+    const v = cat.body.products.flatMap((p: any) => p.variants).find((x: any) => x.id === L);
+    expect(v).toMatchObject({ pricePaise: 59900, inStock: true });
+    expect(v.coinPrice).toBeUndefined();
+    await m.agent.post(`/api/me/merch/${L}/redeem`).expect(404);
   });
 
   it("Record sale makes order, payment and GST receipt in one step; void puts stock back", async () => {

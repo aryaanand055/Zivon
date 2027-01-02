@@ -56,7 +56,7 @@ export default function Character() {
   };
   const types = TYPE_ORDER.filter((t) => t !== "animation" && (c.owned.some((o) => o.type === t) || c.locked.some((o) => o.type === t)));
   return (<>
-    <div className="page-head"><h1>My character</h1><Link href="/member/rewards">Get more in the store</Link></div>
+    <div className="page-head"><h1>My character</h1><Link href="/member/rewards">See what unlocks next</Link></div>
     {err && <p className="err" role="alert">{err}</p>}
     <div className="cp">
       <div className="cp-stage">
@@ -90,14 +90,14 @@ export default function Character() {
                   <li key={i.id} className="m-item"><span className="t">{i.name}</span>
                     <button className={isOn(i) ? "small" : "ghost small"} aria-pressed={isOn(i)} onClick={() => toggle(i)}>{isOn(i) ? "Remove" : "Wear"}</button></li>))}
                 {c.locked.filter((o) => o.type === t).map((i) => (
-                  <li key={i.id} className="m-item" style={{ opacity: .7 }}><div><span className="t">{i.name}</span><div className="mute">{i.soldOut ? "Sold out" : i.lockedBy ?? (i.coinPrice ? `${i.coinPrice} coins in the store` : "Free in the store")}</div></div><span className="pill off">Locked</span></li>))}
+                  <li key={i.id} className="m-item" style={{ opacity: .7 }}><div><span className="t">{i.name}</span><div className="mute">{i.lockedBy ?? "Keep training to unlock"}</div></div><span className="pill off">Locked</span></li>))}
               </ul>
             </div>))}
           <p className="mute">Accessories: up to 3 at a time.</p>
         </>)}
         {tab === "moves" && (
           <div className="card">
-            <p className="mute" style={{ marginTop: 0 }}>What everyone sees on the entrance screen when you arrive and leave. Unlock more in the store.</p>
+            <p className="mute" style={{ marginTop: 0 }}>What everyone sees on the entrance screen when you arrive and leave. Keep earning XP to unlock more.</p>
             <label htmlFor="ent">Entrance</label>
             <Select id="ent" value={anims.find((o) => o.payload.entrance === c.entrance)?.id ?? ""} onChange={(e) => equip("entrance", e.target.value)}>
               {anims.filter((o) => o.payload.entrance).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>

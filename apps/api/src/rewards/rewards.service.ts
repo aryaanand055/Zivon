@@ -51,7 +51,7 @@ export class RewardsService {
   async rules(): Promise<Record<RuleCode, Rule>> {
     const rows = await this.prisma.rewardRule.findMany();
     const out = { ...DEFAULT_RULES } as Record<RuleCode, Rule>;
-    for (const r of rows) if ((RULE_CODES as string[]).includes(r.code)) out[r.code as RuleCode] = { ...DEFAULT_RULES[r.code as RuleCode], xp: r.xp, coins: r.coins, config: r.configJson ?? DEFAULT_RULES[r.code as RuleCode].config };
+    for (const r of rows) if ((RULE_CODES as string[]).includes(r.code)) out[r.code as RuleCode] = { ...DEFAULT_RULES[r.code as RuleCode], xp: r.xp, config: r.configJson ?? DEFAULT_RULES[r.code as RuleCode].config };
     return out;
   }
 
@@ -76,11 +76,11 @@ export class RewardsService {
     const st = computeStreaks(days, holidays, today, cfg.targetDays, cfg.freezes);
 
     // What each automatic key should be worth right now (value null = not earned).
-    const want = new Map<string, { xp: number; coins: number }>();
-    for (const d of days) want.set(`visit:${d}`, { xp: rules.visit.xp, coins: rules.visit.coins });
-    for (const w of st.metWeeks) want.set(`week:${w}`, { xp: rules.weekly_streak.xp, coins: rules.weekly_streak.coins });
-    for (const s of (rules.visit_milestone.config.steps as Step[])) if (days.length >= s.at) want.set(`vm:${s.at}`, { xp: s.xp, coins: s.coins });
-    for (const s of (rules.streak_milestone.config.steps as Step[])) if (st.longest >= s.at) want.set(`sm:${s.at}`, { xp: s.xp, coins: s.coins });
+    const want = new Map<string, { xp: number }>();
+    for (const d of days) want.set(`visit:${d}`, { xp: rules.visit.xp });
+    for (const w of st.metWeeks) want.set(`week:${w}`, { xp: rules.weekly_streak.xp });
+    for (const s of (rules.visit_milestone.config.steps as Step[])) if (days.length >= s.at) want.set(`vm:${s.at}`, { xp: s.xp });
+    for (const s of (rules.streak_milestone.config.steps as Step[])) if (st.longest >= s.at) want.set(`sm:${s.at}`, { xp: s.xp });
 
     const credited: string[] = [];
     const result = await this.prisma.$transaction(async (tx) => {
@@ -98,10 +98,11 @@ export class RewardsService {
       const keys = new Set<string>([...want.keys(), ...[...per.keys()].map((k) => k.split("|")[1])]);
       const writes: Prisma.RewardLedgerCreateManyInput[] = [];
       for (const key of keys) {
-        for (const kind of ["xp", "coin"] as const) {
+        // XP only. Old coin rows stay in the ledger as history and are never touched again.
+        for (const kind of ["xp"] as const) {
           const e = per.get(`${kind}|${key}`) ?? { net: 0, base: null };
           const w = want.get(key);
-          const rule = w ? (kind === "xp" ? w.xp : w.coins) : 0;
+          const rule = w ? w.xp : 0;
           // An amount that was already credited keeps its value even if the rule changed since.
           const expected = w ? (e.base ?? rule) : 0;
           const delta = expected - e.net;
@@ -114,12 +115,11 @@ export class RewardsService {
       if (writes.length) await tx.rewardLedger.createMany({ data: writes });
       const sums = await tx.rewardLedger.groupBy({ by: ["kind"], where: { personId }, _sum: { amount: true } });
       const xp = sums.find((s) => s.kind === "xp")?._sum.amount ?? 0;
-      const coins = sums.find((s) => s.kind === "coin")?._sum.amount ?? 0;
       const prevLevel = (await tx.memberStats.findUnique({ where: { personId } }))?.level ?? 1;
       const stats = await tx.memberStats.upsert({
         where: { personId },
-        create: { personId, xpTotal: xp, level: levelFromXp(xp), coinBalance: coins, currentStreakWeeks: st.current, longestStreakWeeks: st.longest, visitTotal: days.length },
-        update: { xpTotal: xp, level: levelFromXp(xp), coinBalance: coins, currentStreakWeeks: st.current, longestStreakWeeks: st.longest, visitTotal: days.length },
+        create: { personId, xpTotal: xp, level: levelFromXp(xp), currentStreakWeeks: st.current, longestStreakWeeks: st.longest, visitTotal: days.length },
+        update: { xpTotal: xp, level: levelFromXp(xp), currentStreakWeeks: st.current, longestStreakWeeks: st.longest, visitTotal: days.length },
       });
       const newly = await this.checkAchievements(tx, personId, stats);
       return { stats, newly, levelUp: stats.level > prevLevel ? stats.level : null };
@@ -170,10 +170,10 @@ export class RewardsService {
     const sessions = await this.prisma.attendanceSession.findMany({ where: { personId, status: { not: "voided" }, isFirstOfDay: true, rewardEligible: true }, select: { day: true } });
     const days = [...new Set(sessions.map((s) => isoDate(s.day)))];
     const st = computeStreaks(days, new Set(holidayRows.map((h) => isoDate(h.date))), todayIst(), cfg.targetDays, cfg.freezes);
-    const ledger = await this.prisma.rewardLedger.findMany({ where: { personId }, orderBy: { createdAt: "desc" }, take: 30 });
+    const ledger = await this.prisma.rewardLedger.findMany({ where: { personId, kind: "xp" }, orderBy: { createdAt: "desc" }, take: 30 });
     const floor = xpForLevel(stats.level), next = xpForLevel(stats.level + 1);
     return {
-      xp: stats.xpTotal, level: stats.level, xpIntoLevel: stats.xpTotal - floor, xpForNextLevel: next - floor, coins: stats.coinBalance,
+      xp: stats.xpTotal, level: stats.level, xpIntoLevel: stats.xpTotal - floor, xpForNextLevel: next - floor,
       visitTotal: stats.visitTotal,
       streak: { current: stats.currentStreakWeeks, longest: stats.longestStreakWeeks, weekVisits: st.weekVisits, target: cfg.targetDays, freezesLeft: st.freezesLeft, freezesPerWeek: cfg.freezes },
       recent: ledger.map((l) => ({ id: l.id, kind: l.kind, amount: l.amount, reason: describeKey(l.key, l.reasonCode, l.note), at: l.createdAt })),
@@ -196,6 +196,6 @@ export class RewardsService {
 export function describeKey(key: string, code: string, note?: string | null): string {
   const [kind, rest] = [key.split(":")[0], key.split(":").slice(1).join(":")];
   const base = kind === "visit" ? `Visit on ${rest}` : kind === "week" ? `Weekly streak, week of ${rest}` : kind === "vm" ? `${rest} visits reached` : kind === "sm" ? `${rest}-week streak reached`
-    : kind === "challenge" ? "Challenge reward" : kind === "purchase" ? "Store purchase" : kind === "manual" ? (note || "Adjusted by the studio") : key;
+    : kind === "challenge" ? "Challenge reward" : kind === "manual" ? (note || "Adjusted by the studio") : key;
   return code === "reversal" ? `Reversed: ${base}` : code === "restore" ? `Restored: ${base}` : base;
 }

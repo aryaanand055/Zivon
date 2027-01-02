@@ -226,13 +226,13 @@ export class ReportsService {
 
   async rewards(p: Period): Promise<Report> {
     const { start, end } = this.bounds(p);
-    const g = await this.prisma.rewardLedger.groupBy({ by: ["kind", "reasonCode"], where: { createdAt: { gte: start, lt: end } }, _sum: { amount: true }, _count: true });
-    const rows = g.map((x) => ({ kind: x.kind === "xp" ? "XP" : "Coins", reason: x.reasonCode, entries: x._count, amount: x._sum.amount ?? 0 })).sort((a, b) => a.kind.localeCompare(b.kind) || a.reason.localeCompare(b.reason));
+    const g = await this.prisma.rewardLedger.groupBy({ by: ["kind", "reasonCode"], where: { kind: "xp", createdAt: { gte: start, lt: end } }, _sum: { amount: true }, _count: true });
+    const rows = g.map((x) => ({ kind: "XP", reason: x.reasonCode, entries: x._count, amount: x._sum.amount ?? 0 })).sort((a, b) => a.kind.localeCompare(b.kind) || a.reason.localeCompare(b.reason));
     const net = (k: string) => sum(rows.filter((r) => r.kind === k).map((r) => r.amount));
     return {
       ...this.head("rewards", p),
       columns: [{ key: "kind", label: "Type", type: "text" }, { key: "reason", label: "Reason", type: "text" }, { key: "entries", label: "Entries", type: "int" }, { key: "amount", label: "Amount", type: "int" }],
-      rows, totals: [{ label: "Net XP", value: net("XP"), type: "int" }, { label: "Net coins", value: net("Coins"), type: "int" }],
+      rows, totals: [{ label: "Net XP", value: net("XP"), type: "int" }],
     };
   }
 

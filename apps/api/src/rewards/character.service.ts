@@ -1,9 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Appearance, buildLook, appearanceProblem, DEFAULT_APPEARANCE, Equipped, ItemData, ITEM_TYPES, payloadProblem } from "@zivon/shared";
 import { z } from "zod";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { CATALOG_SEED } from "./catalog.seed";
+import { CATALOG_SEED, levelForPrice } from "./catalog.seed";
 import { RewardsService } from "./rewards.service";
 
 export const appearanceSchema = z.object({ skin: z.number().int().optional(), build: z.string().optional(), hair: z.string().optional(), hairColor: z.number().int().optional(), face: z.string().optional(), mustache: z.string().optional(), beard: z.string().optional(), beardColor: z.number().int().optional() })
@@ -17,13 +17,13 @@ export const equipSchema = z.discriminatedUnion("slot", [
 const gating = z.object({ type: z.enum(["visits", "streak_weeks", "level"]), value: z.number().int().min(1).max(100000) }).nullable();
 export const itemSchema = z.object({
   type: z.enum(ITEM_TYPES), name: z.string().trim().min(2).max(60), description: z.string().trim().max(200).nullable().optional(),
-  payload: z.record(z.string(), z.unknown()), coinPrice: z.number().int().min(0).max(1_000_000),
-  minLevel: z.number().int().min(1).max(200).nullable().optional(), stockLimit: z.number().int().min(1).max(1_000_000).nullable().optional(),
+  payload: z.record(z.string(), z.unknown()),
+  minLevel: z.number().int().min(1).max(200).nullable().optional(),
   gating: gating.optional(), active: z.boolean().optional(), sortOrder: z.number().int().optional(),
 });
 
-type Item = { id: string; type: string; name: string; description: string | null; payloadJson: unknown; coinPrice: number; minLevel: number | null; stockLimit: number | null; stockSold: number; gatingJson: unknown; isDefault: boolean; active: boolean };
-type Stats = { level: number; visitTotal: number; longestStreakWeeks: number; coinBalance: number };
+type Item = { id: string; type: string; name: string; description: string | null; payloadJson: unknown; minLevel: number | null; gatingJson: unknown; isDefault: boolean; active: boolean };
+type Stats = { level: number; visitTotal: number; longestStreakWeeks: number };
 
 export function lockReason(it: Item, s: Stats): string | null {
   if (it.minLevel && s.level < it.minLevel) return `Reach level ${it.minLevel}`;
@@ -41,31 +41,33 @@ export class CharacterService {
   async seedCatalog() {
     if (await this.prisma.catalogItem.count()) return;
     await this.prisma.catalogItem.createMany({
-      data: CATALOG_SEED.map((s, i) => ({ type: s.type, name: s.name, description: s.description ?? null, payloadJson: s.payload as never, coinPrice: s.price, minLevel: s.minLevel ?? null,
-        stockLimit: s.stock ?? null, gatingJson: (s.gating ?? undefined) as never, isDefault: !!s.isDefault, sortOrder: i })),
+      data: CATALOG_SEED.map((s, i) => ({ type: s.type, name: s.name, description: s.description ?? null, payloadJson: s.payload as never, minLevel: Math.max(s.minLevel ?? 0, levelForPrice(s.price) ?? 0) || null,
+        gatingJson: (s.gating ?? undefined) as never, isDefault: !!s.isDefault, sortOrder: i })),
     });
   }
 
   private async stats(personId: string): Promise<Stats> {
     return (await this.prisma.memberStats.findUnique({ where: { personId } })) ?? (await this.rewards.reconcile(personId, { announce: false })).stats;
   }
-  private async ownedIds(personId: string) {
-    const [defaults, inv] = await Promise.all([this.prisma.catalogItem.findMany({ where: { isDefault: true }, select: { id: true } }), this.prisma.inventoryItem.findMany({ where: { personId }, select: { itemId: true } })]);
-    return new Set([...defaults.map((d) => d.id), ...inv.map((i) => i.itemId)]);
+  /** Everything a member can wear: free items, anything unlocked by their level, visits or streak, and anything they already owned before unlocks replaced the store. */
+  private async ownedIds(personId: string, stats: Stats, items?: Item[]) {
+    const [all, inv] = await Promise.all([items ? Promise.resolve(items) : this.prisma.catalogItem.findMany({ where: { active: true } }) as Promise<Item[]>, this.prisma.inventoryItem.findMany({ where: { personId }, select: { itemId: true } })]);
+    return new Set([...all.filter((i) => i.isDefault || !lockReason(i, stats)).map((i) => i.id), ...inv.map((i) => i.itemId)]);
   }
-  private shape(i: Item) { return { id: i.id, type: i.type, name: i.name, description: i.description, payload: i.payloadJson as Record<string, unknown>, coinPrice: i.coinPrice }; }
+  private shape(i: Item) { return { id: i.id, type: i.type, name: i.name, description: i.description, payload: i.payloadJson as Record<string, unknown> }; }
 
   /** A: character page data: base look, equipped items, owned items grouped for the wardrobe, and what is still locked. */
   async character(personId: string) {
     await this.seedCatalog();
-    const [row, stats, owned, items] = await Promise.all([
-      this.prisma.character.findUnique({ where: { personId } }), this.stats(personId), this.ownedIds(personId),
+    const [row, stats, items] = await Promise.all([
+      this.prisma.character.findUnique({ where: { personId } }), this.stats(personId),
       this.prisma.catalogItem.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     ]);
+    const owned = await this.ownedIds(personId, stats, items as Item[]);
     const appearance = { ...DEFAULT_APPEARANCE, ...((row?.appearanceJson as Partial<Appearance>) ?? {}) };
     const equipped = (row?.equippedJson ?? {}) as Equipped;
     const mine = items.filter((i) => owned.has(i.id)).map((i) => this.shape(i as Item));
-    const locked = items.filter((i) => !owned.has(i.id)).map((i) => ({ ...this.shape(i as Item), lockedBy: lockReason(i as Item, stats), soldOut: i.stockLimit != null && i.stockSold >= i.stockLimit }));
+    const locked = items.filter((i) => !owned.has(i.id)).map((i) => ({ ...this.shape(i as Item), minLevel: i.minLevel, lockedBy: lockReason(i as Item, stats) }));
     return { appearance, equipped, entrance: row?.entrance ?? "walk", exit: row?.exit ?? "walk", level: stats.level, owned: mine, locked,
       look: buildLook(appearance, equipped, mine.map((m) => ({ id: m.id, type: m.type, payload: m.payload }))) };
   }
@@ -84,7 +86,7 @@ export class CharacterService {
   }
 
   async equip(personId: string, b: z.infer<typeof equipSchema>) {
-    const owned = await this.ownedIds(personId);
+    const owned = await this.ownedIds(personId, await this.stats(personId));
     const cur = await this.prisma.character.findUnique({ where: { personId } });
     const equipped = { ...((cur?.equippedJson ?? {}) as Equipped) };
     const get = async (id: string, type: string) => {
@@ -109,50 +111,6 @@ export class CharacterService {
     return this.character(personId);
   }
 
-  // ---- digital store (A12) ----
-  async store(personId: string) {
-    await this.seedCatalog();
-    const [stats, owned, items] = await Promise.all([this.stats(personId), this.ownedIds(personId), this.prisma.catalogItem.findMany({ where: { active: true, isDefault: false }, orderBy: [{ sortOrder: "asc" }] })]);
-    return {
-      coins: stats.coinBalance, level: stats.level,
-      items: items.map((i) => {
-        const soldOut = i.stockLimit != null && i.stockSold >= i.stockLimit;
-        const isOwned = owned.has(i.id), lockedBy = isOwned ? null : lockReason(i as Item, stats);
-        return { ...this.shape(i as Item), minLevel: i.minLevel, owned: isOwned, soldOut, stockLeft: i.stockLimit == null ? null : Math.max(0, i.stockLimit - i.stockSold),
-          lockedBy, tooExpensive: !isOwned && !lockedBy && !soldOut && stats.coinBalance < i.coinPrice,
-          canBuy: !isOwned && !lockedBy && !soldOut && stats.coinBalance >= i.coinPrice };
-      }),
-    };
-  }
-
-  async buy(personId: string, itemId: string, ip?: string) {
-    await this.stats(personId);
-    const out = await this.prisma.$transaction(async (tx) => {
-      // Same lock as the rewards engine, so a purchase can't race a recalculation.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"rewards:" + personId}))`;
-      const item = await tx.catalogItem.findUnique({ where: { id: itemId } });
-      if (!item || !item.active || item.isDefault) throw new NotFoundException({ code: "NOT_FOUND", message: "That item isn't in the store" });
-      if (await tx.inventoryItem.findUnique({ where: { personId_itemId: { personId, itemId } } })) throw new ConflictException({ code: "OWNED", message: "You already have this item" });
-      const stats = await tx.memberStats.findUniqueOrThrow({ where: { personId } });
-      const why = lockReason(item as Item, stats);
-      if (why) throw new BadRequestException({ code: "LOCKED", message: why });
-      const sums = await tx.rewardLedger.aggregate({ where: { personId, kind: "coin" }, _sum: { amount: true } });
-      const balance = sums._sum.amount ?? 0;
-      if (balance < item.coinPrice) throw new BadRequestException({ code: "NOT_ENOUGH_COINS", message: `You need ${item.coinPrice - balance} more coins` });
-      if (item.stockLimit != null) {
-        const r = await tx.catalogItem.updateMany({ where: { id: itemId, stockSold: { lt: item.stockLimit } }, data: { stockSold: { increment: 1 } } });
-        if (r.count === 0) throw new ConflictException({ code: "SOLD_OUT", message: "Sold out" });
-      } else await tx.catalogItem.update({ where: { id: itemId }, data: { stockSold: { increment: 1 } } });
-      const purchase = await tx.storePurchase.create({ data: { personId, itemId, coins: item.coinPrice } });
-      if (item.coinPrice > 0) await tx.rewardLedger.create({ data: { personId, kind: "coin", amount: -item.coinPrice, key: `purchase:${purchase.id}`, reasonCode: "purchase", note: item.name } });
-      await tx.inventoryItem.create({ data: { personId, itemId, source: "purchase" } });
-      await tx.memberStats.update({ where: { personId }, data: { coinBalance: balance - item.coinPrice } });
-      return { item: item.name, coinsLeft: balance - item.coinPrice, purchaseId: purchase.id };
-    });
-    await this.audit.log({ actorId: personId, action: "store.buy", entityType: "catalog_item", entityId: itemId, after: out, ip });
-    return out;
-  }
-
   // ---- what the entrance screen needs ----
   /** Look, entrance, departure, effect and title for the screen. Null when the member never opened the character page. */
   async screenLook(personId: string) {
@@ -174,7 +132,7 @@ export class CharacterService {
   async adminList() {
     await this.seedCatalog();
     const items = await this.prisma.catalogItem.findMany({ orderBy: { sortOrder: "asc" } });
-    return items.map((i) => ({ ...this.shape(i as Item), minLevel: i.minLevel, stockLimit: i.stockLimit, sold: i.stockSold, gating: i.gatingJson, isDefault: i.isDefault, active: i.active, sortOrder: i.sortOrder }));
+    return items.map((i) => ({ ...this.shape(i as Item), minLevel: i.minLevel, gating: i.gatingJson, isDefault: i.isDefault, active: i.active, sortOrder: i.sortOrder }));
   }
   private check(b: Partial<z.infer<typeof itemSchema>>, type: string) {
     if (b.payload) { const p = payloadProblem(type, b.payload); if (p) throw new BadRequestException({ code: "VALIDATION", message: p }); }
@@ -182,17 +140,15 @@ export class CharacterService {
   async adminCreate(b: z.infer<typeof itemSchema>, actorId: string, ip?: string) {
     this.check(b, b.type);
     const max = await this.prisma.catalogItem.aggregate({ _max: { sortOrder: true } });
-    const it = await this.prisma.catalogItem.create({ data: { type: b.type, name: b.name, description: b.description ?? null, payloadJson: b.payload as never, coinPrice: b.coinPrice, minLevel: b.minLevel ?? null, stockLimit: b.stockLimit ?? null, gatingJson: (b.gating ?? undefined) as never, active: b.active ?? true, sortOrder: (max._max.sortOrder ?? 0) + 1 } });
+    const it = await this.prisma.catalogItem.create({ data: { type: b.type, name: b.name, description: b.description ?? null, payloadJson: b.payload as never, minLevel: b.minLevel ?? null, gatingJson: (b.gating ?? undefined) as never, active: b.active ?? true, sortOrder: (max._max.sortOrder ?? 0) + 1 } });
     await this.audit.log({ actorId, action: "catalog.create", entityType: "catalog_item", entityId: it.id, after: b, ip });
     return it;
   }
   async adminUpdate(id: string, b: Partial<z.infer<typeof itemSchema>>, actorId: string, ip?: string) {
     const before = await this.prisma.catalogItem.findUnique({ where: { id } });
     if (!before) throw new NotFoundException({ code: "NOT_FOUND", message: "Item not found" });
-    if (b.type && b.type !== before.type && before.stockSold > 0) throw new BadRequestException({ code: "TYPE_LOCKED", message: "An item that was already sold can't change type" });
     this.check(b, b.type ?? before.type);
-    if (b.stockLimit != null && b.stockLimit < before.stockSold) throw new BadRequestException({ code: "VALIDATION", message: `${before.stockSold} are already sold, so the limit can't be lower` });
-    const it = await this.prisma.catalogItem.update({ where: { id }, data: { type: b.type, name: b.name, description: b.description, payloadJson: b.payload as never, coinPrice: b.coinPrice, minLevel: b.minLevel, stockLimit: b.stockLimit,
+    const it = await this.prisma.catalogItem.update({ where: { id }, data: { type: b.type, name: b.name, description: b.description, payloadJson: b.payload as never, minLevel: b.minLevel,
       gatingJson: b.gating === undefined ? undefined : ((b.gating ?? null) as never), active: b.active, sortOrder: b.sortOrder } });
     await this.audit.log({ actorId, action: "catalog.update", entityType: "catalog_item", entityId: id, before, after: it, ip });
     return it;

@@ -196,7 +196,7 @@ export const SAMPLES: Record<string, P> = {
   "notification.achievement": { name: who, type: "achievement", title: "Achievement: 50 visits", body: "You have trained with us 50 times.", link: "/member/achievements" },
   "notification.level": { name: who, type: "achievement", title: "You reached level 7", link: "/member/rewards" },
   "notification.friend": { name: who, type: "friend", title: "Karthik S sent you a friend request", link: "/member/friends" },
-  "notification.challenge": { name: who, type: "challenge", title: "You completed December Consistency", body: "You earned 200 XP and 100 coins.", link: "/member/challenges" },
-  "notification.merch": { name: who, type: "merch", title: "Zivon Tee is ready", body: "Order M-0012 is waiting at the front desk.", link: "/member/rewards?tab=orders" },
+  "notification.challenge": { name: who, type: "challenge", title: "You completed December Consistency", body: "You earned 200 XP.", link: "/member/challenges" },
+  "notification.merch": { name: who, type: "merch", title: "Zivon Tee is ready", body: "Order M-0012 is waiting at the front desk.", link: "/member/orders" },
   report: { name: "Studio Admin", title: "Zivon Fitness Studio: weekly report, 2026-12-14 to 2026-12-20", period: { from: "2026-12-14", to: "2026-12-20" }, highlights: ["Collections: Total ₹1,24,000", "Attendance: Visits 812"] },
 };

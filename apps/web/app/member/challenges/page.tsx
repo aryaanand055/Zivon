@@ -4,9 +4,9 @@ import { SocialTabs } from "../../../components/social-tabs";
 import { api, errText } from "../../../lib/api";
 import { fmtDay } from "../../../lib/member";
 
-interface C { id: string; name: string; description: string | null; metric: string; target: number; startDate: string; endDate: string; rewardXp: number; rewardCoins: number; state: string; joined: boolean; participants: number; myValue: number | null; rewarded: boolean; canJoin: boolean }
+interface C { id: string; name: string; description: string | null; metric: string; target: number; startDate: string; endDate: string; rewardXp: number; state: string; joined: boolean; participants: number; myValue: number | null; rewarded: boolean; canJoin: boolean }
 interface Detail extends C { board: { personId: string; name: string; isMe: boolean; value: number; done: boolean; rank: number }[] }
-const reward = (c: { rewardXp: number; rewardCoins: number }) => [c.rewardXp && `${c.rewardXp} XP`, c.rewardCoins && `${c.rewardCoins} coins`].filter(Boolean).join(" + ");
+const reward = (c: { rewardXp: number }) => `${c.rewardXp} XP`;
 const goal = (c: C) => `${c.target} ${c.metric === "visits" ? (c.target === 1 ? "visit" : "visits") : "XP"}`;
 const STATE: Record<string, string> = { running: "Running", upcoming: "Opens soon", ended: "Ended" };
 

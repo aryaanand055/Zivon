@@ -17,15 +17,15 @@ export const STATUS_TEXT: Record<string, string> = {
 export const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
 export const TYPE_LABEL: Record<string, string> = { outfit: "Outfits", shoes: "Shoes", accessory: "Accessories", animation: "Entrances and departures", effect: "Effects", title: "Titles", badge: "Badges" };
 export const TYPE_ORDER = ["outfit", "shoes", "accessory", "animation", "effect", "title", "badge"];
-export interface CatalogItem { id: string; type: string; name: string; description: string | null; payload: Record<string, any>; coinPrice: number }
-export interface LockedItem extends CatalogItem { lockedBy: string | null; soldOut: boolean }
+export interface CatalogItem { id: string; type: string; name: string; description: string | null; payload: Record<string, any> }
+export interface LockedItem extends CatalogItem { lockedBy: string | null; minLevel: number | null }
 export interface CharacterData {
   appearance: { skin: number; build: string; hair: string; hairColor: number; face: string; mustache?: string; beard?: string; beardColor?: number };
   equipped: { outfit?: string | null; shoes?: string | null; effect?: string | null; title?: string | null; badge?: string | null; accessories?: string[] };
   entrance: string; exit: string; level: number; owned: CatalogItem[]; locked: LockedItem[]; look: Record<string, unknown>;
 }
 export interface RewardsSummary {
-  xp: number; level: number; xpIntoLevel: number; xpForNextLevel: number; coins: number; visitTotal: number;
+  xp: number; level: number; xpIntoLevel: number; xpForNextLevel: number; visitTotal: number;
   streak: { current: number; longest: number; weekVisits: number; target: number; freezesLeft: number; freezesPerWeek: number };
-  recent: { id: string; kind: "xp" | "coin"; amount: number; reason: string; at: string }[];
+  recent: { id: string; kind: "xp"; amount: number; reason: string; at: string }[];
 }

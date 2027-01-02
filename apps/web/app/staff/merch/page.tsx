@@ -6,7 +6,7 @@ import { PageSkel, TableSkel } from "../../../components/skeleton";
 import { Pick, PriceTag, Stepper } from "../../../components/inputs";
 import { Chosen, MemberFinder } from "../../../components/search";
 
-interface Variant { id: string; sku: string; label: string; pricePaise: number; coinPrice: number | null; stock: number; lowStockAt: number; active: boolean }
+interface Variant { id: string; sku: string; label: string; pricePaise: number; stock: number; lowStockAt: number; active: boolean }
 interface Product { id: string; name: string; description: string | null; active: boolean; variants: Variant[] }
 interface Order { id: string; label: string; kind: "coins" | "cash"; status: string; coins: number; totalPaise: number; createdAt: string; cancelReason: string | null; lines: { name: string; qty: number }[]; person: { id: string; fullName: string; phone: string; member: { memberCode: string } | null }; payment: { id: string; invoice: { invoiceNumber: string } | null } | null }
 interface Hit { id: string; fullName: string; phone: string; memberCode?: string | null; kind?: string }
@@ -58,7 +58,7 @@ function Orders({ orders, show, setShow, run }: { orders: Order[]; show: string;
           </td></tr>))}
       </tbody></table>)}
     {cancel && (<div className="m-modal" role="dialog" aria-modal="true" aria-label="Cancel order"><div className="card">
-      <h2>Cancel this order?</h2><p>Stock goes back on the shelf and any coins are returned to the member.</p>
+      <h2>Cancel this order?</h2><p>Stock goes back on the shelf (coins from older orders are returned to the member).</p>
       <label htmlFor="cr">Reason</label><input id="cr" value={cancel.reason} onChange={(e) => setCancel({ ...cancel, reason: e.target.value })} />
       <p style={{ display: "flex", gap: 8 }}><button disabled={cancel.reason.trim().length < 3} onClick={async () => { if (await run(() => api(`/merch/orders/${cancel.id}/cancel`, "POST", { reason: cancel.reason }), "Order cancelled")) setCancel(null); }}>Cancel order</button><button className="ghost" onClick={() => setCancel(null)}>Keep it</button></p>
     </div></div>)}
@@ -100,7 +100,7 @@ function Sale({ products, run }: { products: Product[]; run: Run }) {
 }
 
 function Stock({ products, run }: { products: Product[]; run: Run }) {
-  const blank = { name: "", description: "", sku: "", label: "", price: "", coins: "", stock: "0", low: "3" };
+  const blank = { name: "", description: "", sku: "", label: "", price: "", stock: "0", low: "3" };
   const [f, setF] = useState(blank);
   const [adj, setAdj] = useState<{ v: Variant; delta: string; kind: "restock" | "adjust"; note: string } | null>(null);
   const [hist, setHist] = useState<{ v: Variant; rows: any[] } | null>(null);
@@ -112,7 +112,7 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
   const toggle = (l: string) => setRows(has(l) ? rows.filter((r) => r.label !== l) : [...rows, { label: l, sku: "", stock: "0" }]);
   const setRow = (l: string, k: "sku" | "stock", v: string) => setRows(rows.map((r) => (r.label === l ? { ...r, [k]: v } : r)));
   const skuOf = (r: { label: string; sku: string }) => r.sku.trim() || `${f.sku.trim()}-${r.label.toUpperCase().replace(/[^A-Z0-9]+/g, "")}`;
-  const body = (r: { label: string; sku: string; stock: string }) => ({ sku: skuOf(r), label: r.label, pricePaise: rupeesToPaise(f.price), coinPrice: f.coins ? +f.coins : null, stock: +r.stock || 0, lowStockAt: +f.low || 0 });
+  const body = (r: { label: string; sku: string; stock: string }) => ({ sku: skuOf(r), label: r.label, pricePaise: rupeesToPaise(f.price), stock: +r.stock || 0, lowStockAt: +f.low || 0 });
   const done = () => { setF(blank); setRows([]); setCustom(""); setAddTo(null); };
   const create = async () => {
     const ok = addTo
@@ -129,7 +129,6 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
       <div className="row">
         {!addTo && <div><label htmlFor="pd">Description (optional)</label><input id="pd" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>}
         <div><label htmlFor="vs">SKU prefix</label><input id="vs" placeholder="TEE" value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} /></div>
-        <div><label htmlFor="vc">Coin price (blank = desk only)</label><Stepper id="vc" min={1} value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value })} /></div>
         <div><label htmlFor="vw">Warn when a size is at or under</label><Stepper id="vw" min={0} value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></div>
       </div>
       <label>Sizes or colours</label>
@@ -150,9 +149,9 @@ function Stock({ products, run }: { products: Product[]; run: Run }) {
     {products.map((p) => (<div className="card" key={p.id} style={{ opacity: p.active ? 1 : .6 }}>
       <div className="page-head"><h2>{p.name}{!p.active && <> <span className="pill off">Off</span></>}</h2>
         <span><button className="ghost small" onClick={() => { setAddTo(p.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Add sizes</button> <button className="ghost small" onClick={() => run(() => api(`/merch/products/${p.id}`, "PATCH", { active: !p.active }), p.active ? "Product turned off" : "Product turned on")}>{p.active ? "Turn off" : "Turn on"}</button></span></div>
-      <table><thead><tr><th>SKU</th><th>Option</th><th>Price</th><th>Coins</th><th>Stock</th><th /></tr></thead><tbody>
+      <table><thead><tr><th>SKU</th><th>Option</th><th>Price</th><th>Stock</th><th /></tr></thead><tbody>
         {p.variants.map((v) => (<tr key={v.id} style={{ opacity: v.active ? 1 : .55 }}>
-          <td className="mute">{v.sku}</td><td>{v.label}</td><td className="num">{money(v.pricePaise)}</td><td className="num">{v.coinPrice ?? "—"}</td>
+          <td className="mute">{v.sku}</td><td>{v.label}</td><td className="num">{money(v.pricePaise)}</td>
           <td className="num"><strong>{v.stock}</strong> {v.stock <= v.lowStockAt && <span className="pill flag">{v.stock === 0 ? "Out" : "Low"}</span>}</td>
           <td style={{ whiteSpace: "nowrap" }}>
             <button className="small" onClick={() => setAdj({ v, delta: "", kind: "restock", note: "" })}>Stock</button>{" "}

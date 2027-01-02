@@ -17,7 +17,7 @@ process.env.JWT_ACCESS_SECRET ||= "test-secret";
 const PW = `Aa1-${randomBytes(6).toString("hex")}`;
 const monday = (d: Date) => addDays(d, -((d.getUTCDay() + 6) % 7));
 
-describe("Phase 6: rewards, character, store", () => {
+describe("Phase 6: rewards, character, unlocks", () => {
   let app: INestApplication, prisma: PrismaService, rewards: RewardsService;
   const tag = Date.now().toString().slice(-6);
   const ph = (n: number) => `93${tag}${String(n).padStart(2, "0")}`;
@@ -104,21 +104,21 @@ describe("Phase 6: rewards, character, store", () => {
     const first = await rewards.reconcile(m.id);
     // 12 visits x10, 4 weeks x50, 10-visit milestone 100, 4-week streak milestone 200
     expect(await ledgerSum(m.id, "xp")).toBe(120 + 200 + 100 + 200);
-    expect(await ledgerSum(m.id, "coin")).toBe(620);
+    expect(await ledgerSum(m.id, "coin")).toBe(0);   // XP only: no coins are earned any more
     expect(first.stats).toMatchObject({ visitTotal: 12, currentStreakWeeks: 4, longestStreakWeeks: 4, level: 4 });
     expect(first.credited.sort()).toEqual(["sm:4", "vm:10"]);
     const rows = await prisma.rewardLedger.count({ where: { personId: m.id } });
     await rewards.reconcile(m.id); // nothing new
     expect(await prisma.rewardLedger.count({ where: { personId: m.id } })).toBe(rows);
     const sum = (await m.agent.get("/api/me/rewards").expect(200)).body;
-    expect(sum).toMatchObject({ xp: 620, coins: 620, level: 4, visitTotal: 12, streak: { current: 4, longest: 4, target: 5, freezesLeft: 2 } });
+    expect(sum).toMatchObject({ xp: 620, level: 4, visitTotal: 12, streak: { current: 4, longest: 4, target: 5, freezesLeft: 2 } });
     expect(sum.recent.length).toBeGreaterThan(0);
     const ach = (await m.agent.get("/api/me/achievements").expect(200)).body;
     expect(ach.filter((a: any) => a.earnedAt).map((a: any) => a.code).sort()).toEqual(["first_visit", "streak_4", "visits_10"]);
     expect(ach.find((a: any) => a.code === "visits_50").progress).toBe(12);
   });
 
-  it("a corrected visit reverses its XP and coins, a restored one comes back, rate changes don't rewrite history", async () => {
+  it("a corrected visit reverses its XP, a restored one comes back, rate changes don't rewrite history", async () => {
     const m = await member(4);
     const sessions = [];
     for (const back of [7, 14, 21]) sessions.push(await visitDay(m.id, addDays(todayIst(), -back))); // one per week: no weekly streak credit
@@ -127,10 +127,9 @@ describe("Phase 6: rewards, character, store", () => {
     await prisma.attendanceSession.update({ where: { id: sessions[0].id }, data: { status: "voided" } });
     await rewards.reconcile(m.id);
     expect(await ledgerSum(m.id, "xp")).toBe(20);
-    expect(await ledgerSum(m.id, "coin")).toBe(20);
-    expect(await prisma.rewardLedger.count({ where: { personId: m.id, reasonCode: "reversal" } })).toBe(2); // xp + coin rows; nothing deleted
+    expect(await prisma.rewardLedger.count({ where: { personId: m.id, reasonCode: "reversal" } })).toBe(1); // nothing deleted
     // Doubling the visit rate applies only from now on.
-    await admin.put("/api/rewards/rules/visit").send({ xp: 20, coins: 20 }).expect(200);
+    await admin.put("/api/rewards/rules/visit").send({ xp: 20 }).expect(200);
     try {
       await prisma.attendanceSession.update({ where: { id: sessions[0].id }, data: { status: "closed" } });
       await rewards.reconcile(m.id);
@@ -139,7 +138,7 @@ describe("Phase 6: rewards, character, store", () => {
       await rewards.reconcile(m.id);
       expect(await ledgerSum(m.id, "xp")).toBe(50);   // a new day earns the new 20
     } finally {
-      await admin.put("/api/rewards/rules/visit").send({ xp: 10, coins: 10 }).expect(200);
+      await admin.put("/api/rewards/rules/visit").send({ xp: 10 }).expect(200);
     }
   });
 
@@ -160,55 +159,40 @@ describe("Phase 6: rewards, character, store", () => {
 
   it("manual awards and deductions: admins only, with a reason, may go below zero", async () => {
     const m = await member(6);
-    await trainer.post("/api/rewards/manual").send({ personId: m.id, kind: "coin", amount: 50, reason: "gift" }).expect(403);
-    await m.agent.post("/api/rewards/manual").send({ personId: m.id, kind: "coin", amount: 50, reason: "gift" }).expect(403);
-    await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "coin", amount: 50, reason: "x" }).expect(400);
-    await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "coin", amount: 0, reason: "nothing" }).expect(400);
-    const up = (await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "coin", amount: 50, reason: "Event winner" }).expect(200)).body;
-    expect(up.coins).toBe(50);
-    const down = (await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "coin", amount: -80, reason: "Correction" }).expect(200)).body;
-    expect(down.coins).toBe(-30);
+    await trainer.post("/api/rewards/manual").send({ personId: m.id, kind: "xp", amount: 50, reason: "gift" }).expect(403);
+    await m.agent.post("/api/rewards/manual").send({ personId: m.id, kind: "xp", amount: 50, reason: "gift" }).expect(403);
+    await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "xp", amount: 50, reason: "x" }).expect(400);
+    await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "xp", amount: 0, reason: "nothing" }).expect(400);
+    const up = (await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "xp", amount: 50, reason: "Event winner" }).expect(200)).body;
+    expect(up.xp).toBe(50);
+    const down = (await admin.post("/api/rewards/manual").send({ personId: m.id, kind: "xp", amount: -80, reason: "Correction" }).expect(200)).body;
+    expect(down.xp).toBe(-30);
     expect(down.recent.map((r: any) => r.reason)).toEqual(expect.arrayContaining(["Event winner", "Correction"]));
     expect(await prisma.auditLog.count({ where: { entityId: m.id, action: "rewards.manual" } })).toBe(2);
     await admin.get(`/api/rewards/member/${m.id}`).expect(200);
     await trainer.get(`/api/rewards/member/${m.id}`).expect(403);
   });
 
-  it("store: level, gating, price and limited stock are enforced; purchases spend coins and fill the inventory", async () => {
+  it("unlocks: level and gating decide what a member owns; nothing can be bought", async () => {
     const rich = await member(7), poor = await member(8);
-    await fourWeeks(rich.id); await rewards.reconcile(rich.id);   // 620 coins, level 4, 4-week streak
-    const cheap = await item({ type: "title", name: `Cheap ${tag}`, payload: { text: "Cheap one" }, coinPrice: 100 });
-    const lvl = await item({ type: "badge", name: `Lvl ${tag}`, payload: { text: "★ Lvl" }, coinPrice: 10, minLevel: 9 });
-    const gated = await item({ type: "title", name: `Gated ${tag}`, payload: { text: "Long streak" }, coinPrice: 0, gating: { type: "streak_weeks", value: 12 } });
-    const earned = await item({ type: "title", name: `Earned ${tag}`, payload: { text: "Four weeks" }, coinPrice: 0, gating: { type: "streak_weeks", value: 4 } });
-    const limited = await item({ type: "effect", name: `Limited ${tag}`, payload: { effect: "poof" }, coinPrice: 50, stockLimit: 1 });
-    const pricey = await item({ type: "outfit", name: `Pricey ${tag}`, payload: { top: "hoodie", topColor: shared.PALETTE[0] }, coinPrice: 5000 });
-    const store = (await rich.agent.get("/api/me/store").expect(200)).body;
-    const by = (id: string) => store.items.find((i: any) => i.id === id);
-    expect(by(cheap)).toMatchObject({ canBuy: true, lockedBy: null });
-    expect(by(lvl).lockedBy).toMatch(/level 9/);
-    expect(by(gated).lockedBy).toMatch(/12-week streak/);
-    expect(by(earned).canBuy).toBe(true);
-    expect(by(pricey)).toMatchObject({ canBuy: false, tooExpensive: true });
-    await rich.agent.post(`/api/me/store/${lvl}/buy`).expect(400);
-    await rich.agent.post(`/api/me/store/${gated}/buy`).expect(400);
-    await rich.agent.post(`/api/me/store/${pricey}/buy`).expect(400).then((r) => expect(r.body.code).toBe("NOT_ENOUGH_COINS"));
-    const bought = (await rich.agent.post(`/api/me/store/${cheap}/buy`).expect(200)).body;
-    expect(bought.coinsLeft).toBe(520);
-    await rich.agent.post(`/api/me/store/${cheap}/buy`).expect(409);
-    await rich.agent.post(`/api/me/store/${earned}/buy`).expect(200);   // free, but earned
-    expect(await ledgerSum(rich.id, "coin")).toBe(520);
-    expect((await prisma.rewardLedger.findFirstOrThrow({ where: { personId: rich.id, reasonCode: "purchase" } })).amount).toBe(-100);
-    expect((await rich.agent.get("/api/me/rewards").expect(200)).body.coins).toBe(520);
-    // Nobody can buy without coins, and a member can't go negative.
-    await poor.agent.post(`/api/me/store/${cheap}/buy`).expect(400);
-    // Only one copy of a limited item exists: two members race for it.
-    await admin.post("/api/rewards/manual").send({ personId: poor.id, kind: "coin", amount: 200, reason: "test coins" }).expect(200);
-    const [a, b] = await Promise.all([rich.agent.post(`/api/me/store/${limited}/buy`), poor.agent.post(`/api/me/store/${limited}/buy`)]);
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    expect((await prisma.catalogItem.findUniqueOrThrow({ where: { id: limited } })).stockSold).toBe(1);
-    const after = (await poor.agent.get("/api/me/store").expect(200)).body.items.find((i: any) => i.id === limited);
-    expect(after.soldOut || after.owned).toBe(true);
+    await fourWeeks(rich.id); await rewards.reconcile(rich.id);   // 620 XP, level 4, 4-week streak
+    const open = await item({ type: "title", name: `Open ${tag}`, payload: { text: "Open one" } });
+    const lvlOk = await item({ type: "badge", name: `LvlOk ${tag}`, payload: { text: "★ Ok" }, minLevel: 4 });
+    const lvl = await item({ type: "badge", name: `Lvl ${tag}`, payload: { text: "★ Lvl" }, minLevel: 9 });
+    const gated = await item({ type: "title", name: `Gated ${tag}`, payload: { text: "Long streak" }, gating: { type: "streak_weeks", value: 12 } });
+    const earned = await item({ type: "title", name: `Earned ${tag}`, payload: { text: "Four weeks" }, gating: { type: "streak_weeks", value: 4 } });
+    const c = (await rich.agent.get("/api/me/character").expect(200)).body;
+    const owned = c.owned.map((o: any) => o.id), locked = (id: string) => c.locked.find((l: any) => l.id === id);
+    expect(owned).toEqual(expect.arrayContaining([open, lvlOk, earned]));
+    expect(locked(lvl).lockedBy).toMatch(/level 9/);
+    expect(locked(gated).lockedBy).toMatch(/12-week streak/);
+    const p = (await poor.agent.get("/api/me/character").expect(200)).body;
+    expect(p.owned.map((o: any) => o.id)).toContain(open);
+    expect(p.owned.map((o: any) => o.id)).not.toContain(lvlOk);
+    // The store is gone.
+    await rich.agent.get("/api/me/store").expect(404);
+    await rich.agent.post(`/api/me/store/${open}/buy`).expect(404);
+    expect((await rich.agent.get("/api/me/rewards").expect(200)).body.coins).toBeUndefined();
   });
 
   it("character: pick a look, equip only owned items of the right kind, choose entrance and departure", async () => {
@@ -224,12 +208,12 @@ describe("Phase 6: rewards, character, store", () => {
     await m.agent.put("/api/me/character/appearance").send({ hair: "afro", face: "smirk", skin: shared.SKINS[4] }).expect(200);
     await m.agent.put("/api/me/character/appearance").send({ hair: "mullet" }).expect(400);
     await m.agent.put("/api/me/character/appearance").send({ skin: 12345 }).expect(400);
-    const hoodie = await item({ type: "outfit", name: `Hoodie ${tag}`, payload: { top: "hoodie", topColor: shared.PALETTE[8], bottom: "joggers" }, coinPrice: 40 });
-    const cap = await item({ type: "accessory", name: `Cap ${tag}`, payload: { accessory: "cap", accColor: shared.PALETTE[10] }, coinPrice: 10 });
-    const dance = await item({ type: "animation", name: `Dance ${tag}`, payload: { entrance: "dance" }, coinPrice: 20 });
-    const tit = await item({ type: "title", name: `Title ${tag}`, payload: { text: "Test title" }, coinPrice: 5 });
+    const hoodie = await item({ type: "outfit", name: `Hoodie ${tag}`, payload: { top: "hoodie", topColor: shared.PALETTE[8], bottom: "joggers" }, minLevel: 9 });
+    const cap = await item({ type: "accessory", name: `Cap ${tag}`, payload: { accessory: "cap", accColor: shared.PALETTE[10] }, minLevel: 9 });
+    const dance = await item({ type: "animation", name: `Dance ${tag}`, payload: { entrance: "dance" }, minLevel: 9 });
+    const tit = await item({ type: "title", name: `Title ${tag}`, payload: { text: "Test title" }, minLevel: 9 });
     await m.agent.put("/api/me/character/equip").send({ slot: "outfit", itemId: hoodie }).expect(400).then((r) => expect(r.body.code).toBe("NOT_OWNED"));
-    for (const id of [hoodie, cap, dance, tit]) await m.agent.post(`/api/me/store/${id}/buy`).expect(200);
+    for (const id of [hoodie, cap, dance, tit]) await admin.patch(`/api/catalog/${id}`).send({ minLevel: 4 }).expect(200);   // the member is level 4: they unlock
     await m.agent.put("/api/me/character/equip").send({ slot: "shoes", itemId: hoodie }).expect(400); // wrong kind
     await m.agent.put("/api/me/character/equip").send({ slot: "outfit", itemId: hoodie }).expect(200);
     await m.agent.put("/api/me/character/equip").send({ slot: "accessory", itemIds: [cap] }).expect(200);
@@ -254,22 +238,20 @@ describe("Phase 6: rewards, character, store", () => {
     await trainer.get("/api/catalog").expect(403);
     const rules = (await admin.get("/api/rewards/rules").expect(200)).body;
     expect(rules.map((r: any) => r.code).sort()).toEqual(["streak_milestone", "visit", "visit_milestone", "weekly_streak"]);
-    await admin.put("/api/rewards/rules/visit").send({ xp: -1, coins: 5 }).expect(400);
-    await admin.put("/api/rewards/rules/weekly_streak").send({ xp: 5, coins: 5, config: { targetDays: 9, freezes: 2 } }).expect(400);
-    await admin.put("/api/rewards/rules/nope").send({ xp: 1, coins: 1 }).expect(400);
-    await admin.put("/api/rewards/rules/visit").send({ xp: 12, coins: 11 }).expect(200);
+    await admin.put("/api/rewards/rules/visit").send({ xp: -1 }).expect(400);
+    await admin.put("/api/rewards/rules/weekly_streak").send({ xp: 5, config: { targetDays: 9, freezes: 2 } }).expect(400);
+    await admin.put("/api/rewards/rules/nope").send({ xp: 1 }).expect(400);
+    await admin.put("/api/rewards/rules/visit").send({ xp: 12 }).expect(200);
     expect(await prisma.auditLog.count({ where: { action: "rewards.rule_change", entityId: "visit" } })).toBeGreaterThan(0);
-    await admin.put("/api/rewards/rules/visit").send({ xp: 10, coins: 10 }).expect(200);
+    await admin.put("/api/rewards/rules/visit").send({ xp: 10 }).expect(200);
     const ach = (await admin.post("/api/rewards/achievements").send({ name: `Custom ${tag}`, description: "Ten visits, again", ruleType: "visits", threshold: 10 }).expect(201)).body;
     await admin.patch(`/api/rewards/achievements/${ach.id}`).send({ threshold: 20 }).expect(200);
-    await admin.post("/api/catalog").send({ type: "outfit", name: `Bad ${tag}`, payload: { top: "cape" }, coinPrice: 10 }).expect(400);
-    await admin.post("/api/catalog").send({ type: "title", name: `Bad ${tag}`, payload: { text: "x" }, coinPrice: 10 }).expect(400);
-    await admin.post("/api/catalog").send({ type: "accessory", name: `Bad ${tag}`, payload: { accessory: "cap", accColor: 1 }, coinPrice: 10 }).expect(400);
-    const sold = await item({ type: "title", name: `Sold ${tag}`, payload: { text: "Sold out" }, coinPrice: 0, stockLimit: 5 });
-    await prisma.catalogItem.update({ where: { id: sold }, data: { stockSold: 3 } });
-    await admin.patch(`/api/catalog/${sold}`).send({ stockLimit: 2 }).expect(400);
-    await admin.patch(`/api/catalog/${sold}`).send({ active: false }).expect(200);
-    expect((await admin.get("/api/catalog").expect(200)).body.find((i: any) => i.id === sold)).toMatchObject({ sold: 3, active: false });
+    await admin.post("/api/catalog").send({ type: "outfit", name: `Bad ${tag}`, payload: { top: "cape" } }).expect(400);
+    await admin.post("/api/catalog").send({ type: "title", name: `Bad ${tag}`, payload: { text: "x" } }).expect(400);
+    await admin.post("/api/catalog").send({ type: "accessory", name: `Bad ${tag}`, payload: { accessory: "cap", accColor: 1 } }).expect(400);
+    const open = await item({ type: "title", name: `Open ${tag}`, payload: { text: "Open" } });
+    await admin.patch(`/api/catalog/${open}`).send({ active: false }).expect(200);
+    expect((await admin.get("/api/catalog").expect(200)).body.find((i: any) => i.id === open)).toMatchObject({ active: false });
   });
 
   it("the look lists shared with the API match the character generator", () => {

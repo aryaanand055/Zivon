@@ -16,7 +16,7 @@ export default function Orders() {
   if (!rows) return err ? <p className="err">{err}</p> : <p className="mute">Loading…</p>;
   return (<>
     <div className="page-head"><h1>My orders</h1><Link href="/member/merch">Browse merchandise</Link></div>
-    {rows.length === 0 ? <p className="empty">No orders yet. Redeem coins for merchandise or buy digital items in the store.</p> : (
+    {rows.length === 0 ? <p className="empty">No orders yet.</p> : (
       <div className="card"><ul className="m-list">
         {rows.map((r) => { const st = STATUS[r.status] ?? STATUS.created; return (
           <li key={r.kind + r.id} className="m-item">
@@ -28,6 +28,6 @@ export default function Orders() {
             </div>
           </li>); })}
       </ul></div>)}
-    <p className="mute">Collect ready orders at the front desk. Cancellations are handled by staff and coins are returned automatically.</p>
+    <p className="mute">Collect ready orders at the front desk. Cancellations are handled by staff.</p>
   </>);
 }

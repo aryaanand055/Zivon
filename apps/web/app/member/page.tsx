@@ -55,7 +55,7 @@ export default function HomePage() {
     <div className="hero-wrap">
       <AvatarHero name={h.name} memberCode={h.memberCode} lastVisitAt={h.lastVisitAt} look={ch?.look ?? null}
         level={rw?.level ?? 1} xpPct={rw ? Math.min(100, Math.round((rw.xpIntoLevel / rw.xpForNextLevel) * 100)) : 0}
-        coins={rw?.coins ?? 0} streak={rw?.streak.current ?? 0} membershipBig={big ?? null} membershipUnit={sessions ? "sessions left" : "days left"} />
+        streak={rw?.streak.current ?? 0} membershipBig={big ?? null} membershipUnit={sessions ? "sessions left" : "days left"} />
       <div className="stagger">
         <div style={{ "--i": 1 } as React.CSSProperties}><Pass m={h.membership} /></div>
         <div className="card" style={{ "--i": 2 } as React.CSSProperties}>

@@ -8,8 +8,8 @@ import { TilesSkel } from "../../../components/skeleton";
 import { thumb } from "../../../lib/thumbs";
 import { Pick, Stepper, Select } from "../../../components/inputs";
 
-interface Item { id: string; type: string; name: string; description: string | null; payload: Record<string, any>; coinPrice: number; minLevel: number | null; stockLimit: number | null; sold: number; gating: { type: string; value: number } | null; isDefault: boolean; active: boolean }
-const blank = { type: "title", name: "", description: "", coinPrice: "100", minLevel: "", stockLimit: "", gateType: "", gateValue: "", payload: { text: "" } as Record<string, any> };
+interface Item { id: string; type: string; name: string; description: string | null; payload: Record<string, any>; minLevel: number | null; gating: { type: string; value: number } | null; isDefault: boolean; active: boolean }
+const blank = { type: "title", name: "", description: "", minLevel: "2", gateType: "", gateValue: "", payload: { text: "" } as Record<string, any> };
 const nice = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Colour({ value, onChange }: { value: number | undefined; onChange: (n: number) => void }) {
@@ -48,7 +48,7 @@ function Tile({ i, onEdit, onToggle }: { i: Item; onEdit: () => void; onToggle: 
         {moves && !on && <span className="hint">Hover to play</span>}
       </div>
       <h3>{i.name}</h3>
-      <div className="meta">{i.coinPrice === 0 ? "Free" : `${i.coinPrice} coins`} · sold {i.sold}{i.stockLimit ? ` of ${i.stockLimit}` : ""}{i.isDefault ? " · everyone has it" : ""}{!i.active ? " · off" : ""}</div>
+      <div className="meta">{i.isDefault ? "Everyone has it" : i.minLevel ? `Unlocks at level ${i.minLevel}` : "Open to everyone"}{!i.active ? " · off" : ""}</div>
       <div className="meta">{[i.minLevel && `Level ${i.minLevel}`, i.gating && `${i.gating.value} ${i.gating.type === "visits" ? "visits" : i.gating.type === "level" ? "level" : "week streak"}`].filter(Boolean).join(" · ")}</div>
       <div className="btns"><button className="link" onClick={onEdit}>Edit</button><button className="link" onClick={onToggle}>{i.active ? "Turn off" : "Turn on"}</button></div>
     </div>
@@ -67,8 +67,8 @@ export default function StoreAdmin() {
   const setType = (type: string) => setF({ ...f, type, payload: type === "title" || type === "badge" ? { text: "" } : type === "effect" ? { effect: EFFECTS[0] } : type === "shoes" ? { shoes: SHOES[0], shoeColor: PALETTE[18] }
     : type === "accessory" ? { accessory: ACCESSORIES[0], accColor: PALETTE[17] } : type === "animation" ? { entrance: ENTRANCES[0] } : { top: TOPS[0], topColor: PALETTE[10], bottom: BOTTOMS[0], bottomColor: PALETTE[1] } });
   const body = () => ({
-    type: f.type, name: f.name.trim(), description: f.description.trim() || null, payload: P, coinPrice: +f.coinPrice,
-    minLevel: f.minLevel ? +f.minLevel : null, stockLimit: f.stockLimit ? +f.stockLimit : null, gating: f.gateType && f.gateValue ? { type: f.gateType, value: +f.gateValue } : null,
+    type: f.type, name: f.name.trim(), description: f.description.trim() || null, payload: P,
+    minLevel: f.minLevel ? +f.minLevel : null, gating: f.gateType && f.gateValue ? { type: f.gateType, value: +f.gateValue } : null,
   });
   const save = async () => {
     setErr(""); setMsg("");
@@ -77,19 +77,17 @@ export default function StoreAdmin() {
       setMsg(editing ? "Item saved" : "Item added"); setF(blank); setEditing(null); setShowForm(false); load();
     } catch (e) { setErr(errText(e)); }
   };
-  const edit = (i: Item) => { setEditing(i.id); setShowForm(true); setF({ type: i.type, name: i.name, description: i.description ?? "", coinPrice: String(i.coinPrice), minLevel: i.minLevel ? String(i.minLevel) : "", stockLimit: i.stockLimit ? String(i.stockLimit) : "", gateType: i.gating?.type ?? "", gateValue: i.gating ? String(i.gating.value) : "", payload: i.payload }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const edit = (i: Item) => { setEditing(i.id); setShowForm(true); setF({ type: i.type, name: i.name, description: i.description ?? "", minLevel: i.minLevel ? String(i.minLevel) : "", gateType: i.gating?.type ?? "", gateValue: i.gating ? String(i.gating.value) : "", payload: i.payload }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const toggle = async (i: Item) => { try { await api(`/catalog/${i.id}`, "PATCH", { active: !i.active }); load(); } catch (e) { setErr(errText(e)); } };
   return (<>
-    <div className="page-head"><h1>Rewards store</h1>{!showForm && <button onClick={() => { setShowForm(true); setEditing(null); setF(blank); }}>New item</button>}</div>
+    <div className="page-head"><h1>Unlocks</h1>{!showForm && <button onClick={() => { setShowForm(true); setEditing(null); setF(blank); }}>New item</button>}</div>
     {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
     {showForm && <div className="card reveal">
       <h2>{editing ? "Edit item" : "New item"}</h2>
       <div className="row">
         <div><label htmlFor="it">Kind</label><Pick id="it" value={f.type} disabled={!!editing} onChange={(e) => setType(e.target.value)}>{TYPE_ORDER.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}</Pick></div>
         <div><label htmlFor="in">Name</label><input id="in" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-        <div><label htmlFor="ip">Price in coins (0 = free, earned by conditions)</label><Stepper id="ip"  min={0} value={f.coinPrice} onChange={(e) => setF({ ...f, coinPrice: e.target.value })} /></div>
-        <div><label htmlFor="il">Minimum level (optional)</label><Stepper id="il"  min={1} value={f.minLevel} onChange={(e) => setF({ ...f, minLevel: e.target.value })} /></div>
-        <div><label htmlFor="is">Limited stock (optional)</label><Stepper id="is"  min={1} value={f.stockLimit} onChange={(e) => setF({ ...f, stockLimit: e.target.value })} /></div>
+        <div><label htmlFor="il">Unlocks at level (blank = everyone)</label><Stepper id="il"  min={1} value={f.minLevel} onChange={(e) => setF({ ...f, minLevel: e.target.value })} /></div>
         <div><label htmlFor="id">Description (optional)</label><input id="id" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div><label htmlFor="gt">Condition (optional)</label><Pick id="gt" value={f.gateType} onChange={(e) => setF({ ...f, gateType: e.target.value })}><option value="">None</option><option value="visits">Total visits</option><option value="streak_weeks">Best streak, in weeks</option><option value="level">Level</option></Pick></div>
         <div><label htmlFor="gv">Condition number</label><Stepper id="gv"  min={1} value={f.gateValue} disabled={!f.gateType} onChange={(e) => setF({ ...f, gateValue: e.target.value })} /></div>

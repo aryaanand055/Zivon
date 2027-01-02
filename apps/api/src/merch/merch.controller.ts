@@ -9,8 +9,6 @@ import { cancelSchema, MerchService, ordersQuery, productPatch, productSchema, s
 export class MeMerchController {
   constructor(private svc: MerchService) {}
   @Get("merch") catalogue(@CurrentUser() u: AuthUser) { return this.svc.catalogue(u.id); }
-  @Post("merch/:variantId/redeem") @HttpCode(200)
-  redeem(@CurrentUser() u: AuthUser, @Param("variantId", ParseUUIDPipe) id: string, @Req() req: Request) { return this.svc.redeem(u.id, id, req.ip); }
   @Get("orders") orders(@CurrentUser() u: AuthUser) { return this.svc.myOrders(u.id); }
 }
 

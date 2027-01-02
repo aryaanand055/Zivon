@@ -124,8 +124,8 @@ describe("Phase 7: friends, leaderboards, challenges", () => {
   it("challenges: admin only, locked after start, join before start only, settled once", async () => {
     const a = await member(10, "Ivy"), b = await member(11, "Jon"), none = await member(12, "Kai", false);
     await a.agent.post("/api/challenges").send({}).expect(403);
-    const body = { name: `Spring push ${tag}`, metric: "visits", target: 1, ...cdates(2, 9), rewardXp: 50, rewardCoins: 20 };
-    await admin.post("/api/challenges").send({ ...body, rewardXp: 0, rewardCoins: 0 }).expect(400);
+    const body = { name: `Spring push ${tag}`, metric: "visits", target: 1, ...cdates(2, 9), rewardXp: 50 };
+    await admin.post("/api/challenges").send({ ...body, rewardXp: 0 }).expect(400);
     await admin.post("/api/challenges").send({ ...body, endDate: body.startDate.replace(/-\d\d$/, "-01") > body.startDate ? body.startDate : cdates(0, -1).endDate }).expect(400);
     const created = (await admin.post("/api/challenges").send(body).expect(201)).body;
     expect(created.state).toBe("upcoming");
@@ -154,16 +154,14 @@ describe("Phase 7: friends, leaderboards, challenges", () => {
     expect(await ch.settleDue()).toBeGreaterThanOrEqual(1);
     expect(await ch.settleDue()).toBe(0);
     const paid = await prisma.rewardLedger.groupBy({ by: ["kind"], where: { personId: a.id, key: `challenge:${created.id}` }, _sum: { amount: true } });
-    expect(paid.map((p) => [p.kind, p._sum.amount]).sort()).toEqual([["coin", 20], ["xp", 50]]);
-    const total = (await prisma.rewardLedger.aggregate({ where: { personId: a.id, kind: "coin" }, _sum: { amount: true } }))._sum.amount ?? 0;
-    expect((await prisma.memberStats.findUnique({ where: { personId: a.id } }))?.coinBalance).toBe(total);
+    expect(paid.map((p) => [p.kind, p._sum.amount]).sort()).toEqual([["xp", 50]]);
     expect((await a.agent.get(`/api/me/challenges/${created.id}`).expect(200)).body.rewarded).toBe(true);
     await admin.post(`/api/challenges/${created.id}/cancel`).expect(409);
   });
 
   it("a cancelled challenge disappears for members and pays nothing", async () => {
     const a = await member(13, "Lea");
-    const c = (await admin.post("/api/challenges").send({ name: `Cancel me ${tag}`, metric: "xp", target: 10, ...cdates(5, 12), rewardXp: 10, rewardCoins: 0 }).expect(201)).body;
+    const c = (await admin.post("/api/challenges").send({ name: `Cancel me ${tag}`, metric: "xp", target: 10, ...cdates(5, 12), rewardXp: 10 }).expect(201)).body;
     await a.agent.post(`/api/me/challenges/${c.id}/join`).expect(200);
     await admin.post(`/api/challenges/${c.id}/cancel`).expect(200);
     await a.agent.get(`/api/me/challenges/${c.id}`).expect(404);
